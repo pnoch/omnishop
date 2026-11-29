@@ -1,7 +1,7 @@
 {
   "name": "desktop",
   "private": true,
-  "version": "5.32.62",
+  "version": "5.32.63",
   "type": "module",
   "scripts": {
     "dev": "vite",

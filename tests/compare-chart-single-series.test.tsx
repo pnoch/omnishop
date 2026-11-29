@@ -10,6 +10,15 @@ vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => <span /> }));
 vi.mock("@/components/compare/multi-line-chart", () => ({
   MultiLineChart: () => <div data-testid="chart" />,
 }));
+vi.mock("react-native-svg", async () => {
+  const React = await import("react");
+  return {
+    default: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+    Line: () => <div />,
+    Polyline: () => <div />,
+    Circle: () => <div />,
+  };
+});
 vi.mock("react-native", async () => {
   const React = await import("react");
   return {

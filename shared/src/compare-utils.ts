@@ -39,6 +39,16 @@ export function readableTextOn(hex: string): "#FFFFFF" | "#000000" {
   return luminance > 0.18 ? "#000000" : "#FFFFFF";
 }
 
+/**
+ * Stroke dash pattern per series index. Colour alone does not distinguish
+ * lines for colour-blind users (and two distributors can hash to the same
+ * chart colour), so the chart and its legend also vary the dash.
+ */
+export function chartDashPattern(index: number): string | undefined {
+  const patterns = [undefined, "6 4", "2 3", "10 4 2 4", "1 4"];
+  return patterns[Math.abs(index) % patterns.length];
+}
+
 // ─── Time range options ───────────────────────────────────────────────────────
 export type TimeRange = "1W" | "1M" | "3M" | "6M" | "1Y" | "All";
 export const TIME_RANGES: TimeRange[] = ["1W", "1M", "3M", "6M", "1Y", "All"];

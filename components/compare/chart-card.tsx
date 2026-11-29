@@ -3,7 +3,12 @@ import { Text, View, TouchableOpacity } from "react-native";
 import { MultiLineChart } from "@/components/compare/multi-line-chart";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { TimeRange, TIME_RANGES } from "@shared/compare-utils";
+import {
+  chartDashPattern,
+  TimeRange,
+  TIME_RANGES,
+} from "@shared/compare-utils";
+import Svg, { Line } from "react-native-svg";
 import { PricePoint } from "@/lib/types";
 
 export function ChartCard({
@@ -153,28 +158,45 @@ export function ChartCard({
             marginTop: 12,
           }}
         >
-          {chartSeries.map((s) => (
-            <View
-              key={s.label}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 5,
-              }}
-            >
+          {chartSeries.map((s, index) => {
+            const dash = chartDashPattern(index);
+            return (
               <View
+                key={s.label}
                 style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  backgroundColor: s.color,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 5,
                 }}
-              />
-              <Text style={{ color: colors.muted, fontSize: 11 }}>
-                {s.label}
-              </Text>
-            </View>
-          ))}
+              >
+                {dash ? (
+                  // Match the line style: a dashed swatch for a dashed line.
+                  <Svg width={16} height={10} accessibilityElementsHidden>
+                    <Line
+                      x1={0}
+                      y1={5}
+                      x2={16}
+                      y2={5}
+                      stroke={s.color}
+                      strokeWidth={2}
+                      strokeDasharray={dash}
+                    />
+                  </Svg>
+                ) : (
+                  <View
+                    style={{
+                      width: 16,
+                      height: 2,
+                      backgroundColor: s.color,
+                    }}
+                  />
+                )}
+                <Text style={{ color: colors.muted, fontSize: 11 }}>
+                  {s.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       )}
     </View>

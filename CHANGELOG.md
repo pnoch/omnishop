@@ -4,6 +4,15 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.63] - 2026-11-29
+
+### Accessibility
+
+- Compare-chart series are no longer distinguished by colour alone: each line
+  gets its own dash pattern, and the legend shows a matching solid or dashed
+  swatch. Two distributors that hash to the same chart colour are still
+  distinguishable, and colour-blind users can tell the lines apart.
+
 ## [5.32.62] - 2026-11-29
 
 ### UX

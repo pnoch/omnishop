@@ -14,6 +14,7 @@ import { formatPrice } from "@shared/currency";
 import { convertPrice } from "@/lib/currency";
 import { nearestByX } from "@/lib/price-chart";
 import { detectPriceEvents, getEventColor } from "@/lib/price-events";
+import { chartDashPattern } from "@shared/compare-utils";
 
 export function MultiLineChart({
   series,
@@ -206,7 +207,7 @@ export function MultiLineChart({
       >
         {formatPrice(globalMin, displayCurrency)}
       </SvgText>
-      {allCoords.map((s) => (
+      {allCoords.map((s, index) => (
         <Fragment key={s.label}>
           <Polyline
             key={`line-${s.label}`}
@@ -214,6 +215,7 @@ export function MultiLineChart({
             fill="none"
             stroke={s.color}
             strokeWidth={2}
+            strokeDasharray={chartDashPattern(index)}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
