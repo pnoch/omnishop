@@ -1,32 +1,53 @@
 # Handover — OmniShop
 
-**Date:** 2026-09-13 (continued — Phases 202-205, see §7)
-**Branch:** `main` @ `c1e0478` (`v5.16.0` tagged) in sync with `origin/main`
-**Version:** `5.16.0` (root `package.json`, `app.config.ts`, `desktop/package.json`, `tauri.conf.json`/`Cargo.toml` in lockstep)
+**Date:** 2026-11-29
+**Branch:** `main` in sync with `origin/main`
+**Version:** `5.32.66` (root `package.json`, `app.config.ts`, `desktop/package.json`,
+`tauri.conf.json`/`Cargo.toml`/`Cargo.lock` in lockstep)
 **Repo state:** clean working tree
 
-Read `AGENTS.md` first — it is the canonical project guide. This file is a session-to-session
-continuation note, not a replacement.
+Read `AGENTS.md` first — it is the canonical project guide. This file is a
+session-to-session continuation note, not a replacement. Sections 2–11 are
+historical (September 2026, Phases 197–217) and describe the codebase as it was;
+read §0 for current state, and `CHANGELOG.md` for everything since.
 
 ---
 
-## 1. Current health
+## 0. Current state (2026-11-29)
 
 | Check | Result |
 | --- | --- |
 | `pnpm check` (root tsc) | 0 errors |
 | `pnpm check:desktop` | 0 errors |
-| `pnpm lint` | clean |
-| `pnpm test` (root) | 262 passed / 1 skipped files, 1702 passed / 10 skipped tests |
-| `pnpm test` (desktop) | 43 passed files, 218 passed tests (flake fixed) |
-| `pnpm --dir desktop build` | ok (454k gzip) |
-| `cargo check` (tauri) | ok |
-| `pnpm db:push` | "No schema changes, nothing to migrate" |
-| Prod API | `GET <railway-app-url>/api/health` → 200 (live on Phases 206-207) |
+| `pnpm lint` | clean (0 warnings) |
+| `pnpm test` (root) | 609 files passed, 4397 tests passed (21 files / 113 tests skipped) |
+| `pnpm test` (desktop) | 80 files, 366 tests passed |
+| Coverage | 72.06% statements / 67.91% branches / 72.90% functions / 73.48% lines (gates 70/66/71.5/71) |
+| Browser gates | layout (28 routes × 4 widths), contrast (7 routes × 2 schemes), desktop audit, first-run E2E (8 steps), shared-watchlist E2E, bundle budget |
+| Production | `/api/healthz` → 200 `db: ok`; `/api/status` → `db ok`, warmer `lastOk: true` (~50s ticks), `errorReporting: false` |
+| Database | 36 migrations applied, 25 tables |
+| Releases | app + desktop **v5.32.66**; desktop has 14 assets; `android-latest` holds versionCode 77 APK + AAB |
 
-`todo.md` through **Phase 207**, all `[x]`. `v5.16.0` tagged (was stalled at `v5.5.2`).
+**Shipped since this handover was written:** the OmniShop rebrand, thumbnail
+pipeline, `/api/status` + desktop Diagnostics, nightly encrypted backups,
+DSN-gated error reporting, percentage-drop alerts, the watchlist drop rule
+(mobile + desktop), and a full UI/UX pass across every route. See
+`CHANGELOG.md` for the authoritative list.
 
----
+**Known gaps / next actions**
+
+1. Activate the nightly backup: `gh secret set DATABASE_URL` and
+   `gh secret set BACKUP_PASSPHRASE` (see `docs/releasing.md` → Backups).
+2. Error reporting is wired but unconfigured — set `ERROR_REPORTING_DSN` to
+   start capturing crashes (`/api/status` will show `errorReporting: true`).
+3. Push notifications are GMS-free (local only) until Firebase + Expo FCM
+   credentials and a physical Android device exist.
+4. Store submission (signed AAB, Play Console forms) is ready but not started.
+5. No `LICENSE` file. The repo is private today, so nothing is mislicensed yet;
+   pick one before it is opened up or contributors join. `package.json` has no
+   `license` field either, which npm/registry tooling reads.
+
+## 1. Current health (2026-09-13 snapshot — historical)
 
 ## 2. What this session did (Phases 197–201)
 
