@@ -4,6 +4,15 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.61] - 2026-11-29
+
+### UX
+
+- Product detail puts the distributor price list before the deal-score,
+  price-vs-average, and availability cards on screens shorter than 900px. On a
+  388x844 phone the first distributor row moved from 964px (below the fold) to
+  685px; taller screens keep the analysis-first order.
+
 ## [5.32.60] - 2026-11-29
 
 ### UX

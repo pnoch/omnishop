@@ -3,7 +3,7 @@ import { Stack, router } from "expo-router";
 import { goBackOrHome } from "@/lib/navigation";
 import { deriveHeaderStockStatus } from "@/lib/product-header-status";
 import type { StockStatus } from "@/lib/types";
-import { ScrollView, View, Animated } from "react-native";
+import { ScrollView, View, Animated, useWindowDimensions } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
 import { DetailHeader } from "@/components/product/detail-header";
 import { DetailStickyHeader } from "@/components/product/detail-sticky-header";
@@ -104,6 +104,10 @@ export default function ProductDetailScreen() {
     handleSetTarget,
     handleSetAlert,
   } = alertState;
+  const { height: windowHeight } = useWindowDimensions();
+  // Below ~900px tall the hero + info card + three analysis cards push the
+  // distributor list past the first screen, which is the thing users came for.
+  const pricesFirst = windowHeight < 900;
   const {
     reminderListing,
     setReminderListing,
@@ -187,10 +191,28 @@ export default function ProductDetailScreen() {
         <View ref={shareRef} collapsable={false}>
           {product.marketplace ? <MarketplaceCard product={product} onUpdated={refresh} /> : <ProductInfoCard product={product} listings={listings} visibleListings={visibleListings} lastUpdatedAt={lastUpdatedAt ? new Date(lastUpdatedAt).toISOString() : undefined} displayCurrency={effectiveCurrency} productImage={productImage} productImageFallback={productImageFallback} />}
           {!product.marketplace && <>
-          {dealScore != null && <DealScoreCard dealScore={dealScore} />}
-          {priceVsAvg && <PriceVsAvgCard data={priceVsAvg} displayCurrency={effectiveCurrency} />}
-          {availability && <AvailabilityCard data={availability} />}
+          {/* Prices are what people open this screen for, so the distributor
+              list comes before the analysis cards on short screens; on taller
+              screens the analysis still leads. */}
+          {!pricesFirst && dealScore != null && (
+            <DealScoreCard dealScore={dealScore} />
+          )}
+          {!pricesFirst && priceVsAvg && (
+            <PriceVsAvgCard data={priceVsAvg} displayCurrency={effectiveCurrency} />
+          )}
+          {!pricesFirst && availability && (
+            <AvailabilityCard data={availability} />
+          )}
           <DistributorListingSection sortedListings={sortedListings} visibleListings={visibleListings} bestInStockListing={bestInStockListing} highlightDistributorId={highlightDistributorId} product={product} insight={insight} insightLoading={insightLoading} regionFilter={regionFilter} regions={regions} shippingRegion={effectiveShippingRegion} bestDeal={bestDeal} stockWatches={stockWatches} id={id} displayCurrency={effectiveCurrency} destination={destination} taxExempt={taxExempt} includeImportEstimate={includeImportEstimate} onSelectCountry={handleSelectCountry} onToggleTaxExempt={handleToggleTaxExempt} onToggleImportEstimate={handleToggleImportEstimate} onSetRegionFilter={setRegionFilter} onSetBestAlert={handleSetBestAlert} onOpenCustomAlert={handleSetTarget} onToggleStockWatch={handleToggleStockWatch} onOpenChart={(listing) => router.push(`/compare/${id}?distributor=${listing.distributorId}`)} onRemind={setReminderListing} onFindPrices={handleFindPrices} findingPrices={findingPrices} findingProgress={findingProgress} hasIncompleteDiscovery={hasIncompleteDiscovery} onWatchAny={() => void toggleAnyWatch()} watchingAny={!!stockWatches["*"]} />
+          {pricesFirst && dealScore != null && (
+            <DealScoreCard dealScore={dealScore} />
+          )}
+          {pricesFirst && priceVsAvg && (
+            <PriceVsAvgCard data={priceVsAvg} displayCurrency={effectiveCurrency} />
+          )}
+          {pricesFirst && availability && (
+            <AvailabilityCard data={availability} />
+          )}
           {isOutOfStock && product?.category && (
             <AlternativesSection category={product.category} alternatives={alternatives} />
           )}
