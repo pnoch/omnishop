@@ -172,3 +172,5 @@ export default function RatesScreen() {
   );
 }
 
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

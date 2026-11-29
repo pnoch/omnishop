@@ -22,3 +22,5 @@ export default function DiscoverScreen() {
     />
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

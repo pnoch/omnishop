@@ -87,3 +87,5 @@ export default function ConnectedMarketplacesScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

@@ -378,3 +378,5 @@ export default function DiagnosticsScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

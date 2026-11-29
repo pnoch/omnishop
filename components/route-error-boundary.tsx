@@ -1,10 +1,12 @@
 import { log } from "@shared/log";
 import React from "react";
 import { Text, View, Pressable, Platform } from "react-native";
-import { router } from "expo-router";
+
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import * as Haptics from "expo-haptics";
+import { reportClientError } from "@/lib/client-error-report";
+import { navigateAfterError } from "@/lib/error-navigation";
 
 function ThemedFallback({
   message,
@@ -88,8 +90,10 @@ function ThemedFallback({
       <Pressable
         onPress={() => {
           if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          if (router.canGoBack()) router.back();
-          else router.replace("/(tabs)");
+          // The app registers the real router handler at startup; this keeps
+          // expo-router out of the module graph for every test that merely
+          // imports a route module exporting this boundary.
+          navigateAfterError();
         }}
         android_ripple={{ color: colors.primaryText + "22" }}
         style={({ pressed }) => ({
@@ -140,6 +144,7 @@ export class RouteErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error) {
     log.error("[RouteErrorBoundary]", error);
+    reportClientError(error, "route");
   }
 
   render() {

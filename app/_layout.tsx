@@ -4,7 +4,8 @@ import { useAppSync } from "@/hooks/use-app-sync";
 import { useOnboardingGate } from "@/hooks/use-onboarding-gate";
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, usePathname } from "expo-router";
+import { Stack, usePathname, router as appRouter } from "expo-router";
+import { setErrorNavigator } from "@/lib/error-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -131,6 +132,16 @@ export default function RootLayout() {
   const pendingRouteRef = useRef<
     ReturnType<typeof notificationRouteFor> | "/(tabs)" | null
   >(null);
+
+  // Let the error boundaries navigate without importing expo-router themselves
+  // (every route module exports one, and a boundary must stay cheap to import).
+  useEffect(() => {
+    setErrorNavigator(() => {
+      if (appRouter.canGoBack()) appRouter.back();
+      else appRouter.replace("/(tabs)/watchlist");
+    });
+    return () => setErrorNavigator(null);
+  }, []);
 
   // Initialize unhandled rejection handler (web only).
   // NOTE: on React Native `global.window === global`, so a bare

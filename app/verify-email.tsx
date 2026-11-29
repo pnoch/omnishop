@@ -150,3 +150,5 @@ export default function VerifyEmailScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

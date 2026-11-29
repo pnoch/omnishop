@@ -7,6 +7,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { registerStatusRoute } from "../status-route";
+import { registerClientErrorRoute } from "../client-errors-route";
 import { getStatusSnapshot } from "../status";
 import { reportError } from "../error-reporting";
 import { registerThumbnailRoute } from "../thumbnail-route";
@@ -104,6 +105,7 @@ async function startServer() {
   });
 
   registerStatusRoute(app, getStatusSnapshot);
+  registerClientErrorRoute(app);
 
   app.get("/api/healthz", async (_req, res) => {
     try {

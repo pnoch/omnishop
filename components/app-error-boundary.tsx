@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import * as Haptics from "expo-haptics";
+import { reportClientError } from "@/lib/client-error-report";
 
 function ThemedAppFallback({
   message,
@@ -136,6 +137,7 @@ export class AppErrorBoundary extends React.Component<
   }
   componentDidCatch(error: Error) {
     log.error(error);
+    reportClientError(error, "app");
   }
   render() {
     if (!this.state.hasError) return this.props.children;

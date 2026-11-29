@@ -89,3 +89,5 @@ export default function PrivacyPolicyScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

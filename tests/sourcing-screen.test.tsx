@@ -23,6 +23,11 @@ vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => null }));
 vi.mock("@/components/screen-container", () => ({ ScreenContainer: ({ children }: any) => React.createElement("div", null, children) }));
 vi.mock("expo-router", () => ({ Stack: { Screen: () => null }, useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 vi.mock("@/components/sourcing/sourcing-sheet", () => ({ SourcingSheet: () => null }));
+// The route now exports an error boundary; render it as a pass-through so this
+// screen test does not pull the boundary's transitive expo modules.
+vi.mock("@/components/route-error-boundary", () => ({
+  RouteErrorBoundary: ({ children }: any) => React.createElement("div", null, children),
+}));
 
 const defaultWatchlist = [
   { id: "p1", name: "P1", quantity: 20, targetSellPrice: 280, sellCurrency: "USD", listings: [{ distributorId: "balticnetworks-us", productId: "p1", price: 200, currency: "USD", stockStatus: "in_stock", url: "", lastChecked: "2026-01-01T00:00:00.000Z", priceHistory: [] }] },

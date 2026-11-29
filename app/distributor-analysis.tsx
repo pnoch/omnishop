@@ -211,3 +211,5 @@ export default function DistributorAnalysisScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

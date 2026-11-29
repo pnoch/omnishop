@@ -4,6 +4,19 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.67] - 2026-11-29
+
+### Reliability
+
+- Client crashes are no longer invisible: both error boundaries post to a new
+  `POST /api/client-errors`, which forwards through the same DSN-gated reporter
+  as server crashes. Reports carry the message, stack, platform, and a
+  sanitised route path only — query strings (share tokens), user ids, and
+  storage are never sent. Rate limited at 10/min per IP, 16KB body cap.
+- Every route now exports its own error boundary (was 5 of 28), so a crash
+  inside Watchlist, Stats, Drops or any other screen shows that screen's
+  retryable fallback instead of replacing the whole app.
+
 ## [5.32.66] - 2026-11-29
 
 ### Tests

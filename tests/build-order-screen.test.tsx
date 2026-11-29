@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+vi.mock("@/components/route-error-boundary", () => ({
+  RouteErrorBoundary: ({ children }: any) => children,
+}));
+
 import { render, screen, cleanup } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
