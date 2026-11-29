@@ -154,6 +154,16 @@ export default function DistributorAnalysisScreen() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         >
+          <View
+            style={{
+              marginTop: 4,
+              borderRadius: 16,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              overflow: "hidden",
+            }}
+          >
           {analysis.map((a, idx) => {
             const distrib = getDistributorById(a.distributorId);
             return (
@@ -163,6 +173,7 @@ export default function DistributorAnalysisScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   paddingVertical: 12,
+                  paddingHorizontal: 14,
                   borderBottomWidth: idx === analysis.length - 1 ? 0 : 1,
                   borderBottomColor: colors.border,
                 }}
@@ -194,6 +205,7 @@ export default function DistributorAnalysisScreen() {
               </View>
             );
           })}
+          </View>
         </ScrollView>
       )}
     </ScreenContainer>

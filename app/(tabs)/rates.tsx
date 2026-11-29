@@ -126,6 +126,9 @@ export default function RatesScreen() {
             {refreshError}
           </Text>
         )}
+        {/* Without any FX history the range picker changes nothing, so it is
+            hidden rather than presented as a control that appears broken. */}
+        {history ? (
         <View style={{ flexDirection: "row", gap: 4, marginBottom: 12 }}>
           {FX_WINDOWS.map((r) => {
             const active = r === range;
@@ -153,6 +156,12 @@ export default function RatesScreen() {
             );
           })}
         </View>
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>
+            Rate history starts after the first hourly update — comparisons
+            appear here once it has been recorded.
+          </Text>
+        )}
         <FxRateGrid
           currentRates={currentRates}
           history={sliced?.rates ?? {}}

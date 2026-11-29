@@ -93,7 +93,9 @@ export default function HealthScreen() {
                 fontWeight: "600",
               }}
             >
-              {f === "all" ? `All (${health.length})` : `${f} (${counts[f]})`}
+              {f === "all"
+                ? `All (${health.length})`
+                : `${f[0]!.toUpperCase()}${f.slice(1)} (${counts[f]})`}
             </Text>
           </TouchableOpacity>
         ))}

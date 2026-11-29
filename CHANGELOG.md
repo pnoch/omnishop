@@ -4,6 +4,18 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.62] - 2026-11-29
+
+### UX
+
+- Distributor Analysis rows now sit in the standard card container (they were
+  floating on the background with no surface).
+- Distributor Health filter chips use consistent capitalisation (All / Working
+  / Blocked / Error).
+- Exchange Rates hides the 1W/1M/All range picker until FX history exists
+  instead of offering a control that changes nothing, and explains when
+  comparisons will appear.
+
 ## [5.32.61] - 2026-11-29
 
 ### UX
