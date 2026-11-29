@@ -58,6 +58,9 @@ Browser gates (need `pnpm build:web`; `e2e:shared` also needs `DATABASE_URL`):
 `pnpm smoke:web`, `pnpm audit:layout`, `pnpm audit:contrast`,
 `pnpm audit:desktop`, `pnpm e2e:smoke`, `pnpm e2e:shared`, `pnpm budget:web`.
 
+`HANDOVER.md` at the repo root holds the current project state, open items and
+the gotchas that cost time; read it first in a fresh session.
+
 **Always run `pnpm check` and `pnpm lint` after non-trivial changes.** The project keeps TypeScript at 0 errors (see checkpoint commit messages).
 
 ## Directory Layout

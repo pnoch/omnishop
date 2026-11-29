@@ -1,0 +1,208 @@
+# Handover — continue in a new session
+
+**Written:** 2026-11-29 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Repo:** `/home/pnoch/Development/omnishop` · branch `main`, clean tree
+**Last commit:** `1ba15ad8 chore: split dependabot groups and harden route params`
+
+Read this top to bottom, then `AGENTS.md` (canonical conventions) and
+`CHANGELOG.md` (release history). This file is the state snapshot; `AGENTS.md`
+is the rules.
+
+---
+
+## 1. Where things stand
+
+| Check | Result |
+| --- | --- |
+| `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
+| `pnpm lint` | 0 warnings (build fails on warnings) |
+| `pnpm test` | 613 files, **4,411 passed**, 113 skipped (DB-gated) |
+| `pnpm test:db` | 22 files / 116 tests (needs MySQL, see §7) |
+| `pnpm --dir desktop test` | 80 files, 366 tests |
+| `pnpm test:rust` | desktop Tauri tests pass |
+| Coverage | 72.0% stmts / 67.9% branch / 72.8% func / 73.5% lines (gates 70/66/71.5/71) |
+| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · E2E 8 steps · shared-watchlist E2E · bundle budget |
+| Production | `/api/healthz` 200 `db: ok` · `/api/status` warmer `lastOk: true`, ~60 s ticks |
+| Database | 36 migrations applied, 25 tables |
+| Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` has versionCode 80 APK+AAB |
+
+**One command before every push: `pnpm verify`** (check + lint + test +
+check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
+
+---
+
+## 2. What was built recently (most recent first)
+
+- **v5.32.69** — Dependabot groups split to minor+patch (majors now individual
+  PRs); route params coerced for Express 5 types.
+- **v5.32.68** — guard test: every route must export `RouteErrorBoundary`.
+- **v5.32.67** — client crashes reported via `POST /api/client-errors`; every
+  route crash-contained (was 5 of 28).
+- **v5.32.66** — E2E covers percentage alerts + watchlist drop rule.
+- **v5.32.65** — nightly encrypted backups; `ERROR_REPORTING_DSN` reporter.
+- **v5.32.64** — watchlist drop rule on desktop (parity with mobile).
+- **v5.32.63** — chart series distinguished by dash, not colour only.
+- **v5.32.60–62** — Settings section index; distributor analysis card; health
+  chip casing; rates range picker hidden without history.
+- **v5.32.57–59** — UI/UX pass: watchlist card density, search facets collapse,
+  digest row, compare chips, alerts header, 2×2 summary on narrow phones.
+- **v5.32.48–56** — thumbnail pipeline (content-addressed `/api/thumb`),
+  `/api/status`, percentage-drop alerts, watchlist drop rule (mobile).
+
+Design records live in `docs/superpowers/specs/`; release notes in
+`CHANGELOG.md`.
+
+---
+
+## 3. Architecture in one screen
+
+- **Expo/React Native app** (`app/`, `components/`, `lib/`) — local-first:
+  AsyncStorage/IndexedDB is the source of truth when signed out; `lib/sync.ts`
+  syncs when signed in (LWW + tombstones, **three distinct merge rules — do not
+  unify them**, see AGENTS.md).
+- **Server** (`server/`) — Express + tRPC v11 + Drizzle/MySQL. Deployed on
+  Railway as a Docker image; serves the web SPA same-origin (`server/spa.ts`).
+- **Desktop** (`desktop/`) — Tauri + Vite + React; versioned in lockstep with
+  the root `package.json`. Shares `lib/`, `shared/`, and the storage layer.
+- **Images** — `images.get` returns a content-addressed thumbnail URL;
+  `/api/thumb/<id>/<w>.webp?v=<hash>` encodes once into `product_thumbnails`,
+  then serves immutable with ETag/304.
+
+---
+
+## 4. Start here — pick one
+
+**A. If credentials arrived** (the only path to launch): §5 first item.
+
+**B. If you want to keep improving code**, the open items in §6, in my order.
+
+**C. If something is broken**, §8 lists the failure modes I already hit, with
+the fix for each.
+
+---
+
+## 5. Blocked on external inputs (nothing to code until these exist)
+
+1. **Push notifications** — GMS-free build today, so only local notifications
+   work. Needs: Firebase Android app for `app.siamcreations.omnishop` →
+   `google-services.json` in the repo root; FCM V1 service account uploaded to
+   the Expo project; `EXPO_PUBLIC_EXPO_PROJECT_ID` already set; then
+   `scripts/check-push-setup.sh`, rebuild, and verify a push **with the app
+   killed** on a physical device.
+2. **Play Console** — signed AAB is ready (versionCode 80). Listing copy,
+   data-safety answers and the asset generator are in `docs/store-listing.md`;
+   screenshots + feature graphic are produced by `pnpm store:assets`.
+3. **Google/Apple OAuth** — client ids/secrets + redirect URIs; then verify
+   sign-in on web, iOS, Android.
+4. **eBay production keys** — after Partner Network review.
+5. **Closed-app web push over HTTPS** — needs a real browser/phone; iOS requires
+   Add to Home Screen.
+6. **Code-signing certs** — installers are updater-signed, not OS-signed
+   (macOS notarization / Windows SmartScreen).
+7. **IONOS DNS** — DKIM/SPF key rotation.
+
+---
+
+## 6. Open engineering items (unblocked, not urgent)
+
+1. **Two secrets to switch on what already exists** (you must run these):
+   ```bash
+   gh secret set DATABASE_URL      --repo pnoch/omnishop
+   gh secret set BACKUP_PASSPHRASE --repo pnoch/omnishop   # store in a password manager
+   ```
+   Then set `ERROR_REPORTING_DSN` (Sentry-compatible) in Railway;
+   `/api/status` flips to `errorReporting: true`.
+2. **Rate limiting is per-process** (`server/rate-limit.ts`, an in-memory Map).
+   Correct for one Railway instance; running two replicas doubles every limit,
+   including the caps that protect paid API keys.
+3. **`server/_core/oauth.ts` is 1,141 lines** — the largest file, and auth. Split
+   only with a clear reason.
+4. **`docs/design.md`** still describes the September app.
+5. **`product_thumbnails`** is covered indirectly (`tests/thumbnails-db.test.ts`
+   exercises the store through the API, not the row shape directly).
+6. **No desktop E2E** — Playwright covers mobile-web only; desktop has unit
+   tests plus `pnpm audit:desktop` (layout/contrast at 3 widths).
+7. **No `LICENSE` file** and no `license` field in `package.json`. Decide before
+   the repo is shared publicly.
+8. **Gradual Dependabot majors** now arrive one at a time — migrate Express 5,
+   Babel 8, async-storage 3, Tailwind 4, ESLint 10, jsdom 31 when convenient.
+   Two Express-5 param errors are already fixed (thumbnail route, storage proxy).
+
+---
+
+## 7. Local setup
+
+```bash
+pnpm install                       # Node >= 22.13 (local box runs 20 → engine warning, still works)
+pnpm verify                        # the full gate
+pnpm build:web && pnpm audit:layout && pnpm audit:contrast && pnpm e2e:smoke
+pnpm build:desktop && pnpm audit:desktop
+pnpm budget:web
+```
+
+DB-backed tests need MySQL 8.4:
+
+```bash
+docker run -d --name psf-mysql -e MYSQL_ROOT_PASSWORD=root \
+  -e MYSQL_DATABASE=psf_test -p 3308:3306 mysql:8.4
+DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm db:migrate
+RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm test:db
+```
+
+`.env` needs `DATABASE_URL`, `JWT_SECRET`, `EXPO_PUBLIC_API_BASE_URL`,
+`EXPO_PUBLIC_EXPO_PROJECT_ID` (already present locally). Never commit it.
+
+---
+
+## 8. Gotchas that cost time (all already fixed — keep them fixed)
+
+- **Run `pnpm verify` before pushing.** I pushed once after running `lint`
+  *before* creating a new test file; CI failed on an unused variable.
+- **Android release: build alone, then confirm both artifacts.**
+  `scripts/android-release.sh all` intermittently aborts at
+  `:app:packageReleaseBundle` with no error text (transient Gradle/VFS). Fix:
+  `cd android && ./gradlew :app:bundleRelease`, then check
+  `android/app/build/outputs/{apk,bundle}/release/`. The script also wipes and
+  re-precreates `android/`, so do not read artifacts while it runs.
+- **Wait for the desktop release run to finish before publishing the draft.**
+  Publishing early left `latest.json` briefly without macOS.
+- **Web settings live in IndexedDB**, not localStorage — E2E must assert through
+  the UI, not `localStorage`.
+- **Selection state on chips is inline-styled** (no class, no `aria-checked` in
+  react-native-web); compare computed background colours.
+- **Desktop toggle rows are `<label>` + hidden input** — click the label text,
+  and dismiss toast overlays first or clicks are swallowed.
+- **A `RouteErrorBoundary` must stay cheap to import.** It reaches
+  `lib/error-navigation.ts` (a registered navigator) specifically so it does not
+  import `expo-router`; a static import there breaks four screen tests.
+- **Contracts `credentials/` is gitignored and CI-guarded.** Never force-add.
+
+---
+
+## 9. Release procedure (proven this session)
+
+1. Bump version in `package.json`, `desktop/package.json`, `app.config.ts`
+   (+`versionCode`), `desktop/src-tauri/{tauri.conf.json,Cargo.toml,Cargo.lock}`,
+   `docs/store-listing.md`; add a `CHANGELOG.md` entry.
+2. `pnpm verify` → must be green.
+3. Commit, `git tag vX.Y.Z`, `git push origin main --tags`.
+4. Wait for **CI** (3 jobs) and **Release Desktop** (3 platforms) to finish.
+5. `gh release edit vX.Y.Z --draft=false`, confirm 14 assets and 11 manifest
+   platforms.
+6. Android: `scripts/android-release.sh all` alone; on AAB failure run
+   `:app:bundleRelease`; upload APK+AAB+sha256 to `android-latest` and delete the
+   previous version's assets.
+
+---
+
+## 10. Useful facts
+
+- Prod API: `https://web.omnishop.siamcreations.app` (`/api/healthz`,
+  `/api/status`, `/api/thumb/...`, `POST /api/client-errors`).
+- Landing page: `https://omnishop.siamcreations.app` (separate Pages repo).
+- Signing identity (unchanged): `CN=Product Stock Finder`, SHA-256
+  `3d4b56423a21f076127dd5a29fd7116f8aa7f1ae2b59c0e05c9170c9ba549ecc`.
+- Latest APK SHA-256: `12610a88a7a49bcd5b2ebf70c3fb57d7913bbeaad888414faa8f33ea63ee7da1`
+- Latest AAB SHA-256: `3171363759ff64d411c327466faf79f5e7955c97235916c6ae0578aae32f8cbc`
+- gh is authenticated as `pnoch`; `GIT_CONFIG_NOSYSTEM=1` is used for `gh`
+  commands in this environment.
