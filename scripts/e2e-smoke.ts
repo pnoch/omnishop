@@ -91,6 +91,82 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
     );
   });
 
+  await runStep("create a percentage drop alert", async () => {
+    await page.goto(`${baseUrl}/product/mikrotik-crs326-24s`, {
+      waitUntil: "load",
+      timeout: 60_000,
+    });
+    await page.waitForTimeout(900);
+    const openSheet = page.getByLabel("Set a percentage drop alert");
+    await expectVisible(openSheet, "the percentage alert entry point");
+    await openSheet.click();
+    const chip = page.getByLabel(/Alert at 10% below the current price/);
+    await expectVisible(chip, "the 10% quick target");
+    await chip.click();
+    // The computed target must land in the price field, not a stale value.
+    const target = await page
+      .getByPlaceholder(/Target price in/)
+      .inputValue();
+    if (!target || Number(target) <= 0) {
+      throw new Error(`expected a computed percentage target, got "${target}"`);
+    }
+    await page.getByLabel("Set alert", { exact: true }).click();
+    await page.waitForTimeout(800);
+    await page.goto(`${baseUrl}/alerts`, {
+      waitUntil: "load",
+      timeout: 60_000,
+    });
+    await page.waitForTimeout(1200);
+    // The Alerts screen defaults to its Alerts tab; the row may also be under
+    // the "triggered" section, so search the whole page text.
+    const found = await page.evaluate(() => document.body.innerText.includes("% below"));
+    if (!found) {
+      const snippet = await page.evaluate(() => document.body.innerText.slice(0, 400));
+      throw new Error(`expected a percentage label on the alerts screen; saw: ${snippet}`);
+    }
+  });
+
+  await runStep("enable the watchlist drop rule", async () => {
+    await page.goto(`${baseUrl}/settings`, {
+      waitUntil: "load",
+      timeout: 60_000,
+    });
+    await page.waitForTimeout(900);
+    const toggle = page.getByLabel("Enable watchlist drop rule");
+    await expectVisible(toggle, "the watchlist drop rule toggle");
+    await toggle.click();
+    const fifteen = page.getByLabel("Watchlist drop threshold 15 percent");
+    await expectVisible(fifteen, "the 15% threshold chip");
+    await fifteen.click();
+    await page.getByLabel("Compare over 7 days").click();
+    // The rule must persist, not just highlight. Web settings live in
+    // IndexedDB (not localStorage), so verify through the UI after a reload.
+    await page.reload({ waitUntil: "load", timeout: 60_000 });
+    await page.waitForTimeout(1400);
+    const toggleAfter = page.getByLabel("Enable watchlist drop rule");
+    await expectVisible(toggleAfter, "the drop rule toggle after reload");
+    // The toggle must also survive the reload, not just the chips.
+    if (!(await toggleAfter.isChecked())) {
+      throw new Error("drop rule toggle is off after reload");
+    }
+    // The chips style their selected state with an inline background colour
+    // (no class), so compare the chosen chip against an unselected sibling.
+    const bg = async (label: string) =>
+      page
+        .getByLabel(label)
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const chosen = await bg("Watchlist drop threshold 15 percent");
+    const other = await bg("Watchlist drop threshold 5 percent");
+    const weekChosen = await bg("Compare over 7 days");
+    const dayOther = await bg("Compare over 24 hours");
+    if (chosen === other) {
+      throw new Error(`15% is not visually selected (both ${chosen})`);
+    }
+    if (weekChosen === dayOther) {
+      throw new Error(`7 days is not visually selected (both ${weekChosen})`);
+    }
+  });
+
   await runStep("delete and undo from the watchlist", async () => {
     await page.goto(`${baseUrl}/watchlist`, {
       waitUntil: "load",

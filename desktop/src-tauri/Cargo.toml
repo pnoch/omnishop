@@ -1,6 +1,6 @@
 [package]
 name = "omnishop"
-version = "5.32.65"
+version = "5.32.66"
 edition = "2021"
 
 [lib]

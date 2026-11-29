@@ -4,6 +4,15 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.66] - 2026-11-29
+
+### Tests
+
+- The first-run E2E journey now covers this week's features: creating a
+  percentage-drop alert (including the computed target and its "10% below"
+  label on the alerts list) and enabling the watchlist drop rule, verified to
+  survive a reload.
+
 ## [5.32.65] - 2026-11-29
 
 ### Reliability
