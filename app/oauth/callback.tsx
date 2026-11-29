@@ -153,3 +153,5 @@ export default function OAuthCallback() {
     </View>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";

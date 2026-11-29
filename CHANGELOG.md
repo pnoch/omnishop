@@ -4,6 +4,15 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.68] - 2026-11-29
+
+### Reliability
+
+- Remaining routes (`health/[id]`, `w/[token]`, `oauth/callback`) now export an
+  error boundary too, completing coverage for every screen.
+- A guard test fails if any route stops exporting its boundary, so a new screen
+  cannot silently fall back to the app-wide replacement.
+
 ## [5.32.67] - 2026-11-29
 
 ### Reliability

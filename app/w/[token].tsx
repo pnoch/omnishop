@@ -309,3 +309,5 @@ export default function SharedWatchlistScreen() {
     </ScreenContainer>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/route-error-boundary";
