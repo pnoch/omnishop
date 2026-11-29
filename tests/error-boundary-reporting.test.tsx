@@ -22,7 +22,6 @@ vi.mock("@/hooks/use-colors", () => ({
 }));
 vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => <span /> }));
 vi.mock("react-native", async () => {
-  const R = await import("react");
   return {
     Platform: { OS: "ios", select: (o: Record<string, unknown>) => o.ios ?? o.default },
     View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
