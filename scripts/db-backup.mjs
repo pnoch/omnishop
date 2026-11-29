@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   createWriteStream,
   mkdirSync,
@@ -19,8 +19,14 @@ import { createMysqlTools } from "./db-client.mjs";
  * with mode 0600. It contains user emails and password hashes, so keep it
  * off-site and encrypted; `backups/` is gitignored.
  *
+ * With BACKUP_PASSPHRASE set the gzip is encrypted (AES-256, PBKDF2) and only
+ * the `.sql.gz.enc` is kept, so a dump containing emails and password hashes is
+ * never stored in the clear. Without it the plain gzip is written, which is only
+ * appropriate for a local machine.
+ *
  * Usage:
  *   DATABASE_URL=mysql://... pnpm db:backup [--dir=backups] [--keep=14]
+ *   BACKUP_PASSPHRASE=... DATABASE_URL=... pnpm db:backup
  *
  * Uses local MySQL 8 client tools when installed, otherwise the mysql:8.4
  * Docker image.
@@ -101,15 +107,47 @@ try {
   }
   const tables = (sql.toString("utf8").match(/CREATE TABLE/g) ?? []).length;
 
+  // Encrypt when a passphrase is configured. CI uploads the ciphertext as a
+  // build artifact, and a plaintext dump of user emails/hashes must not sit in
+  // artifact storage.
+  const passphrase = process.env.BACKUP_PASSPHRASE ?? "";
+  let finalFile = file;
+  if (passphrase) {
+    const encFile = `${file}.enc`;
+    const enc = spawnSync(
+      "openssl",
+      [
+        "enc",
+        "-aes-256-cbc",
+        "-pbkdf2",
+        "-iter",
+        "200000",
+        "-salt",
+        "-in",
+        file,
+        "-out",
+        encFile,
+        "-pass",
+        "env:BACKUP_PASSPHRASE",
+      ],
+      { encoding: "utf8", env: { ...process.env, BACKUP_PASSPHRASE: passphrase } },
+    );
+    if (enc.status !== 0) {
+      throw new Error(`encryption failed: ${(enc.stderr ?? "").trim()}`);
+    }
+    unlinkSync(file);
+    finalFile = encFile;
+  }
+
   const files = readdirSync(dir)
-    .filter((name) => /^omnishop-.*\.sql\.gz$/.test(name))
+    .filter((name) => /^omnishop-.*\.sql\.gz(\.enc)?$/.test(name))
     .sort();
   for (const old of files.slice(0, Math.max(0, files.length - keep))) {
     unlinkSync(path.join(dir, old));
   }
 
   console.log(
-    `db:backup: ${path.relative(process.cwd(), file)} (${tables} tables, ${(size / 1024 / 1024).toFixed(2)} MB) from ${tools.db.host}/${tools.db.database}`,
+    `db:backup: ${path.relative(process.cwd(), finalFile)} (${tables} tables, ${(size / 1024 / 1024).toFixed(2)} MB${passphrase ? ", encrypted" : ""}) from ${tools.db.host}/${tools.db.database}`,
   );
 } catch (error) {
   if (file) rmSync(file, { force: true });

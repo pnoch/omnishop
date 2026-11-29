@@ -294,7 +294,24 @@ Take a logical backup before every migration, release, or manual data change:
 ```bash
 DATABASE_URL=... pnpm db:backup
 # → backups/omnishop-YYYYMMDD-HHMMSS.sql.gz (schema + data, mode 0600)
+
+# Encrypted (recommended for anything leaving the machine):
+BACKUP_PASSPHRASE=... DATABASE_URL=... pnpm db:backup
+# → backups/omnishop-YYYYMMDD-HHMMSS.sql.gz.enc (AES-256, PBKDF2, 200k iters)
 ```
+
+`.github/workflows/nightly-backup.yml` runs the encrypted backup at 02:30 UTC
+and keeps it as a 30-day artifact. It verifies the ciphertext decrypts and
+contains the expected schema before uploading, so a broken dump fails the job
+instead of silently replacing a good backup. Enable it once:
+
+```bash
+gh secret set DATABASE_URL      --repo <owner>/<repo>   # production URL
+gh secret set BACKUP_PASSPHRASE --repo <owner>/<repo>   # long random passphrase
+```
+
+Store the passphrase in your password manager: without it the artifacts are
+unrecoverable. The job skips (with a warning) while either secret is missing.
 
 The dump contains emails and password hashes. Store it off-site, encrypted at
 rest (for example with `age` or `gpg`), and never commit it — `backups/` is

@@ -1,0 +1,83 @@
+name: Nightly database backup
+
+# Logical backup of production MySQL, kept as a workflow artifact.
+#
+# Setup (once):
+#   gh secret set DATABASE_URL        --repo <owner>/<repo>   # production URL
+#   gh secret set BACKUP_PASSPHRASE   --repo <owner>/<repo>   # long random passphrase
+# Without both secrets the job is skipped rather than failing every night.
+#
+# Restore:
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+#     -pass env:BACKUP_PASSPHRASE -in omnishop-....sql.gz.enc | gunzip > dump.sql
+#   then follow docs/releasing.md "Backups → Restore drill" (db:restore).
+
+on:
+  schedule:
+    # 02:30 UTC daily.
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Skip when the backup secrets are absent
+        id: gate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::DATABASE_URL and/or BACKUP_PASSPHRASE are not set; skipping the backup."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Ensure a failure is visible: a silently missing backup is worse than a
+      # red run, so the job fails if the dump cannot be produced.
+      - name: Dump and encrypt
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_DIR: backup
+        run: node scripts/db-backup.mjs --keep=1
+
+      - name: Verify the artifact decrypts and contains the schema
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          file=$(ls backup/*.sql.gz.enc)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -pass env:BACKUP_PASSPHRASE -in "$file" | gunzip > /tmp/dump.sql
+          tables=$(grep -c 'CREATE TABLE' /tmp/dump.sql)
+          echo "decrypted dump has $tables tables"
+          if [ "$tables" -lt 20 ]; then
+            echo "::error::dump contains only $tables tables — refusing to publish it"
+            exit 1
+          fi
+          rm -f /tmp/dump.sql
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup/*.sql.gz.enc
+          retention-days: 30
+          if-no-files-found: error
