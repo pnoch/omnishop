@@ -287,6 +287,21 @@ and cached for 5 s, so it is safe to poll:
 curl -fsS https://web.omnishop.siamcreations.app/api/status
 ```
 
+### Error reporting
+
+Set `ERROR_REPORTING_DSN` (a Sentry-compatible DSN) to capture API crashes,
+unhandled rejections, startup failures, and warmer step errors. Without it
+reporting is a silent no-op and `/api/status` shows `errorReporting: false`, so
+an unconfigured deployment behaves exactly as before.
+
+```bash
+ERROR_REPORTING_DSN=https://<publicKey>@o1.ingest.sentry.io/<projectId>
+RELEASE_VERSION=5.32.x   # optional, attached to each report
+```
+
+Reports are fire-and-forget with a 5s timeout and capped at 20/minute, so a
+failing ingest cannot slow requests or flood the project.
+
 ### Backups
 
 Take a logical backup before every migration, release, or manual data change:

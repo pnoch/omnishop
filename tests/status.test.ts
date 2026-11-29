@@ -4,6 +4,9 @@ vi.mock("../server/db", () => ({ getDb: vi.fn() }));
 vi.mock("../server/prices", () => ({ getWarmerStatus: vi.fn() }));
 vi.mock("../server/image-thumbnail", () => ({ thumbnailStats: vi.fn() }));
 vi.mock("../server/product-images", () => ({ imageCacheEntryCount: vi.fn() }));
+vi.mock("../server/error-reporting", () => ({
+  isErrorReportingEnabled: vi.fn(() => false),
+}));
 
 import { getDb } from "../server/db";
 import { getWarmerStatus } from "../server/prices";
@@ -56,6 +59,7 @@ describe("getStatusSnapshot", () => {
     expect(snapshot.warmer.nearExpiry?.failed).toBe(3);
     expect(snapshot.thumbnails).toEqual(thumbnails);
     expect(snapshot.imageCacheEntries).toBe(5);
+    expect(snapshot.errorReporting).toBe(false);
     expect(snapshot.uptimeSec).toBeGreaterThanOrEqual(0);
     expect(snapshot.node).toMatch(/^v\d+/);
     expect(Date.parse(snapshot.startedAt)).toBeLessThanOrEqual(Date.now());

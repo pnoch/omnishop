@@ -4,6 +4,20 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.65] - 2026-11-29
+
+### Reliability
+
+- Nightly encrypted database backup (`nightly-backup.yml`): dumps production at
+  02:30 UTC, verifies the ciphertext decrypts to the expected schema, and keeps
+  it as a 30-day artifact. `db:backup` now encrypts when `BACKUP_PASSPHRASE` is
+  set, so dumps of user emails and password hashes never sit in plaintext.
+- API error reporting via `ERROR_REPORTING_DSN` (Sentry-compatible, no SDK
+  dependency): captures uncaught exceptions, unhandled rejections, startup
+  failures, and warmer step errors. No-op when unset; fire-and-forget with a 5s
+  timeout and a 20/minute cap.
+- `/api/status` and desktop Diagnostics report whether error reporting is on.
+
 ## [5.32.64] - 2026-11-29
 
 ### Desktop

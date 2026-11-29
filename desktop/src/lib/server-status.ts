@@ -49,6 +49,7 @@ export interface ServerStatus {
   warmer: WarmerStatus;
   thumbnails: ThumbnailStatus;
   imageCacheEntries: number;
+  errorReporting: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -123,6 +124,7 @@ export function parseServerStatus(value: unknown): ServerStatus | null {
       cached: numberOr(thumbnails.cached, 0),
     },
     imageCacheEntries: numberOr(value.imageCacheEntries, 0),
+    errorReporting: value.errorReporting === true,
   };
 }
 

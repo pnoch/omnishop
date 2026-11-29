@@ -154,6 +154,15 @@ function ServerStatusCard({
             </dd>
           </div>
           <div>
+            <dt className="text-gray-600 dark:text-gray-300">Error reporting</dt>
+            <dd className="mt-0.5">
+              <Badge
+                tone={status.errorReporting ? "ok" : "idle"}
+                label={status.errorReporting ? "On" : "Off"}
+              />
+            </dd>
+          </div>
+          <div>
             <dt className="text-gray-600 dark:text-gray-300">Cached</dt>
             <dd className="mt-0.5 font-semibold">
               {status.thumbnails.cached} thumbnails

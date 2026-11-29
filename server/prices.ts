@@ -451,6 +451,9 @@ async function warmerStep(
     ok = false;
     warmerTickFailedSteps += 1;
     console.warn("[Prices] Warmer step failed: %s", name, error);
+    void import("./error-reporting")
+      .then(({ reportError }) => reportError(error, { source: "warmer", tags: { step: name } }))
+      .catch(() => {});
   }
   warmerTickSteps.push({
     name,

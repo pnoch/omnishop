@@ -8,6 +8,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { registerStatusRoute } from "../status-route";
 import { getStatusSnapshot } from "../status";
+import { reportError } from "../error-reporting";
 import { registerThumbnailRoute } from "../thumbnail-route";
 import { appRouter } from "../routers";
 import { registerUnsubscribeRoute } from "../email-unsubscribe-route";
@@ -190,9 +191,11 @@ async function startServer() {
   // exception (state is unknown), stay up on an unhandled rejection.
   process.on("unhandledRejection", (reason) => {
     console.error("[api] unhandled rejection:", reason);
+    reportError(reason, { source: "unhandledRejection" });
   });
   process.on("uncaughtException", (error) => {
     console.error("[api] uncaught exception:", error);
+    reportError(error, { source: "uncaughtException" });
     process.exit(1);
   });
 }
@@ -201,5 +204,6 @@ startServer().catch((error) => {
   // Exit non-zero: a logged-and-swallowed startup failure previously exited 0,
   // which a platform could treat as a healthy deploy.
   console.error("[api] startup failed:", error);
+  reportError(error, { source: "startup" });
   process.exit(1);
 });

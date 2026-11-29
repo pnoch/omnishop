@@ -32,6 +32,7 @@ function snapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
       cached: 3,
     },
     imageCacheEntries: 2,
+    errorReporting: false,
     ...overrides,
   };
 }

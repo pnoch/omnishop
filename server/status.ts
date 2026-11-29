@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import { thumbnailStats } from "./image-thumbnail";
 import { imageCacheEntryCount } from "./product-images";
 import { getWarmerStatus, type WarmerStatus } from "./prices";
+import { isErrorReportingEnabled } from "./error-reporting";
 
 /**
  * Ops snapshot for `/api/status`. Deliberately aggregate-only: database
@@ -23,6 +24,8 @@ export interface StatusSnapshot {
   warmer: WarmerStatus;
   thumbnails: ReturnType<typeof thumbnailStats>;
   imageCacheEntries: number;
+  /** False means crashes only reach the process log. */
+  errorReporting: boolean;
 }
 
 export async function checkDatabaseStatus(): Promise<DbStatus> {
@@ -50,5 +53,6 @@ export async function getStatusSnapshot(): Promise<StatusSnapshot> {
     warmer: getWarmerStatus(),
     thumbnails: thumbnailStats(),
     imageCacheEntries: imageCacheEntryCount(),
+    errorReporting: isErrorReportingEnabled(),
   };
 }

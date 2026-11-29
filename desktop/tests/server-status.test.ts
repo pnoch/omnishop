@@ -37,6 +37,7 @@ const payload = {
     cached: 9,
   },
   imageCacheEntries: 3,
+  errorReporting: false,
 };
 
 describe("parseServerStatus", () => {
@@ -48,6 +49,7 @@ describe("parseServerStatus", () => {
     expect(status?.warmer.nearExpiry?.failed).toBe(3);
     expect(status?.thumbnails.maxQueued).toBe(64);
     expect(status?.imageCacheEntries).toBe(3);
+    expect(status?.errorReporting).toBe(false);
   });
 
   it("rejects a non-object or unknown database state", () => {
