@@ -1,6 +1,15 @@
 import { log } from "@shared/log";
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, View, Platform, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ScrollView,
+  Text,
+  View,
+  Platform,
+  ActivityIndicator,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -44,6 +53,22 @@ import { ProSection } from "@/components/settings/pro-section";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { LoginModal } from "@/components/settings/login-modal";
 import { SectionHeader } from "@/components/settings/section-header";
+import {
+  SettingsNav,
+  type SettingsSectionKey,
+  type SettingsSectionLink,
+} from "@/components/settings/settings-nav";
+
+const SECTION_LINKS: SettingsSectionLink[] = [
+  { key: "connection", label: "Connection" },
+  { key: "account", label: "Account" },
+  { key: "data", label: "Data" },
+  { key: "notifications", label: "Notifications" },
+  { key: "display", label: "Display" },
+  { key: "monitoring", label: "Monitoring" },
+  { key: "advanced", label: "Advanced" },
+  { key: "about", label: "About" },
+];
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -56,6 +81,10 @@ export default function SettingsScreen() {
     updateSetting: saveSetting,
     refresh: refreshSettings,
   } = useSettings();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const sectionOffsets = useRef<Partial<Record<SettingsSectionKey, number>>>({});
+  const [activeSection, setActiveSection] =
+    useState<SettingsSectionKey | null>("connection");
   const [webNotificationHint, setWebNotificationHint] = useState<string | null>(
     null,
   );
@@ -197,6 +226,35 @@ export default function SettingsScreen() {
     { value: "daily", label: "Once a day" },
   ];
 
+  const handleSectionLayout = useCallback(
+    (key: SettingsSectionKey) => (event: LayoutChangeEvent) => {
+      sectionOffsets.current[key] = event.nativeEvent.layout.y;
+    },
+    [],
+  );
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      // The sticky nav consumes the top ~60px; pick the last section whose
+      // top has passed that line.
+      const y = event.nativeEvent.contentOffset.y + 72;
+      let current: SettingsSectionKey = "connection";
+      for (const key of Object.keys(sectionOffsets.current) as SettingsSectionKey[]) {
+        const offset = sectionOffsets.current[key];
+        if (offset != null && offset <= y) current = key;
+      }
+      setActiveSection(current);
+    },
+    [],
+  );
+
+  const jumpToSection = useCallback((key: SettingsSectionKey) => {
+    const offset = sectionOffsets.current[key];
+    if (offset == null) return;
+    // Land the section heading just below the sticky nav.
+    scrollRef.current?.scrollTo({ y: Math.max(0, offset - 8), animated: true });
+  }, []);
+
   if (loading) {
     return (
       <ScreenContainer>
@@ -209,8 +267,17 @@ export default function SettingsScreen() {
 
   return (
     <ScreenContainer>
+      <PageHeader title="Settings" onBack={() => goBackOrHome(router)} />
+      <SettingsNav
+        links={SECTION_LINKS}
+        active={activeSection}
+        onJump={jumpToSection}
+      />
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={true}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingBottom: 96 + insets.bottom,
           width: "100%",
@@ -218,10 +285,11 @@ export default function SettingsScreen() {
           alignSelf: "center",
         }}
       >
-        <PageHeader title="Settings" onBack={() => goBackOrHome(router)} />
+        <View onLayout={handleSectionLayout("connection")}>
+          <ConnectionSection />
+        </View>
 
-        <ConnectionSection />
-
+        <View onLayout={handleSectionLayout("account")}>
         {configured ? (
           <>
             <AccountSection
@@ -255,9 +323,13 @@ export default function SettingsScreen() {
             this device. Sign-in and cross-device sync are unavailable.
           </Text>
         )}
+        </View>
 
-        <DataSection />
+        <View onLayout={handleSectionLayout("data")}>
+          <DataSection />
+        </View>
 
+        <View onLayout={handleSectionLayout("notifications")}>
         <NotificationsSection
           key={settings.alertWebhookUrl ?? ""}
           settings={settings}
@@ -266,6 +338,7 @@ export default function SettingsScreen() {
           webNotificationHint={webNotificationHint}
           setWebNotificationHint={setWebNotificationHint}
         />
+        </View>
 
         <SectionHeader title="Background Refresh" />
         <BackgroundRefreshSection
@@ -277,8 +350,11 @@ export default function SettingsScreen() {
           onReenableMonitoring={handleReenableMonitoring}
         />
 
-        <DisplaySection settings={settings} updateSetting={updateSetting} />
+        <View onLayout={handleSectionLayout("display")}>
+          <DisplaySection settings={settings} updateSetting={updateSetting} />
+        </View>
 
+        <View onLayout={handleSectionLayout("monitoring")}>
         <MonitoringSection
           settings={settings}
           updateSetting={updateSetting}
@@ -290,7 +366,9 @@ export default function SettingsScreen() {
           products={products}
           onReenableDistributor={handleReenableDistributor}
         />
+        </View>
 
+        <View onLayout={handleSectionLayout("advanced")}>
         <LlmSettingsSection
           key={`${settings.llmApiKey ?? ""}|${settings.llmModel ?? ""}|${settings.llmOllamaUrl ?? ""}`}
           settings={settings}
@@ -303,9 +381,13 @@ export default function SettingsScreen() {
         />
 
         <ProSection onUpgrade={openPaywall} />
+        </View>
 
-        <AboutSection onDataCleared={reloadData} />
-        <SiteSessionsSection />
+        <View onLayout={handleSectionLayout("about")}>
+          <SectionHeader title="About" />
+          <AboutSection onDataCleared={reloadData} />
+          <SiteSessionsSection />
+        </View>
       </ScrollView>
 
       <PaywallScreen

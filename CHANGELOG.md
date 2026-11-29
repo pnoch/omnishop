@@ -4,6 +4,21 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.60] - 2026-11-29
+
+### UX
+
+- Settings has a sticky section index (Connection, Account, Data,
+  Notifications, Display, Monitoring, Advanced, About) that scrolls with the
+  page highlighted and jumps to a section on tap. Settings had grown to a
+  multi-screen scroll with no way to reach Monitoring or Display quickly.
+
+### Tooling
+
+- The layout audit now exempts controls inside a horizontal scroller from the
+  off-screen/clipped checks (a chip row legitimately extends past the viewport)
+  while still requiring a 40px target.
+
 ## [5.32.59] - 2026-11-28
 
 ### UX

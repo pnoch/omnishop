@@ -23,6 +23,21 @@ const AUDIT_LAYOUT = `
     return false;
   };
 
+  // Inside a horizontal scroller, later chips are legitimately out of view
+  // until the user scrolls. Only horizontal-scroll containers count; a vertical
+  // list must still keep its controls on screen.
+  const inHorizontalScroller = (el) => {
+    let node = el.parentElement;
+    while (node && node !== document.documentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowX === "auto" || style.overflowX === "scroll") {
+        return node.scrollWidth > node.clientWidth + 1;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  };
+
   const controls = document.querySelectorAll(
     'button, [role="button"], a, [role="tab"], [role="checkbox"], [role="radio"]',
   );
@@ -35,9 +50,12 @@ const AUDIT_LAYOUT = `
     if (!label) continue;
 
     seen.set(label, (seen.get(label) || 0) + 1);
-    if (rect.left < -1 || rect.right > viewportWidth + 1) {
+    if (
+      (rect.left < -1 || rect.right > viewportWidth + 1) &&
+      !inHorizontalScroller(el)
+    ) {
       problems.push("off-screen: " + label);
-    } else if (clippedHorizontally(el)) {
+    } else if (clippedHorizontally(el) && !inHorizontalScroller(el)) {
       problems.push("clipped: " + label);
     }
     const exempt =

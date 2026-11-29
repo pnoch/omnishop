@@ -1,6 +1,6 @@
 {
   "name": "omnishop",
-  "version": "5.32.59",
+  "version": "5.32.60",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

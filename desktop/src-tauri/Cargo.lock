@@ -2646,7 +2646,7 @@ dependencies = [
 
 [[package]]
 name = "omnishop"
-version = "5.32.59"
+version = "5.32.60"
 dependencies = [
  "futures",
  "notify-rust",
