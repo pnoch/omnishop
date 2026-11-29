@@ -7,6 +7,14 @@ interface Bucket {
   timestamps: number[];
 }
 
+/**
+ * In-process state. This is correct for the current single-instance deploy
+ * (Railway runs one container). If the app is ever scaled to N replicas, each
+ * replica keeps its own counters and every limit becomes N× looser — including
+ * the caps in `spend-budget.ts` that protect paid LLM/image keys. At that point
+ * move these buckets to a shared store (Redis) or pin rate-limited traffic to
+ * one instance.
+ */
 const buckets = new Map<string, Bucket>();
 let lastPrune = Date.now();
 const PRUNE_INTERVAL = 60_000;

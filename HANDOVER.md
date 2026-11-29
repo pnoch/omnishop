@@ -114,7 +114,8 @@ the fix for each.
    `/api/status` flips to `errorReporting: true`.
 2. **Rate limiting is per-process** (`server/rate-limit.ts`, an in-memory Map).
    Correct for one Railway instance; running two replicas doubles every limit,
-   including the caps that protect paid API keys.
+   including the caps that protect paid API keys. Now documented at the source
+   so the scaling decision is visible where it matters.
 3. **`server/_core/oauth.ts` is 1,141 lines** — the largest file, and auth. Split
    only with a clear reason.
 4. **`docs/design.md`** still describes the September app.
