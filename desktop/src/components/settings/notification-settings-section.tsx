@@ -5,6 +5,11 @@ import type { AppSettings } from "../../../../lib/types";
 import { SettingsToggleRow } from "./SettingsToggleRow";
 import { usePushNotifications } from "../../hooks/use-push-notifications";
 import { useAlertWebhook } from "../../hooks/use-alert-webhook";
+import {
+  DEFAULT_WATCHLIST_DROP_RULE,
+  WATCHLIST_DROP_PERCENTS,
+  WATCHLIST_DROP_WINDOWS,
+} from "../../../../lib/watchlist-drop-rule";
 
 const QUIET_HOURS_OPTIONS = [
   "Off",
@@ -25,6 +30,9 @@ export function NotificationSettingsSection({
   showToast: (message: string) => void;
 }) {
   const [testNotifMessage, setTestNotifMessage] = useState<string | null>(null);
+  const dropRule = settings.watchlistDropRule ?? DEFAULT_WATCHLIST_DROP_RULE;
+  const updateDropRule = (patch: Partial<typeof dropRule>) =>
+    update({ watchlistDropRule: { ...dropRule, ...patch } });
 
   const handleTestNotification = useCallback(async () => {
     const { sendDesktopNotification } = await import("../../notifications");
@@ -112,6 +120,66 @@ export function NotificationSettingsSection({
           />
           {webNotifHint && (
             <p className="px-3 text-xs text-amber-700 dark:text-amber-400">{webNotifHint}</p>
+          )}
+          <SettingsToggleRow
+            label="Watchlist Drop Rule"
+            description="Notify when any tracked product's best price drops"
+            checked={dropRule.enabled}
+            onChange={(checked) => updateDropRule({ enabled: checked })}
+            disabled={!settings.notificationsEnabled}
+            ariaLabel="Enable watchlist drop rule"
+          />
+          {dropRule.enabled && settings.notificationsEnabled && (
+            <div className="px-3 pb-3">
+              <p className="text-sm font-medium mb-2">Drop at least</p>
+              <div className="flex flex-wrap gap-2">
+                {WATCHLIST_DROP_PERCENTS.map((percent) => {
+                  const selected = dropRule.percent === percent;
+                  return (
+                    <button
+                      key={percent}
+                      onClick={() => updateDropRule({ percent })}
+                      aria-label={`Watchlist drop threshold ${percent} percent`}
+                      aria-pressed={selected}
+                      className={`min-h-11 min-w-14 px-3 rounded-full border text-sm font-bold transition-colors ${
+                        selected
+                          ? "bg-brand-600 border-brand-600 text-white"
+                          : "bg-white dark:bg-gray-800 border-brand-600 text-brand-600 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20"
+                      }`}
+                    >
+                      {percent}%
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-sm font-medium mb-2 mt-3">Compare over</p>
+              <div className="flex gap-2">
+                {WATCHLIST_DROP_WINDOWS.map((hours) => {
+                  const selected = dropRule.windowHours === hours;
+                  return (
+                    <button
+                      key={hours}
+                      onClick={() => updateDropRule({ windowHours: hours })}
+                      aria-label={
+                        hours === 168 ? "Compare over 7 days" : "Compare over 24 hours"
+                      }
+                      aria-pressed={selected}
+                      className={`flex-1 min-h-11 rounded-lg border text-sm font-semibold transition-colors ${
+                        selected
+                          ? "bg-brand-600 border-brand-600 text-white"
+                          : "bg-white dark:bg-gray-800 border-brand-600 text-brand-600 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20"
+                      }`}
+                    >
+                      {hours === 168 ? "7 days" : "24 hours"}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-300 mt-2">
+                Uses the best in-stock price and needs a price point near the
+                start of the window.
+              </p>
+            </div>
           )}
           <SettingsToggleRow
             label="Health Alerts"

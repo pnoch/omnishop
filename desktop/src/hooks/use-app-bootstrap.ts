@@ -6,6 +6,7 @@ import { setupSync, registerSyncSetup, type SyncSetup } from "../../../lib/sync"
 import { setupWebNotifications } from "../../../lib/web-notifications";
 import { loadFxRates, maybeRefreshFxRates } from "../../../lib/fx";
 import { evaluateBasketAlert } from "../lib/basket-alert";
+import { evaluateWatchlistDropRule } from "../lib/watchlist-drop-alert";
 import { storage } from "../storage";
 import { getApiBaseUrl } from "../lib/api-base";
 import { runLaunchSequence } from "../lib/launch";
@@ -171,6 +172,14 @@ export function useAppBootstrap({
         });
       } catch {
         // basket alert failures are non-fatal
+      }
+      try {
+        await evaluateWatchlistDropRule(storage, async (title, body, route) => {
+          const { sendDesktopNotification } = await import("../notifications");
+          return sendDesktopNotification(title, body, route);
+        });
+      } catch {
+        // drop-rule failures are non-fatal
       }
     }).catch(() => () => {});
     return () => {

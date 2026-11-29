@@ -4,6 +4,15 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.64] - 2026-11-29
+
+### Desktop
+
+- The watchlist-wide drop rule now works on desktop: a Settings control
+  (toggle, 5/10/15/20%, 24h/7d) and an evaluator that runs with the other
+  background alerts. It uses the same rule engine and per-product, per-window
+  history id as mobile, so a drop is never reported twice across devices.
+
 ## [5.32.63] - 2026-11-29
 
 ### Accessibility
