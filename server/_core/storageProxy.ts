@@ -20,7 +20,9 @@ export function isValidStorageKey(key: string): boolean {
 
 export function registerStorageProxy(app: Express) {
   app.get("/storage/*", async (req, res) => {
-    const key = (req.params as Record<string, string>)[0];
+    // Express 5 types a wildcard param as string | string[].
+    const rawKey = (req.params as Record<string, unknown>)[0];
+    const key = typeof rawKey === "string" ? rawKey : "";
     if (!key || !isValidStorageKey(key)) {
       res.status(400).send("Invalid storage key");
       return;

@@ -1,26 +1,46 @@
 version: 2
-# Weekly grouped updates. The repo pins Actions by commit SHA; Dependabot
-# updates the SHA and its trailing comment together. npm covers the pnpm
-# workspace (root + desktop + shared).
+# Weekly updates, split so a patch can be merged without a migration project.
+#
+# The first grouped config used `patterns: ["*"]`, which bundled 89 updates —
+# including 16 majors (Express 4→5, Babel 7→8, async-storage 2→3, Tailwind 3→4,
+# ESLint 9→10) — into one unmergeable PR. Majors are now separate, ungrouped
+# PRs so each one can be migrated and verified on its own.
+#
+# The repo pins Actions by commit SHA; Dependabot updates the SHA and its
+# trailing comment together. npm covers the pnpm workspace (root + desktop +
+# shared).
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 6
+    # Security fixes ignore the grouping below and arrive immediately.
     groups:
-      npm:
+      npm-minor-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Expo SDK packages must move together via `expo install`, not one by one.
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "cargo"
     directory: "/desktop/src-tauri"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 4
     groups:
-      cargo:
+      cargo-minor-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

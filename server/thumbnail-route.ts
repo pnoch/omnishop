@@ -89,7 +89,11 @@ export function createThumbnailHandler(
   deps: ThumbnailRouteDeps = defaultDeps,
 ): (req: Request, res: Response) => Promise<void> {
   return async (req, res) => {
-    const rawId = req.params.productId ?? "";
+    // Express 5 types route params as `string | string[]`; a repeated or
+    // wildcard param must not reach the id/width parsers.
+    const param = (value: unknown): string =>
+      typeof value === "string" ? value : "";
+    const rawId = param(req.params.productId);
     let productId: string;
     try {
       productId = decodeURIComponent(rawId);
@@ -102,7 +106,7 @@ export function createThumbnailHandler(
       return;
     }
 
-    const file = FILE.exec(req.params.file ?? "");
+    const file = FILE.exec(param(req.params.file));
     const width = file ? Number(file[1]) : NaN;
     if (!WIDTHS.has(width)) {
       noStore(res, 400, "Unsupported thumbnail width");

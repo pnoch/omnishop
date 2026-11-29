@@ -4,6 +4,19 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [5.32.69] - 2026-11-29
+
+### Maintenance
+
+- Dependabot now groups **minor and patch** updates only; majors arrive as
+  individual PRs. The previous `patterns: ["*"]` group produced an 89-update PR
+  containing 16 majors (Express 4→5, Babel 7→8, async-storage 2→3, Tailwind
+  3→4, ESLint 9→10, jsdom 25→31), which could not be reviewed or merged.
+  Expo/React majors are ignored because those move together via `expo install`.
+- Hardened two route params that `@types/express` 5 types as `string |
+  string[]` (thumbnail route, storage proxy), so the Express 5 migration has
+  less to change.
+
 ## [5.32.68] - 2026-11-29
 
 ### Reliability
