@@ -316,9 +316,15 @@ BACKUP_PASSPHRASE=... DATABASE_URL=... pnpm db:backup
 ```
 
 `.github/workflows/nightly-backup.yml` runs the encrypted backup at 02:30 UTC
-and keeps it as a 30-day artifact. It verifies the ciphertext decrypts and
-contains the expected schema before uploading, so a broken dump fails the job
-instead of silently replacing a good backup. Enable it once:
+and keeps **two** copies, because they expire independently:
+
+- a workflow artifact (30 days, fast to grab from the run page);
+- an asset on the rolling **`db-backups`** prerelease, which does **not** expire.
+  The last seven dated dumps are kept and older ones pruned automatically.
+
+It verifies the ciphertext decrypts and contains the expected schema before
+uploading, so a broken dump fails the job instead of silently replacing a good
+backup. Enable it once:
 
 ```bash
 gh secret set DATABASE_URL      --repo <owner>/<repo>   # production URL

@@ -1,6 +1,12 @@
 name: Nightly database backup
 
-# Logical backup of production MySQL, kept as a workflow artifact.
+# Logical backup of production MySQL.
+#
+# Two copies, because they fail independently:
+#   - a workflow artifact (fast, but expires: 30 days)
+#   - an asset on the rolling `db-backups` release (no expiry, survives artifact
+#     cleanup, and covers "the repo still exists but the run history was pruned")
+# Neither is a substitute for an off-site copy if the account itself is lost.
 #
 # Setup (once):
 #   gh secret set DATABASE_URL        --repo <owner>/<repo>   # production URL
@@ -19,7 +25,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: nightly-db-backup
@@ -81,3 +87,32 @@ jobs:
           path: backup/*.sql.gz.enc
           retention-days: 30
           if-no-files-found: error
+
+      # Release assets do not expire, so this outlives artifact retention.
+      # The release is a rolling tag: each run replaces `latest` and keeps the
+      # previous seven dated assets, so storage stays bounded.
+      - name: Attach to the db-backups release
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          file=$(cd backup && ls *.sql.gz.enc)
+          tag=db-backups
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --title "Database backups" \
+              --notes "Encrypted production MySQL dumps. Decrypt with BACKUP_PASSPHRASE." \
+              --prerelease
+          fi
+          gh release upload "$tag" "backup/$file" --clobber
+
+          # Keep only the seven newest dated dumps on the release.
+          keep=$(gh release view "$tag" --json assets --jq '[.assets[].name] | sort | reverse | .[0:7] | .[]')
+          gh release view "$tag" --json assets --jq '[.assets[].name] | sort | reverse | .[7:] | .[]' |
+            while read -r old; do
+              [ -n "$old" ] || continue
+              echo "pruning $old"
+              gh release delete-asset "$tag" "$old" --yes
+            done
+          echo "kept: $keep"
