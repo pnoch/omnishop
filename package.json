@@ -34,6 +34,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check-migrations": "node scripts/check-migration-drift.mjs",
     "db:backup": "node scripts/db-backup.mjs",
+    "db:backup:pull": "node scripts/db-backup-pull.mjs",
     "db:restore": "node scripts/db-restore.mjs",
     "android": "expo run:android",
     "ios": "expo run:ios",

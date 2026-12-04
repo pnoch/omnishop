@@ -46,6 +46,8 @@ pnpm db:migrate   # apply committed migrations (used by CI and production start)
 pnpm db:check-migrations  # fail if the schema has uncommitted migration drift
 pnpm db:backup    # logical MySQL dump (schema+data) to backups/ (gzip, 0600;
                   # set BACKUP_PASSPHRASE to write .enc instead)
+pnpm db:backup:pull  # mirror the encrypted dumps from the db-backups release
+                     # onto this machine (verified against GitHub's sha256)
 pnpm db:restore   # restore a dump into RESTORE_DATABASE_URL (--yes; refuses prod/non-empty)
 pnpm build        # esbuild bundle server to dist/
 pnpm start        # production node server

@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — nightly dumps also land on a rolling `db-backups`
+  release (assets do not expire, newest seven kept) and `pnpm db:backup:pull`
+  mirrors them onto another machine, verified against GitHub's SHA-256, with an
+  optional decrypt-and-count check. Confirmed against production.
 - **v5.32.69** — Dependabot groups split to minor+patch (majors now individual
   PRs); route params coerced for Express 5 types.
 - **v5.32.68** — guard test: every route must export `RouteErrorBoundary`.
@@ -105,13 +109,17 @@ the fix for each.
 
 ## 6. Open engineering items (unblocked, not urgent)
 
-1. **Two secrets to switch on what already exists** (you must run these):
-   ```bash
-   gh secret set DATABASE_URL      --repo pnoch/omnishop
-   gh secret set BACKUP_PASSPHRASE --repo pnoch/omnishop   # store in a password manager
-   ```
-   Then set `ERROR_REPORTING_DSN` (Sentry-compatible) in Railway;
-   `/api/status` flips to `errorReporting: true`.
+1. **Backups are live and verified** — the nightly job runs at 02:30 UTC and
+   keeps a 30-day artifact plus a rolling `db-backups` release (assets do not
+   expire, newest seven kept). Both copies were confirmed against production,
+   and the artifact holds only ciphertext. Still yours:
+   - keep `BACKUP_PASSPHRASE` in a password manager — without it the dumps are
+     unrecoverable, and there is no reset;
+   - run `pnpm db:backup:pull` weekly on a **different machine or disk**. A
+     release asset still lives in the same GitHub account, so it is not
+     off-site by itself (`docs/releasing.md` → Backups);
+   - set `ERROR_REPORTING_DSN` (Sentry-compatible) in Railway; `/api/status`
+     flips to `errorReporting: true`.
 2. **Rate limiting is per-process** (`server/rate-limit.ts`, an in-memory Map).
    Correct for one Railway instance; running two replicas doubles every limit,
    including the caps that protect paid API keys. Now documented at the source

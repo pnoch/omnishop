@@ -334,6 +334,34 @@ gh secret set BACKUP_PASSPHRASE --repo <owner>/<repo>   # long random passphrase
 Store the passphrase in your password manager: without it the artifacts are
 unrecoverable. The job skips (with a warning) while either secret is missing.
 
+**Off-site copy.** A release asset still lives in the same GitHub account as the
+repo, so it does not survive losing that account. Mirror the dumps onto another
+machine or disk:
+
+```bash
+pnpm db:backup:pull                                  # → backups/offsite (newest 14)
+pnpm db:backup:pull --keep=30 --dir=/mnt/external/omnishop
+```
+
+Every download is checked against the SHA-256 GitHub recorded at upload and must
+start with the OpenSSL `Salted__` header, so a truncated or accidentally
+plaintext file is rejected and deleted rather than left behind looking like a
+backup. With `BACKUP_PASSPHRASE` set it also decrypts each new dump and counts
+the schema — a restore drill that never touches a database. Re-running is cheap:
+files whose hash already matches are skipped, and dumps that fell out of the
+window are pruned locally.
+
+A weekly cron on the machine holding the second copy is enough:
+
+```cron
+17 3 * * 1  cd /path/to/omnishop && pnpm db:backup:pull --keep=30
+```
+
+Put it on a different disk or host — a second directory on the same machine is
+not off-site. For a cloud target, run the same command from a scheduled job and
+sync `backups/offsite` to the bucket; the script never needs the passphrase, so
+the bucket only ever holds ciphertext.
+
 The dump contains emails and password hashes. Store it off-site, encrypted at
 rest (for example with `age` or `gpg`), and never commit it — `backups/` is
 gitignored. The scripts use local MySQL 8 client tools when installed and fall
