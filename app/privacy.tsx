@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from "react-native";
+import type { ReactNode } from "react";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/use-colors";
 import { ScreenContainer } from "@/components/screen-container";
@@ -12,7 +13,7 @@ function Section({
   colors,
 }: {
   title: string;
-  children: string;
+  children: ReactNode;
   colors: ReturnType<typeof useColors>;
 }) {
   return (
@@ -32,7 +33,7 @@ function Section({
 // accurate: it describes what the app actually stores and sends.
 export default function PrivacyPolicyScreen() {
   const colors = useColors();
-  const updated = "September 18, 2026";
+  const updated = "December 4, 2026";
 
   return (
     <ScreenContainer>
@@ -63,6 +64,15 @@ export default function PrivacyPolicyScreen() {
           can disable notifications at any time in Settings.
         </Section>
 
+        <Section colors={colors} title="Crash reports">
+          If the app crashes, it sends the error message, a technical stack
+          trace, the screen you were on, and your platform (web, iOS, or
+          Android) to our error-reporting service. Identifiers are removed from
+          the screen name, and the report contains no account id, no search
+          terms, and nothing from your watchlist. We use it only to find and fix
+          the crash.
+        </Section>
+
         <Section colors={colors} title="Price data">
           Prices are fetched from public distributor websites. We do not send
           your watchlist or account details to those sites — only the product
@@ -77,9 +87,12 @@ export default function PrivacyPolicyScreen() {
 
         <Section colors={colors} title="Data retention and deletion">
           You can delete your account and all associated data from Settings →
-          Account → Delete Account. Deleting your account removes your synced
-          watchlist, alerts, reminders, settings, and device records from our
-          server.
+          Account → Delete Account. If you cannot sign in, email{" "}
+          {getSupportEmail()} from the address on the account and we will delete
+          it for you. Deleting your account removes your synced watchlist,
+          alerts, reminders, settings, device records, and notification history
+          from our server, and clears the local copy on the device where you
+          delete it.
         </Section>
 
         <Section colors={colors} title="Contact">

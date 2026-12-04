@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — account deletion now also clears `push_delivery_log`
+  (device-keyed, no FK, so it survived the account); privacy policy and Play
+  data-safety answers declare crash diagnostics, retention, and the public
+  deletion URL.
 - **ops (unreleased)** — nightly dumps also land on a rolling `db-backups`
   release (assets do not expire, newest seven kept) and `pnpm db:backup:pull`
   mirrors them onto another machine, verified against GitHub's SHA-256, with an
@@ -94,8 +98,9 @@ the fix for each.
    `scripts/check-push-setup.sh`, rebuild, and verify a push **with the app
    killed** on a physical device.
 2. **Play Console** — signed AAB is ready (versionCode 80). Listing copy,
-   data-safety answers and the asset generator are in `docs/store-listing.md`;
-   screenshots + feature graphic are produced by `pnpm store:assets`.
+   data-safety answers (crash diagnostics and the deletion URL included) and the
+   asset generator are in `docs/store-listing.md`; screenshots + feature graphic
+   are produced by `pnpm store:assets`.
 3. **Google/Apple OAuth** — client ids/secrets + redirect URIs; then verify
    sign-in on web, iOS, Android.
 4. **eBay production keys** — after Partner Network review.

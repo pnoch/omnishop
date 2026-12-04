@@ -193,8 +193,13 @@ export async function deleteUserById(id: number) {
   // delete their labels explicitly. Otherwise a later account binding the same
   // device id inherits the deleted user's label (cross-account leak).
   try {
-    const { revokedDevices, deviceLabels, deviceNotificationConfigs, devicePushTokens } =
-      await import("../drizzle/schema");
+    const {
+      revokedDevices,
+      deviceLabels,
+      deviceNotificationConfigs,
+      devicePushTokens,
+      pushDeliveryLog,
+    } = await import("../drizzle/schema");
     const deviceIds = new Set<string>();
     for (const row of await db
       .select({ deviceId: deviceNotificationConfigs.deviceId })
@@ -209,9 +214,14 @@ export async function deleteUserById(id: number) {
       deviceIds.add(row.deviceId);
     }
     if (deviceIds.size > 0) {
+      const ids = [...deviceIds];
+      await db.delete(deviceLabels).where(inArray(deviceLabels.deviceId, ids));
+      // push_delivery_log is keyed by device id with no FK to users, so it
+      // would otherwise keep a device id and Expo ticket id after the account
+      // is gone — "delete my data" must include it.
       await db
-        .delete(deviceLabels)
-        .where(inArray(deviceLabels.deviceId, [...deviceIds]));
+        .delete(pushDeliveryLog)
+        .where(inArray(pushDeliveryLog.deviceId, ids));
     }
     try {
       await db.delete(revokedDevices).where(eq(revokedDevices.userId, id));

@@ -83,12 +83,27 @@ only needed while `supportsTablet` remains true.
 ## Data safety / privacy answers
 
 - **Data collected:** email address, display name (optional), hashed password,
-  device identifiers, and user content (watchlist/alerts/reminders).
-- **Purpose:** app functionality, account management, notifications.
+  device identifiers, user content (watchlist/alerts/reminders/notification
+  history), and crash diagnostics (error message, stack trace, sanitized screen
+  path, platform).
+- **Purpose:** app functionality, account management, and notifications. Crash
+  diagnostics are used only to diagnose and fix crashes.
 - **Shared with third parties:** no. Prices are fetched from public distributor
   sites; no user data is sent to them.
 - **Encrypted in transit:** yes (HTTPS).
-- **Deletion:** in-app via Settings → Account → Delete Account.
+- **Retention:** account data until deletion; crash reports follow the
+  error-reporting project's retention (90 days by default). Nothing is stored
+  while `ERROR_REPORTING_DSN` is unset.
+- **Deletion:** in-app via Settings → Account → Delete Account (type `DELETE`,
+  then the account email), which also wipes the local copy. Without installing
+  the app, the same button is reachable in the web app, or email the support
+  address from the account address.
+- **Delete account URL:** `https://web.omnishop.siamcreations.app/privacy` —
+  public, no install required, and it documents both paths. Paste this into the
+  Play Console field. The web app's Settings → Account has the same button, so a
+  reviewer can complete deletion in a browser.
+- **Permissions declared:** only `POST_NOTIFICATIONS`. No contacts, location,
+  camera, or storage permissions are requested.
 
 ## Submission commands
 
