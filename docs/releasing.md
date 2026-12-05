@@ -315,8 +315,12 @@ BACKUP_PASSPHRASE=... DATABASE_URL=... pnpm db:backup
 # → backups/omnishop-YYYYMMDD-HHMMSS.sql.gz.enc (AES-256, PBKDF2, 200k iters)
 ```
 
-`.github/workflows/nightly-backup.yml` runs the encrypted backup at 02:30 UTC
-and keeps **two** copies, because they expire independently:
+`.github/workflows/nightly-backup.yml` checks hourly at :30 from 00:30 to 06:30
+UTC and takes **at most one dump per UTC day** — the first slot does the work and
+the rest see the day's asset and skip. GitHub's scheduler is best effort (it has
+skipped a day outright), so the later slots are the retry. A manual dispatch
+skips too unless `force` is set. It keeps **two** copies, because they expire
+independently:
 
 - a workflow artifact (30 days, fast to grab from the run page);
 - an asset on the rolling **`db-backups`** prerelease, which does **not** expire.

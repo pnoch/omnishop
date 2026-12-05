@@ -19,10 +19,17 @@ name: Nightly database backup
 #   then follow docs/releasing.md "Backups → Restore drill" (db:restore).
 
 on:
+  # GitHub's scheduler is best effort: it delayed the 02:30 slot by over an hour
+  # and skipped a whole day (Dec 2). Try hourly through the small hours and take
+  # at most one dump per UTC day, so a dropped slot is recovered by the next one.
   schedule:
-    # 02:30 UTC daily.
-    - cron: "30 2 * * *"
+    - cron: "30 0-6 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Take a new dump even if today's already exists"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,15 +48,35 @@ jobs:
         with:
           node-version: 22
 
-      - name: Skip when the backup secrets are absent
+      - name: Decide whether to run
         id: gate
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          FORCE: ${{ inputs.force }}
+        # Runs after the concurrency group is acquired, so a delayed slot and an
+        # on-time slot cannot both dump.
         run: |
+          set -euo pipefail
           if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::warning::DATABASE_URL and/or BACKUP_PASSPHRASE are not set; skipping the backup."
+            exit 0
+          fi
+          if [ "$FORCE" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "forced run; taking a new dump."
+            exit 0
+          fi
+          today=$(date -u +%Y%m%d)
+          existing=$(gh release view db-backups --repo "$GITHUB_REPOSITORY" \
+            --json assets \
+            --jq "[.assets[].name] | map(select(startswith(\"omnishop-$today-\"))) | length" \
+            2>/dev/null || echo 0)
+          if [ "${existing:-0}" -gt 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "today's dump already exists ($existing); nothing to do."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
