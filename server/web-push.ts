@@ -1,4 +1,4 @@
-import webPush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 
 export interface WebPushSubscription {
   endpoint: string;
@@ -59,11 +59,11 @@ export async function sendWebPush(
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!subject || !publicKey || !privateKey) return;
   if (!vapidConfigured) {
-    webPush.setVapidDetails(subject, publicKey, privateKey);
+    setVapidDetails(subject, publicKey, privateKey);
     vapidConfigured = true;
   }
   try {
-    await webPush.sendNotification(
+    await sendNotification(
       subscription,
       JSON.stringify({
         title: event.title,

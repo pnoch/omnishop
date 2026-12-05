@@ -6,17 +6,15 @@ const sent = vi.hoisted(
 const sendError = vi.hoisted(() => ({ statusCode: 0 }));
 
 vi.mock("web-push", () => ({
-  default: {
-    setVapidDetails: vi.fn(),
-    sendNotification: vi.fn(async (subscription: unknown, payload: string) => {
-      if (sendError.statusCode) {
-        const err = new Error("push failed") as Error & { statusCode: number };
-        err.statusCode = sendError.statusCode;
-        throw err;
-      }
-      sent.push({ subscription, payload });
-    }),
-  },
+  setVapidDetails: vi.fn(),
+  sendNotification: vi.fn(async (subscription: unknown, payload: string) => {
+    if (sendError.statusCode) {
+      const err = new Error("push failed") as Error & { statusCode: number };
+      err.statusCode = sendError.statusCode;
+      throw err;
+    }
+    sent.push({ subscription, payload });
+  }),
 }));
 
 vi.mock("../server/push-notifications", () => ({
