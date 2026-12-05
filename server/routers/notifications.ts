@@ -243,22 +243,27 @@ export const notificationsRouter = router({
       return { devices };
     }),
   sendTestPush: protectedProcedure
-    .input(z.object({}))
-    .mutation(async ({ ctx }) => {
+    .input(z.object({ deviceId: z.string().min(1).max(128).optional() }))
+    .mutation(async ({ ctx, input }) => {
       checkRateLimit(ctx, "notifications.sendTestPush", 1, 60_000);
-      if (!ctx.deviceId) {
+      // The diagnostics screen can target any device on the account. Without the
+      // explicit id this always pushed to the caller, so testing the phone from
+      // the web silently hit the browser instead.
+      const target = input.deviceId ?? ctx.deviceId;
+      if (!target) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Missing device id",
         });
       }
-      await assertDeviceAccess(ctx.user.id, ctx.deviceId);
-      await sendPushForDevice(ctx.deviceId, [{
+      // A caller-supplied id must still belong to this user.
+      await assertDeviceAccess(ctx.user.id, target);
+      await sendPushForDevice(target, [{
         id: `test-${Date.now()}`,
         title: "Test notification ✅",
         body: "If you see this, push is working.",
         type: "test",
       }]);
-      return (await getPushOutcome(ctx.deviceId)) ?? null;
+      return (await getPushOutcome(target)) ?? null;
     }),
 });

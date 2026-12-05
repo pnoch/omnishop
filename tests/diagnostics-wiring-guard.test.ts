@@ -21,6 +21,19 @@ describe("push diagnostics wiring", () => {
     expect(src).toContain("sendTestPush");
   });
 
+  it("a test push can target another device on the account", () => {
+    const src = read("server/routers/notifications.ts");
+    expect(src).toContain("deviceId: z.string().min(1).max(128).optional()");
+    expect(src).toContain("const target = input.deviceId ?? ctx.deviceId");
+    // A caller-supplied id must never bypass ownership.
+    expect(src).toContain("assertDeviceAccess(ctx.user.id, target)");
+    expect(src).toContain("getPushOutcome(target)");
+  });
+
+  it("diagnostics forwards the device id from the row it was pressed on", () => {
+    expect(read("app/diagnostics.tsx")).toContain("sendTestPush(deviceId)");
+  });
+
   it("schema has pushDeliveryLog table", () => {
     expect(read("drizzle/schema.ts")).toContain("push_delivery_log");
   });

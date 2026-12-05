@@ -233,7 +233,7 @@ export default function DiagnosticsScreen() {
         if (Platform.OS !== "web") {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         }
-        const outcome = await sendTestPush();
+        const outcome = await sendTestPush(deviceId);
         await load();
         if (outcome?.status === "ok") {
           showToast("Test push delivered ✅", "success");

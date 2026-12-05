@@ -47,9 +47,11 @@ export async function fetchPushStatusAll(): Promise<PushStatusDevice[]> {
   }
 }
 
-export async function sendTestPush(): Promise<PushStatusDevice["outcome"]> {
+export async function sendTestPush(
+  deviceId?: string,
+): Promise<PushStatusDevice["outcome"]> {
   const client = createTRPCClient();
-  return client.notifications.sendTestPush.mutate({});
+  return client.notifications.sendTestPush.mutate({ deviceId });
 }
 
 export function pushErrorHelpText(error: string | null): string {
