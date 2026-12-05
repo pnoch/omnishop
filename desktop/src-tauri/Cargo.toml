@@ -2,6 +2,8 @@
 name = "omnishop"
 version = "5.32.69"
 edition = "2021"
+# playwright-rs 0.21 requires 1.95; CI tracks stable.
+rust-version = "1.95"
 
 [lib]
 name = "omnishop_lib"

@@ -35,9 +35,12 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 - **ops (unreleased)** — dependency batch: `concurrently` 10, `web-push` 4
   (ESM-only, so named imports are mandatory — the old default import would crash
-  the ESM server at startup), and six CI action pins (checkout 7, setup-node 7,
-  pnpm 6, upload-artifact 7, buildx 4, build-push 7). Vite 8, `@types/node` 26
-  and the three Rust majors are deferred, with reasons in `HANDOVER` §6.
+  the ESM server at startup), all nine CI action pins, the 65-package
+  minor/patch group, and the Rust majors (`scraper` 0.29, `playwright-rs` 0.21,
+  `reqwest` 0.13, plus the cargo group). The group merge left 15 Expo packages
+  outside the SDK's native set and split React across workspaces; both are fixed
+  and `pnpm check:expo` now gates it in CI and `verify`. Only Vite 8 and
+  `@types/node` 26 remain deferred.
 - **ops (unreleased)** — account deletion now also clears `push_delivery_log`
   (device-keyed, no FK, so it survived the account); privacy policy and Play
   data-safety answers declare crash diagnostics, retention, and the public
@@ -143,25 +146,21 @@ the fix for each.
    tests plus `pnpm audit:desktop` (layout/contrast at 3 widths).
 7. **No `LICENSE` file** and no `license` field in `package.json`. Decide before
    the repo is shared publicly.
-8. **Dependabot majors.** Applied Dec 2026: `concurrently` 10, `web-push` 4
-   (ESM-only — named imports are required or the server fails at import time),
-   and the six CI action pins exercised by CI. Still open, each with a reason:
+8. **Dependabot** — the Dec 2026 queue is cleared except three deliberate holds:
    - **vite 8** — rolldown resolves `expo-modules-core`'s `ts-declarations/*.js`
      at runtime and fails on exports that only exist as `.d.ts`. Needs an alias
      or stub in the desktop Vite config, or an upstream fix.
    - **`@types/node` 26** — held at 22 deliberately; types newer than the Node
      version in CI/release let `tsc` accept APIs that do not exist at runtime.
-   - **Rust majors** — `reqwest` 0.13, `scraper` 0.29, `playwright-rs` 0.21.
-     Desktop-only; each needs `cargo check` + `cargo test` and probably code
-     changes. Do them one at a time, not as a group.
-   - **setup-java 6 / gradle/actions 6** — bump with the next Android build so a
-     real Gradle run proves them.
+   - **tauri-action 1.0** — bump with the next desktop release so that run is
+     the proof.
 
 ---
 
 ## 7. Local setup
 
 ```bash
+rustup update stable               # desktop needs Rust >= 1.95 (local box had 1.92)
 pnpm install                       # Node >= 22.13 (local box runs 20 → engine warning, still works)
 pnpm verify                        # the full gate
 pnpm build:web && pnpm audit:layout && pnpm audit:contrast && pnpm e2e:smoke
@@ -204,6 +203,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - **A `RouteErrorBoundary` must stay cheap to import.** It reaches
   `lib/error-navigation.ts` (a registered navigator) specifically so it does not
   import `expo-router`; a static import there breaks four screen tests.
+- **Root and `desktop/` must pin the same React version.** A split copy sends
+  desktop-hook tests down a different React instance and fails with
+  `Cannot read properties of null (reading 'useState')`; keep both at Expo's
+  pinned version so pnpm dedupes.
 - **Contracts `credentials/` is gitignored and CI-guarded.** Never force-add.
 
 ---
