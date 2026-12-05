@@ -31,6 +31,16 @@ echo
 export EXPO_PUBLIC_API_BASE_URL="$API_URL"
 export EXPO_PUBLIC_WEB_URL="$WEB_URL"
 
+# Missing push config must not fail the build, but it must not be silent either:
+# an APK without google-services.json cannot receive server-sent notifications.
+if ! "$REPO_ROOT/scripts/check-push-setup.sh"; then
+  echo
+  echo "WARNING: remote push is not configured for this build."
+  echo "         The app builds and runs; server-sent notifications will not"
+  echo "         reach it until Firebase is set up and it is rebuilt."
+  echo
+fi
+
 echo "Running expo prebuild with production URLs..."
 (cd "$REPO_ROOT" && npx expo prebuild --platform android --no-install)
 

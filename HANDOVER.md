@@ -33,6 +33,11 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — Play submission runbook (`docs/play-submission.md`);
+  Push diagnostics can now test a **specific** device (ownership-checked), so
+  the killed-app drill can be driven from the web, and the release script warns
+  loudly when `google-services.json` is missing instead of shipping quietly
+  without push.
 - **ops (unreleased)** — dependency batch: `concurrently` 10, `web-push` 4
   (ESM-only, so named imports are mandatory — the old default import would crash
   the ESM server at startup), all nine CI action pins, the 65-package
@@ -107,8 +112,9 @@ the fix for each.
    killed** on a physical device.
 2. **Play Console** — signed AAB is ready (versionCode 80). Listing copy,
    data-safety answers (crash diagnostics and the deletion URL included) and the
-   asset generator are in `docs/store-listing.md`; screenshots + feature graphic
-   are produced by `pnpm store:assets`.
+   asset generator are in `docs/store-listing.md`; the click-path is
+   `docs/play-submission.md`; screenshots + feature graphic come from
+   `pnpm store:assets`.
 3. **Google/Apple OAuth** — client ids/secrets + redirect URIs; then verify
    sign-in on web, iOS, Android.
 4. **eBay production keys** — after Partner Network review.
@@ -167,6 +173,7 @@ pnpm verify                        # the full gate
 pnpm build:web && pnpm audit:layout && pnpm audit:contrast && pnpm e2e:smoke
 pnpm build:desktop && pnpm audit:desktop
 pnpm budget:web
+pnpm check:push                    # after adding google-services.json
 ```
 
 DB-backed tests need MySQL 8.4:

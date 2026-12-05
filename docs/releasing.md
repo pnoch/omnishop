@@ -58,22 +58,55 @@ Remote push needs two local settings and one dashboard setting. No EAS login or
 2. **Expo project**: create a project in the Expo dashboard and put its project
    ID in `.env` as `EXPO_PUBLIC_EXPO_PROJECT_ID`. This is only an identifier; it
    does not require the EAS CLI.
-3. **FCM credentials on that Expo project**: Expo Push forwards to FCM, so the
-   Firebase credentials must be registered on the Expo project in the dashboard
-   (Credentials). `eas credentials` does the same if you adopt EAS later.
+3. **FCM V1 credentials on that Expo project**: Expo Push forwards to FCM, so
+   the service account must be registered there.
+   - Firebase Console → Project settings → Service accounts → Generate new
+     private key. Keep the JSON out of the repo.
+   - Expo dashboard → Project → Credentials → Android → FCM V1 service account
+     key → upload that JSON. `eas credentials` does the same if you adopt EAS.
+   - SHA-1/SHA-256 are only needed for Google Sign-In, not for FCM.
 
-Check the checkout before building:
+`google-services.json` is gitignored: CI builds without it, and every build that
+should receive push needs it in the working tree before prebuild.
 
 ```bash
-scripts/check-push-setup.sh
+pnpm check:push            # exits non-zero and prints what is missing
+scripts/android-release.sh all
 ```
 
-A missing piece is not fatal. Local notifications and scheduled background price
-checks still work; server/remote push no-ops until both settings are present and
-the app is rebuilt. Native config and `EXPO_PUBLIC_*` values are baked at build
-time, so changing either requires a new build. Removing the file later needs
-`npx expo prebuild --platform android --clean` so the generated project drops the
-copied config.
+`android-release.sh` runs the same check first and prints a loud warning when it
+fails, so a push-less build is never silent. A missing piece is not fatal: local
+notifications and scheduled background checks still work, but server-sent push
+no-ops until the app is rebuilt with the config. Native config and
+`EXPO_PUBLIC_*` values are baked at build time. Removing the file later needs
+`npx expo prebuild --platform android --clean`.
+
+Prove the config was baked into the artifact:
+
+```bash
+AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+$AAPT dump resources android/app/build/outputs/apk/release/app-release.apk \
+  | grep -q google_app_id && echo "Firebase config present"
+```
+
+### Killed-app push drill (physical device)
+
+The test button and real alerts travel the same Expo → FCM path, so a push that
+arrives with the app stopped proves remote notifications end to end.
+
+1. Install the release APK on a device with Play Services and sign in.
+2. Settings → Notifications → **Push diagnostics**: the phone must appear with a
+   registered token.
+3. On the web, sign in with the same account and open the same screen.
+4. Stop the app on the phone:
+   `adb shell am force-stop app.siamcreations.omnishop`.
+5. In the web diagnostics, press **Test** on the *phone's* row — not the
+   browser's. The server sends to that device id after an ownership check.
+6. The phone must show "Test notification ✅" with the app not running.
+
+If it does not arrive, check the per-device outcome shown on that row
+(`DeviceNotRegistered`, `InvalidCredentials`) and confirm the FCM V1 key is on
+the Expo project.
 
 ---
 

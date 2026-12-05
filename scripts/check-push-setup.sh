@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reports whether this checkout can register an Android push token without EAS.
-# Advisory only: the app still works without push (background checks run on a
-# schedule). Run it before building a store APK.
+# The app still works without push (background checks run on a schedule), so this
+# never blocks a build on its own — but it exits non-zero when a piece is missing,
+# so the release script can print a warning instead of shipping silently.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,8 +43,8 @@ Push is not configured for this checkout. To set it up locally without EAS:
   3. Create an Expo project, copy its project ID into .env as
      EXPO_PUBLIC_EXPO_PROJECT_ID.
   4. Add the Firebase FCM credentials to that Expo project (website, not EAS).
-  5. Rebuild with scripts/android-release.sh apk.
-See docs/releasing.md, "Local push setup".
+  5. Rebuild with scripts/android-release.sh all.
+See docs/releasing.md, "Android push (FCM), local setup without EAS".
 EOF
 else
   echo
@@ -51,4 +52,4 @@ else
   echo "This does not check the FCM credentials registered on the Expo project."
 fi
 
-exit 0
+exit "$STATUS"

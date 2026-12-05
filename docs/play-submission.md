@@ -1,0 +1,152 @@
+# Play Console submission — first production release
+
+Step-by-step for the first upload. Listing copy, screenshots and the data-safety
+answers live in `docs/store-listing.md`; this file is the console order plus the
+values that exist only here. Play renames buttons between releases — the section
+names below are stable even when the button labels are not.
+
+## Before you start
+
+- [ ] Play Console account approved. Choose personal vs organization once;
+      switching later means a new developer account and listing.
+- [ ] Upload key backed up: `credentials/keystore.properties` and the keystore it
+      points at. The AAB is signed by `CN=Product Stock Finder`
+      (`3D:4B:56:…:9E:CC`); Play App Signing enrolls on first upload and losing
+      this key means a support ticket.
+- [ ] AAB built: `android/app/build/outputs/bundle/release/app-release.aab`
+      — package `app.siamcreations.omnishop`, versionCode 80.
+- [ ] Review account created and verified (email + password you can hand over).
+      Sign-up does not require verification, but review accounts should have it.
+- [ ] These resolve:
+      `https://web.omnishop.siamcreations.app/privacy`,
+      `support@siamcreations.app`.
+
+## 1. Create the app
+
+Play Console → All apps → Create app.
+
+| Field | Value |
+| --- | --- |
+| App name | `OmniShop` |
+| Default language | English (United States) |
+| App or game | App |
+| Free or paid | Free |
+| Declarations | Accept the developer program policies |
+
+## 2. App content (Policy → App content)
+
+| Section | Answer |
+| --- | --- |
+| Privacy policy | `https://web.omnishop.siamcreations.app/privacy` |
+| App access | Restricted → provide the review account and the note below |
+| Ads | No ads |
+| Content rating | Questionnaire — answers below |
+| Target audience | 18+ (or 13+; never under 13) |
+| News app | No |
+| Data safety | Answers below |
+| Government app | No |
+| Financial features | None |
+| Health | No |
+
+### App access text
+
+```
+OmniShop works without an account: search, watchlist, price alerts, reminders
+and history are stored locally. The review account is for account-gated
+features: cross-device sync, shared watchlists and push notifications.
+
+  email:    review@siamcreations.app
+  password: <the password you set>
+
+Sign in from Settings -> Account. To check push, open
+Settings -> Notifications -> Push diagnostics.
+```
+
+### Content rating questionnaire
+
+Category: **Utility, Productivity, Communication or Other**.
+
+- Violence, sexuality, language, controlled substances, gambling: **No**.
+- User-generated content / social features: **Yes** — a signed-in user can share
+  a watchlist by private link and other signed-in users can join it. No public
+  posting, chat, comments or media upload.
+- Location sharing: **No**.
+- Purchases: **No**.
+- Ads: **No**.
+
+Expect Everyone / PEGI 3.
+
+### Data safety
+
+Collected, not shared:
+
+| Type | Purpose | Optional? |
+| --- | --- | --- |
+| Personal info → Email address | account, sync | Yes — the app works signed out |
+| Personal info → Name (display name) | shown to you and on shared lists | Yes |
+| App activity → Other user-generated content (watchlist, alerts, reminders) | app functionality, sync | Yes |
+| Device or other IDs (device id, push token) | notifications, device list | Yes |
+| App info and performance → Crash logs, Diagnostics | diagnose crashes | No — automatic when reporting is configured |
+
+- Shared with third parties: **No**. Expo/FCM and the error-reporting service
+  process data on our behalf, not for their own purposes.
+- Encrypted in transit: **Yes**.
+- Deletion: **Yes** — in-app Settings → Account → Delete Account; the public URL
+  above documents the email path as well.
+- Data deletion URL: `https://web.omnishop.siamcreations.app/privacy`.
+
+## 3. Store listing
+
+| Field | Value |
+| --- | --- |
+| App name | `OmniShop` |
+| Short description | copy from `docs/store-listing.md` |
+| Full description | copy from `docs/store-listing.md` |
+| App icon | `assets/images/icon.png`, exported at 512×512 |
+| Feature graphic | `store-assets/play/feature-graphic.png`, 1024×500 |
+| Phone screenshots | `store-assets/play/`, 1080×1920, at least two |
+| Category | Tools (Shopping is the alternative) |
+| Contact email | `support@siamcreations.app` |
+| Website | `https://omnishop.siamcreations.app/` |
+
+## 4. Internal testing
+
+1. Test and release → Testing → Internal testing → Create new release.
+2. Upload the AAB and accept Play App Signing on the first upload.
+3. Release name `5.32.69 (80)`, notes "First internal build."
+4. Add testers (email list or Google Group), save, review, start rollout.
+5. Open the opt-in link on the device, install, sign in.
+
+Then run the killed-app drill in `docs/releasing.md` → Android push (FCM).
+
+## 5. Production
+
+1. Test and release → Production → Create new release.
+2. Add the same AAB from the library, or promote the internal release.
+3. Roll out to 20% first, or 100% if you are comfortable.
+
+## 6. What reviewers may ask
+
+The only unusual permission is `SYSTEM_ALERT_WINDOW`. If asked, paste:
+
+```
+OmniShop uses a 1x1, non-focusable, non-touchable overlay solely to keep a
+WebView alive while it refreshes public distributor price pages in the
+background. It never draws over other apps' content, captures input, shows ads,
+or serves any purpose other than the user's own background price checks. The
+user can deny "display over other apps"; the app then falls back to periodic
+background checks without the overlay.
+```
+
+A build without the overlay module is the fallback if review rejects it. The cost
+is background refresh frequency, not correctness.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| "Version code 80 has already been used" | Bump `versionCode` in `app.config.ts` and rebuild; never reuse a code. |
+| "App bundle was signed with the wrong key" | Compare `keytool -printcert -jarfile` with `3D:4B:56:…:9E:CC`. |
+| Data-safety mismatch | The form must match the merged manifest and `docs/store-listing.md`. |
+| Push never arrives | `pnpm check:push`, then test the phone's row from another device in Push diagnostics. |
+| "App not available in your country" | Check Production → Countries. |

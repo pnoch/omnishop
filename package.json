@@ -43,7 +43,8 @@
     "dev:desktop": "pnpm --filter desktop dev",
     "build:desktop": "pnpm --filter desktop build",
     "check:desktop": "pnpm --filter desktop check",
-    "check:expo": "expo install --check"
+    "check:expo": "expo install --check",
+    "check:push": "bash scripts/check-push-setup.sh"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
