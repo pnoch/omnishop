@@ -52,6 +52,9 @@ jobs:
       - run: pnpm check
       - run: pnpm check:desktop
       - run: pnpm lint
+      # Expo modules must match the SDK's native versions; the
+      # minor/patch dependency group can otherwise drift them apart.
+      - run: pnpm check:expo
       # Coverage (not just a green test run): the thresholds in vitest.config.ts
       # are the merge gate. Running `pnpm test` here skipped them entirely.
       - run: pnpm test:coverage
