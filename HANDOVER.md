@@ -33,6 +33,11 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — dependency batch: `concurrently` 10, `web-push` 4
+  (ESM-only, so named imports are mandatory — the old default import would crash
+  the ESM server at startup), and six CI action pins (checkout 7, setup-node 7,
+  pnpm 6, upload-artifact 7, buildx 4, build-push 7). Vite 8, `@types/node` 26
+  and the three Rust majors are deferred, with reasons in `HANDOVER` §6.
 - **ops (unreleased)** — account deletion now also clears `push_delivery_log`
   (device-keyed, no FK, so it survived the account); privacy policy and Play
   data-safety answers declare crash diagnostics, retention, and the public
@@ -138,9 +143,19 @@ the fix for each.
    tests plus `pnpm audit:desktop` (layout/contrast at 3 widths).
 7. **No `LICENSE` file** and no `license` field in `package.json`. Decide before
    the repo is shared publicly.
-8. **Gradual Dependabot majors** now arrive one at a time — migrate Express 5,
-   Babel 8, async-storage 3, Tailwind 4, ESLint 10, jsdom 31 when convenient.
-   Two Express-5 param errors are already fixed (thumbnail route, storage proxy).
+8. **Dependabot majors.** Applied Dec 2026: `concurrently` 10, `web-push` 4
+   (ESM-only — named imports are required or the server fails at import time),
+   and the six CI action pins exercised by CI. Still open, each with a reason:
+   - **vite 8** — rolldown resolves `expo-modules-core`'s `ts-declarations/*.js`
+     at runtime and fails on exports that only exist as `.d.ts`. Needs an alias
+     or stub in the desktop Vite config, or an upstream fix.
+   - **`@types/node` 26** — held at 22 deliberately; types newer than the Node
+     version in CI/release let `tsc` accept APIs that do not exist at runtime.
+   - **Rust majors** — `reqwest` 0.13, `scraper` 0.29, `playwright-rs` 0.21.
+     Desktop-only; each needs `cargo check` + `cargo test` and probably code
+     changes. Do them one at a time, not as a group.
+   - **setup-java 6 / gradle/actions 6** — bump with the next Android build so a
+     real Gradle run proves them.
 
 ---
 
