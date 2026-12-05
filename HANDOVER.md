@@ -190,8 +190,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
   `scripts/android-release.sh all` intermittently aborts at
   `:app:packageReleaseBundle` with no error text (transient Gradle/VFS). Fix:
   `cd android && ./gradlew :app:bundleRelease`, then check
-  `android/app/build/outputs/{apk,bundle}/release/`. The script also wipes and
-  re-precreates `android/`, so do not read artifacts while it runs.
+  `android/app/build/outputs/{apk,bundle}/release/`. Every `expo prebuild`
+  regenerates `android/`, so a second script run deletes the artifact the first
+  one built — run `all` once. (apk-only mode used to exit 1 after a successful
+  build; fixed 2026-12-05.)
 - **Wait for the desktop release run to finish before publishing the draft.**
   Publishing early left `latest.json` briefly without macOS.
 - **Web settings live in IndexedDB**, not localStorage — E2E must assert through
@@ -234,7 +236,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - Landing page: `https://omnishop.siamcreations.app` (separate Pages repo).
 - Signing identity (unchanged): `CN=Product Stock Finder`, SHA-256
   `3d4b56423a21f076127dd5a29fd7116f8aa7f1ae2b59c0e05c9170c9ba549ecc`.
-- Latest APK SHA-256: `12610a88a7a49bcd5b2ebf70c3fb57d7913bbeaad888414faa8f33ea63ee7da1`
-- Latest AAB SHA-256: `3171363759ff64d411c327466faf79f5e7955c97235916c6ae0578aae32f8cbc`
+- Latest APK SHA-256: `ba8adcda99ddf048fb890739799c29593d8092fe5c91687e21c6f0d2921bad5b`
+- Latest AAB SHA-256: `1d603130f64136c52602bc114068be407d5fa5cabd3c84ad803b1c7f7e6d3077`
+- Both rebuilt 2026-12-05 with the updated dependency set; versionCode 80,
+  signed by the preserved identity (AAB hash is reproducible across runs).
+
 - gh is authenticated as `pnoch`; `GIT_CONFIG_NOSYSTEM=1` is used for `gh`
   commands in this environment.

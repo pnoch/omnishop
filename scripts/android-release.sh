@@ -65,5 +65,7 @@ echo "Verifying artifacts..."
 
 echo
 echo "Artifacts:"
-[ -f "$APK_OUT" ] && echo "  APK: $APK_OUT"
-[ -f "$AAB_OUT" ] && echo "  AAB: $AAB_OUT"
+# Guard each independently: a bare `[ -f ... ] && echo` as the last command
+# makes the whole script exit 1 in apk-only or aab-only mode.
+if [ -f "$APK_OUT" ]; then echo "  APK: $APK_OUT"; fi
+if [ -f "$AAB_OUT" ]; then echo "  AAB: $AAB_OUT"; fi
