@@ -102,8 +102,22 @@ only needed while `supportsTablet` remains true.
   public, no install required, and it documents both paths. Paste this into the
   Play Console field. The web app's Settings → Account has the same button, so a
   reviewer can complete deletion in a browser.
-- **Permissions declared:** only `POST_NOTIFICATIONS`. No contacts, location,
-  camera, or storage permissions are requested.
+- **Permissions declared** (read from the built APK, not the source config):
+  - runtime/special: `POST_NOTIFICATIONS`, `SYSTEM_ALERT_WINDOW` (the 1x1
+    non-interactive overlay used to render pages while refreshing prices in the
+    background; Play shows it as "display over other apps"), and
+    `READ/WRITE_EXTERNAL_STORAGE` scoped to `maxSdkVersion=32`, so Android 12
+    and below only;
+  - normal/system, never prompted: `INTERNET`, `VIBRATE`,
+    `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_DATA_SYNC`,
+    `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, plus
+    library-internal entries (`USE_BIOMETRIC`/`USE_FINGERPRINT` are declared by
+    expo-secure-store but the app never requests biometric auth; also C2DM
+    receive, Samsung badge, Play install referrer).
+  - No contacts, location, camera, microphone, SMS, or phone-state permission.
+- **targetSdk 36** (Play's current requirement); cleartext traffic is disabled
+  by the network security config except loopback/emulator hosts, and
+  `allowBackup=false` keeps adb/cloud backups from extracting local data.
 
 ## Submission commands
 
