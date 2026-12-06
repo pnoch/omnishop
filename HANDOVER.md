@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — desktop Sourcing parity: buy/sell margins per watchlist
+  part with landed costs, inline quantity and sell-price editing persisted
+  through the shared storage API. The spread formatter moved into
+  `lib/reseller.ts` (`describeSourcingSpread`) so both surfaces match.
 - **ops (unreleased)** — desktop "Plan order" parity: the watchlist is grouped
   into the cheapest single-store vs split order with landed costs, using the
   same `computeBuildOrder` as mobile. The verdict line moved into
@@ -136,9 +140,9 @@ the fix for each.
    Developer membership, Apple OAuth credentials (Services ID, not a native
    entitlement), and an `ascAppId` for `eas submit`. Screenshots for 6.7" and
    iPad 12.9" are already in `store-assets/`.
-9. **Desktop parity** — Plan order is in. Still mobile-only: Sourcing (supplier
-   search per part), Connected marketplaces, the in-app privacy page and the
-   email-verification route. Case-by-case; none block shipping.
+9. **Desktop parity** — Plan order and Sourcing are in. Still mobile-only:
+   Connected marketplaces (a session-assist webview flow), the in-app privacy
+   page and the email-verification route. Case-by-case; none block shipping.
 
 ---
 

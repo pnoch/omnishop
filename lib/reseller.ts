@@ -1,5 +1,6 @@
 import type { Product } from "./types";
 import { convertPrice } from "./currency";
+import { CURRENCY_SYMBOLS } from "@shared/currency";
 import {
   rankByLandedCost,
   type Destination,
@@ -91,4 +92,17 @@ export function computeSourcing(
       ? withMargin.reduce((s, l) => s + l.marginTotal!, 0)
       : null;
   return { lines, totalMargin, totalOutlay, currency };
+}
+
+/**
+ * The "spread" column: the range of in-stock landed costs. Shared so the mobile
+ * and desktop sourcing views cannot format the same number differently.
+ */
+export function describeSourcingSpread(line: SourcingLine): string {
+  if (line.spreadMin == null || line.spreadMax == null) return "—";
+  const symbol = CURRENCY_SYMBOLS[line.currency] ?? line.currency;
+  const gap = /^[A-Z]{3}$/.test(symbol) ? " " : "";
+  const lo = Math.round(line.spreadMin);
+  const hi = Math.round(line.spreadMax);
+  return `${symbol}${gap}${lo}–${symbol}${gap}${hi}`;
 }

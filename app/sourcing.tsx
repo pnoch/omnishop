@@ -16,9 +16,9 @@ import { SourcingSheet } from "@/components/sourcing/sourcing-sheet";
 import { goBackOrHome } from "@/lib/navigation";
 import { getSettings, getWatchlist } from "@/lib/storage";
 import { formatEstimate } from "@/lib/estimate-format";
-import { CURRENCY_SYMBOLS } from "@shared/currency";
 import {
   computeSourcing,
+  describeSourcingSpread,
   type SourcingLine,
   type SourcingSummary,
 } from "@/lib/reseller";
@@ -30,14 +30,6 @@ function money(amount: number | null, currency: string): string {
   return amount == null ? "—" : formatEstimate(amount, currency);
 }
 
-function spreadLabel(line: SourcingLine): string {
-  if (line.spreadMin == null || line.spreadMax == null) return "—";
-  const symbol = CURRENCY_SYMBOLS[line.currency] ?? line.currency;
-  const gap = /^[A-Z]{3}$/.test(symbol) ? " " : "";
-  const lo = Math.round(line.spreadMin);
-  const hi = Math.round(line.spreadMax);
-  return `${symbol}${gap}${lo}–${symbol}${gap}${hi}`;
-}
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   const colors = useColors();
@@ -121,7 +113,7 @@ function LineCard({
         </Text>
       </View>
       <DetailRow label="Margin total" value={money(line.marginTotal, line.currency)} />
-      <DetailRow label="Spread" value={spreadLabel(line)} />
+      <DetailRow label="Spread" value={describeSourcingSpread(line)} />
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => onEdit(line)}
