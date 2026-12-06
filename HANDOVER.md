@@ -155,9 +155,16 @@ the fix for each.
 7. **No `LICENSE` file** and no `license` field in `package.json`. Decide before
    the repo is shared publicly.
 8. **Dependabot** — the Dec 2026 queue is cleared except three deliberate holds:
-   - **vite 8** — rolldown resolves `expo-modules-core`'s `ts-declarations/*.js`
-     at runtime and fails on exports that only exist as `.d.ts`. Needs an alias
-     or stub in the desktop Vite config, or an upstream fix.
+   - **vite 8** — rolldown resolves the `expo` package (pulled into the desktop
+     graph by shared `lib/` modules) and then `expo-modules-core`'s
+     `ts-declarations/*.js`, which are type-only and export nothing, so the build
+     fails on `EventEmitter`/`NativeModule`/`SharedObject`/`SharedRef`. Stubbing
+     bare `expo-modules-core` only moves the problem: `expo/build/Expo.js` then
+     demands `requireNativeViewManager`, `installOnUIRuntime`,
+     `useReleasingSharedObject`, `uuid` and more. A real fix means stubbing the
+     `expo` surface for desktop or dropping the shared modules that pull it —
+     more coupling and drift than the upgrade is worth. Also needs
+     `@vitejs/plugin-react` 6.x and a look at `minify: "esbuild"`.
    - **`@types/node` 26** — held at 22 deliberately; types newer than the Node
      version in CI/release let `tsc` accept APIs that do not exist at runtime.
    - **tauri-action 1.0** — bump with the next desktop release so that run is
