@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 
@@ -22,7 +22,15 @@ vi.mock("@/hooks/use-colors", () => ({
 vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => null }));
 vi.mock("@/components/screen-container", () => ({ ScreenContainer: ({ children }: any) => React.createElement("div", null, children) }));
 vi.mock("expo-router", () => ({ Stack: { Screen: () => null }, useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
-vi.mock("@/components/sourcing/sourcing-sheet", () => ({ SourcingSheet: () => null }));
+const sheetProps = vi.hoisted(() => ({
+  current: null as Record<string, unknown> | null,
+}));
+vi.mock("@/components/sourcing/sourcing-sheet", () => ({
+  SourcingSheet: (props: Record<string, unknown>) => {
+    sheetProps.current = props;
+    return null;
+  },
+}));
 // The route now exports an error boundary; render it as a pass-through so this
 // screen test does not pull the boundary's transitive expo modules.
 vi.mock("@/components/route-error-boundary", () => ({
@@ -41,6 +49,7 @@ vi.mock("@/lib/storage", () => ({
   getSettings: async () => ({ displayCurrency: "USD", shipToCountry: state.shipToCountry }),
 }));
 
+import { convertPrice } from "../lib/currency";
 import SourcingScreen from "../app/sourcing";
 
 afterEach(() => {
@@ -70,5 +79,41 @@ describe("SourcingScreen", () => {
     render(<SourcingScreen />);
     expect(await screen.findByText(/P1/)).toBeTruthy();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+});
+
+describe("SourcingScreen sell-price currency", () => {
+  it("feeds the sheet the converted price, not the raw stored one", async () => {
+    state.watchlist = [
+      {
+        id: "p1",
+        name: "P1",
+        quantity: 2,
+        targetSellPrice: 280,
+        sellCurrency: "EUR",
+        listings: [
+          {
+            distributorId: "balticnetworks-us",
+            productId: "p1",
+            price: 200,
+            currency: "USD",
+            stockStatus: "in_stock",
+            url: "",
+            lastChecked: "2026-01-01T00:00:00.000Z",
+            priceHistory: [],
+          },
+        ],
+      },
+    ];
+    render(<SourcingScreen />);
+    await screen.findByText(/P1/);
+    fireEvent.click(screen.getByLabelText(/Set sell price for P1/i));
+    await waitFor(() => expect(sheetProps.current).not.toBeNull());
+    // The field is labelled in the destination currency (USD), so the value
+    // must be the converted 280 EUR, not the raw 280.
+    const expected = convertPrice(280, "EUR", "USD");
+    expect(expected).not.toBeNull();
+    expect(sheetProps.current?.targetSellPrice).toBeCloseTo(expected!);
+    expect(sheetProps.current?.currency).toBe("USD");
   });
 });

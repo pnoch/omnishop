@@ -36,7 +36,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 - **ops (unreleased)** — desktop Sourcing parity: buy/sell margins per watchlist
   part with landed costs, inline quantity and sell-price editing persisted
   through the shared storage API. The spread formatter moved into
-  `lib/reseller.ts` (`describeSourcingSpread`) so both surfaces match.
+  `lib/reseller.ts` (`describeSourcingSpread`) so both surfaces match. Building
+  it surfaced a mobile bug: the edit sheet labelled the field in the destination
+  currency but fed it the raw stored price, so a currency switch reinterpreted
+  the number; it now receives the converted value.
 - **ops (unreleased)** — desktop "Plan order" parity: the watchlist is grouped
   into the cheapest single-store vs split order with landed costs, using the
   same `computeBuildOrder` as mobile. The verdict line moved into

@@ -240,7 +240,7 @@ export default function SourcingScreen() {
           productId={editing.productId}
           productName={editing.productName}
           quantity={editingProduct.quantity}
-          targetSellPrice={editingProduct.targetSellPrice}
+          targetSellPrice={editing.sellUnit ?? undefined}
           currency={destination?.currency ?? "USD"}
           onClose={() => setEditing(null)}
           onSaved={() => {
