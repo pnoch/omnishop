@@ -87,7 +87,55 @@ export default defineConfig(({ mode }) => ({
         find: /^expo-linking$/,
         replacement: path.resolve(__dirname, "./src/lib/expo-linking-stub.ts"),
       },
+      {
+        // lib/notifications is in the shared graph, but desktop notifications
+        // use the browser service worker, never Expo's native scheduler.
+        find: /^expo-notifications$/,
+        replacement: path.resolve(
+          __dirname,
+          "./src/lib/expo-notifications-stub.ts",
+        ),
+      },
     ],
+  },
+  // The dependency optimizer scans dynamic and nested imports but does not
+  // apply resolve.alias to them, so it prebundled expo-notifications →
+  // expo → expo-modules-core's type-only .js shims and failed. Map the three
+  // Expo packages the shared lib reaches to their desktop stubs inside esbuild
+  // as well; the production build already resolves them via resolve.alias.
+  optimizeDeps: {
+    esbuildOptions: {
+      plugins: [
+        {
+          name: "desktop-expo-stubs",
+          setup(build: {
+            onResolve: (
+              options: { filter: RegExp },
+              callback: (args: { path: string }) => { path: string } | null,
+            ) => void;
+          }) {
+            const stubs: Record<string, string> = {
+              "expo-notifications": path.resolve(
+                __dirname,
+                "./src/lib/expo-notifications-stub.ts",
+              ),
+              "expo-secure-store": path.resolve(
+                __dirname,
+                "./src/lib/expo-secure-store-stub.ts",
+              ),
+              "expo-linking": path.resolve(
+                __dirname,
+                "./src/lib/expo-linking-stub.ts",
+              ),
+            };
+            build.onResolve(
+              { filter: /^expo-(notifications|secure-store|linking)$/ },
+              (args) => ({ path: stubs[args.path]! }),
+            );
+          },
+        },
+      ],
+    },
   },
   clearScreen: false,
   server: {
