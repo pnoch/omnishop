@@ -33,6 +33,9 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — App Store Connect runbook (`docs/ios-submission.md`)
+  with Apple's App Privacy buckets and review notes. Apple sign-in goes through
+  the server's web OAuth flow, so no native entitlement is involved.
 - **ops (unreleased)** — Play submission runbook (`docs/play-submission.md`);
   Push diagnostics can now test a **specific** device (ownership-checked), so
   the killed-app drill can be driven from the web, and the release script warns
@@ -123,6 +126,10 @@ the fix for each.
 6. **Code-signing certs** — installers are updater-signed, not OS-signed
    (macOS notarization / Windows SmartScreen).
 7. **IONOS DNS** — DKIM/SPF key rotation.
+8. **App Store Connect** — runbook in `docs/ios-submission.md`. Needs Apple
+   Developer membership, Apple OAuth credentials (Services ID, not a native
+   entitlement), and an `ascAppId` for `eas submit`. Screenshots for 6.7" and
+   iPad 12.9" are already in `store-assets/`.
 
 ---
 

@@ -2,7 +2,8 @@
 
 Copy for App Store Connect and Google Play Console. Keep this in sync with
 `app.config.ts` (name, bundle id, version) and `eas.json` (submit profiles).
-The Play Console click-path is in `docs/play-submission.md`.
+The Play Console click-path is in `docs/play-submission.md`; the App Store
+Connect equivalent is in `docs/ios-submission.md`.
 
 ## Identity
 
