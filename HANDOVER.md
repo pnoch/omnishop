@@ -52,8 +52,9 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
   minor/patch group, and the Rust majors (`scraper` 0.29, `playwright-rs` 0.21,
   `reqwest` 0.13, plus the cargo group). The group merge left 15 Expo packages
   outside the SDK's native set and split React across workspaces; both are fixed
-  and `pnpm check:expo` now gates it in CI and `verify`. Only Vite 8 and
-  `@types/node` 26 remain deferred.
+  and `pnpm check:expo` now gates it in CI and `verify`. Vite 8 + plugin-react 6
+  landed once the desktop Expo stub removed the rolldown blocker (desktop entry
+  drops 250 -> 154 kB). Only `@types/node` 26 remains deferred.
 - **ops (unreleased)** — account deletion now also clears `push_delivery_log`
   (device-keyed, no FK, so it survived the account); privacy policy and Play
   data-safety answers declare crash diagnostics, retention, and the public
@@ -169,17 +170,7 @@ the fix for each.
    tests plus `pnpm audit:desktop` (layout/contrast at 3 widths).
 7. **No `LICENSE` file** and no `license` field in `package.json`. Decide before
    the repo is shared publicly.
-8. **Dependabot** — the Dec 2026 queue is cleared except three deliberate holds:
-   - **vite 8** — rolldown resolves the `expo` package (pulled into the desktop
-     graph by shared `lib/` modules) and then `expo-modules-core`'s
-     `ts-declarations/*.js`, which are type-only and export nothing, so the build
-     fails on `EventEmitter`/`NativeModule`/`SharedObject`/`SharedRef`. Stubbing
-     bare `expo-modules-core` only moves the problem: `expo/build/Expo.js` then
-     demands `requireNativeViewManager`, `installOnUIRuntime`,
-     `useReleasingSharedObject`, `uuid` and more. A real fix means stubbing the
-     `expo` surface for desktop or dropping the shared modules that pull it —
-     more coupling and drift than the upgrade is worth. Also needs
-     `@vitejs/plugin-react` 6.x and a look at `minify: "esbuild"`.
+8. **Dependabot** — the Dec 2026 queue is cleared except two deliberate holds:
    - **`@types/node` 26** — held at 22 deliberately; types newer than the Node
      version in CI/release let `tsc` accept APIs that do not exist at runtime.
    - **tauri-action 1.0** — bump with the next desktop release so that run is
@@ -236,12 +227,12 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - **A `RouteErrorBoundary` must stay cheap to import.** It reaches
   `lib/error-navigation.ts` (a registered navigator) specifically so it does not
   import `expo-router`; a static import there breaks four screen tests.
-- **The desktop dev optimizer needs its own Expo aliases.** Vite's dependency
-  scanner does not apply `resolve.alias`, so `pnpm dev:desktop` prebundles
-  `expo-notifications`/`expo-secure-store` (reached through the shared storage
-  graph) and dies on `expo-modules-core`'s type-only `.js` shims. The stubs are
-  mirrored in `optimizeDeps.esbuildOptions.plugins`; a new Expo import needs an
-  entry in both the alias list and that plugin.
+- **Expo imports in the desktop graph must be aliased to stubs.** Shared storage
+  reaches `expo-notifications` and `expo-secure-store`; both are stubbed under
+  `desktop/src/lib` and aliased in `desktop/vite.config.ts`. Without the alias
+  the bundler follows `expo` into `expo-modules-core`'s type-only `.js` shims and
+  fails with "No matching export". Vite 8's optimizer honours `resolve.alias`
+  (Vite 6 needed an extra esbuild mirror, now removed).
 - **Root and `desktop/` must pin the same React version.** A split copy sends
   desktop-hook tests down a different React instance and fails with
   `Cannot read properties of null (reading 'useState')`; keep both at Expo's
