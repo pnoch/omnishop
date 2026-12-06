@@ -12,6 +12,7 @@ import {
   BarChart3,
   Activity,
   Building2,
+  ClipboardList,
   LineChart,
   DollarSign,
   TrendingDown,
@@ -28,6 +29,7 @@ const navItems = [
   { to: "/stats", icon: LineChart, label: "Stats" },
   { to: "/health", icon: Activity, label: "Health" },
   { to: "/distributor-analysis", icon: Building2, label: "Distributor Analysis" },
+  { to: "/build-order", icon: ClipboardList, label: "Plan Order" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

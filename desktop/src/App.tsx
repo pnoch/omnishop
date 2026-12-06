@@ -34,6 +34,9 @@ const Alerts = lazy(() =>
 const Drops = lazy(() =>
   import("./pages/Drops").then((m) => ({ default: m.Drops })),
 );
+const BuildOrder = lazy(() =>
+  import("./pages/BuildOrder").then((m) => ({ default: m.BuildOrder })),
+);
 const Search = lazy(() =>
   import("./pages/Search").then((m) => ({ default: m.Search })),
 );
@@ -131,6 +134,7 @@ export default function App() {
                       <Route path="/compare/:id" element={<Compare />} />
                       <Route path="/alerts" element={<Alerts />} />
                       <Route path="/drops" element={<Drops />} />
+                      <Route path="/build-order" element={<BuildOrder />} />
                       <Route path="/search" element={<Search />} />
                       <Route path="/settings" element={<Settings />} />
                       <Route path="/rates" element={<Rates />} />

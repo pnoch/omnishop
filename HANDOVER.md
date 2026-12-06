@@ -33,6 +33,11 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — desktop "Plan order" parity: the watchlist is grouped
+  into the cheapest single-store vs split order with landed costs, using the
+  same `computeBuildOrder` as mobile. The verdict line moved into
+  `lib/build-order.ts` (`describeBuildOrder`) so both surfaces phrase it
+  identically.
 - **ops (unreleased)** — App Store Connect runbook (`docs/ios-submission.md`)
   with Apple's App Privacy buckets and review notes. Apple sign-in goes through
   the server's web OAuth flow, so no native entitlement is involved.
@@ -130,6 +135,9 @@ the fix for each.
    Developer membership, Apple OAuth credentials (Services ID, not a native
    entitlement), and an `ascAppId` for `eas submit`. Screenshots for 6.7" and
    iPad 12.9" are already in `store-assets/`.
+9. **Desktop parity** — Plan order is in. Still mobile-only: Sourcing (supplier
+   search per part), Connected marketplaces, the in-app privacy page and the
+   email-verification route. Case-by-case; none block shipping.
 
 ---
 

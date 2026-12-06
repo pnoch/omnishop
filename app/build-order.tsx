@@ -10,7 +10,7 @@ import { getSettings, getWatchlist } from "@/lib/storage";
 import { formatEstimate } from "@/lib/estimate-format";
 import {
   computeBuildOrder,
-  type BuildOrderComparison,
+  describeBuildOrder,
   type BuildOrderPlan,
   type BuildOrderStore,
 } from "@/lib/build-order";
@@ -143,20 +143,6 @@ function StoreBreakdown({
   );
 }
 
-function verdictLine(comparison: BuildOrderComparison): string {
-  const { singleStore, savings } = comparison;
-  if (!singleStore) {
-    // No store carries everything, so the split is the only option — not a tie.
-    return "No single store has everything — the split order is the way to go";
-  }
-  if (savings > 0) {
-    return `Order everything from ${singleStore.stores[0]!.distributorName} and save ${formatEstimate(savings, singleStore.currency)}`;
-  }
-  if (savings < 0) {
-    return `Splitting saves ${formatEstimate(-savings, singleStore.currency)}`;
-  }
-  return "Similar cost either way";
-}
 
 export default function BuildOrderScreen() {
   const colors = useColors();
@@ -265,7 +251,7 @@ export default function BuildOrderScreen() {
 
             <Card title="Verdict">
               <Text style={{ color: colors.foreground, fontSize: 14 }}>
-                {verdictLine(comparison)}
+                {describeBuildOrder(comparison)}
               </Text>
             </Card>
 

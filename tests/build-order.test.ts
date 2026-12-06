@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBuildOrder } from "../lib/build-order";
+import { computeBuildOrder, describeBuildOrder, type BuildOrderPlan } from "../lib/build-order";
 import type { Product } from "../lib/types";
 
 // Two real USD distributors that ship to TH (Asia-Pacific): balticnetworks-us
@@ -148,5 +148,43 @@ describe("computeBuildOrder", () => {
     const { split } = computeBuildOrder(wl, dest, opts);
     expect(split.stores).toHaveLength(1);
     expect(split.stores[0]!.distributorId).toBe("linktechs-us");
+  });
+});
+
+function plan(total: number): BuildOrderPlan {
+  return {
+    stores: [{ distributorName: "Baltic Networks" }],
+    itemsTotal: total,
+    shippingTotal: 0,
+    total,
+    currency: "USD",
+    unassigned: [],
+  } as unknown as BuildOrderPlan;
+}
+
+describe("describeBuildOrder", () => {
+  it("recommends the split when no store carries everything", () => {
+    const comparison = { split: plan(100), singleStore: null, savings: 0 };
+    expect(describeBuildOrder(comparison)).toContain("No single store has everything");
+  });
+
+  it("quantifies the saving from ordering at one store", () => {
+    const comparison = computeBuildOrder(watchlist, dest, opts);
+    expect(comparison.savings).toBeGreaterThan(0);
+    expect(describeBuildOrder(comparison)).toContain(
+      "Order everything from Baltic Networks and save",
+    );
+  });
+
+  it("says how much splitting saves when one store is dearer", () => {
+    expect(
+      describeBuildOrder({ split: plan(100), singleStore: plan(130), savings: -30 }),
+    ).toBe("Splitting saves ~$30 est.");
+  });
+
+  it("calls a tie similar", () => {
+    expect(
+      describeBuildOrder({ split: plan(100), singleStore: plan(100), savings: 0 }),
+    ).toBe("Similar cost either way");
   });
 });

@@ -1,6 +1,7 @@
 import type { Product } from "./types";
 import { getDistributorById } from "@shared/distributors";
 import { computeLandedCost, type Destination, type LandedCostOptions } from "./landed-cost";
+import { formatEstimate } from "./estimate-format";
 
 export interface BuildOrderItem {
   productId: string;
@@ -127,4 +128,23 @@ export function computeBuildOrder(
   }
 
   return { split, singleStore, savings: split.total - (singleStore?.total ?? split.total) };
+}
+
+/**
+ * One-line recommendation shared by mobile and desktop, so the same comparison
+ * cannot be phrased differently on the two surfaces.
+ */
+export function describeBuildOrder(comparison: BuildOrderComparison): string {
+  const { singleStore, savings } = comparison;
+  if (!singleStore) {
+    // No store carries everything, so the split is the only option — not a tie.
+    return "No single store has everything — the split order is the way to go";
+  }
+  if (savings > 0) {
+    return `Order everything from ${singleStore.stores[0]!.distributorName} and save ${formatEstimate(savings, singleStore.currency)}`;
+  }
+  if (savings < 0) {
+    return `Splitting saves ${formatEstimate(-savings, singleStore.currency)}`;
+  }
+  return "Similar cost either way";
 }
