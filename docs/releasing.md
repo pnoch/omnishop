@@ -349,9 +349,10 @@ BACKUP_PASSPHRASE=... DATABASE_URL=... pnpm db:backup
 ```
 
 `.github/workflows/nightly-backup.yml` checks hourly at :30 from 00:30 to 06:30
-UTC and takes **at most one dump per UTC day** — the first slot does the work and
-the rest see the day's asset and skip. GitHub's scheduler is best effort (it has
-skipped a day outright), so the later slots are the retry. A manual dispatch
+UTC, **and on every push to `main`**, and takes **at most one dump per UTC day** —
+the first run does the work and the rest see the day's asset and skip. GitHub's
+scheduler is best effort: it has skipped a day outright and delayed a slot by 13
+hours, so the cron slots are retries and a deploy is the backstop. A manual dispatch
 skips too unless `force` is set. It keeps **two** copies, because they expire
 independently:
 

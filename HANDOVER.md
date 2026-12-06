@@ -129,7 +129,8 @@ the fix for each.
 ## 6. Open engineering items (unblocked, not urgent)
 
 1. **Backups are live and verified** — the job checks hourly at :30 from 00:30
-   to 06:30 UTC, takes one dump per UTC day (later slots retry a missed one),
+   to 06:30 UTC and on every push to `main`, takes one dump per UTC day (later
+   slots retry a missed one),
    and keeps a 30-day artifact plus a rolling `db-backups` release (assets do
    not expire, newest seven kept). Both copies were confirmed against production,
    and the artifact holds only ciphertext. Still yours:

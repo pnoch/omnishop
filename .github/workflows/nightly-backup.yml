@@ -19,11 +19,15 @@ name: Nightly database backup
 #   then follow docs/releasing.md "Backups → Restore drill" (db:restore).
 
 on:
-  # GitHub's scheduler is best effort: it delayed the 02:30 slot by over an hour
-  # and skipped a whole day (Dec 2). Try hourly through the small hours and take
-  # at most one dump per UTC day, so a dropped slot is recovered by the next one.
+  # GitHub's scheduler is best effort: it delayed a slot by 13 hours and dropped
+  # six of the seven windows on Dec 5. Try hourly through the small hours, and
+  # also check on every push to main, so shipping or merging anything takes the
+  # day's dump if the scheduler has not. The date guard makes all of these
+  # idempotent.
   schedule:
     - cron: "30 0-6 * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       force:
