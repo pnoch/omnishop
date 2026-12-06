@@ -236,6 +236,12 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - **A `RouteErrorBoundary` must stay cheap to import.** It reaches
   `lib/error-navigation.ts` (a registered navigator) specifically so it does not
   import `expo-router`; a static import there breaks four screen tests.
+- **The desktop dev optimizer needs its own Expo aliases.** Vite's dependency
+  scanner does not apply `resolve.alias`, so `pnpm dev:desktop` prebundles
+  `expo-notifications`/`expo-secure-store` (reached through the shared storage
+  graph) and dies on `expo-modules-core`'s type-only `.js` shims. The stubs are
+  mirrored in `optimizeDeps.esbuildOptions.plugins`; a new Expo import needs an
+  entry in both the alias list and that plugin.
 - **Root and `desktop/` must pin the same React version.** A split copy sends
   desktop-hook tests down a different React instance and fails with
   `Cannot read properties of null (reading 'useState')`; keep both at Expo's
