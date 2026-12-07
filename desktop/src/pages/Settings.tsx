@@ -20,6 +20,7 @@ import { NotificationSettingsSection } from "../components/settings/notification
 import { LlmSettingsSection } from "../components/settings/llm-settings-section";
 import { DataSettingsSection } from "../components/settings/data-settings-section";
 import { DangerZoneSection } from "../components/settings/danger-zone-section";
+import { LandedCostSection } from "../components/settings/landed-cost-section";
 import { useConnection } from "../hooks/use-connection";
 import { ConnectionBadge } from "../components/ConnectionBadge";
 import { useAuth } from "../hooks/use-auth";
@@ -208,6 +209,8 @@ export function Settings() {
           ))}
         </select>
       </div>
+
+      <LandedCostSection settings={settings} update={update} />
 
       {/* Check Interval Section */}
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">

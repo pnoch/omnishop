@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — desktop landed-cost preferences: Settings gained a
+  ship-to country (with a region fallback) and the tax-exempt /
+  import-estimate toggles, so Plan order and Sourcing can be configured on
+  desktop instead of sending the user to a control that did not exist.
 - **ops (unreleased)** — desktop parity for synced marketplace products: the
   product page shows the eBay/Facebook listing (variant, seller, manual price,
   monitoring status) and can update the manual price, which previously required
@@ -148,8 +152,8 @@ the fix for each.
    Developer membership, Apple OAuth credentials (Services ID, not a native
    entitlement), and an `ascAppId` for `eas submit`. Screenshots for 6.7" and
    iPad 12.9" are already in `store-assets/`.
-9. **Desktop parity** — Plan order, Sourcing and marketplace manual prices are
-   in. Remaining mobile-only by design: Connected marketplaces (session-assist
+9. **Desktop parity** — Plan order, Sourcing, marketplace manual prices and the
+   landed-cost preferences they need are in. Remaining mobile-only by design: Connected marketplaces (session-assist
    webview), the in-app privacy page (desktop links to the canonical web page)
    and the email-verification route (verification emails open the web app). None
    block shipping.
