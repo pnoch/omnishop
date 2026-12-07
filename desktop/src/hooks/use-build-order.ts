@@ -5,6 +5,10 @@ import {
   computeBuildOrder,
   type BuildOrderComparison,
 } from "../../../lib/build-order";
+import {
+  landedCostOptions,
+  resolveDestination,
+} from "../../../lib/destination";
 import type { Destination, LandedCostOptions } from "../../../lib/landed-cost";
 import type { Product } from "../../../lib/types";
 
@@ -29,16 +33,18 @@ export function useBuildOrder() {
         ]);
         if (!active) return;
         setProducts(watchlist);
-        if (settings?.shipToCountry) {
-          setDestination({
-            countryCode: settings.shipToCountry,
-            currency: settings.displayCurrency ?? "USD",
-          });
-        }
-        setOptions({
-          taxExempt: settings?.taxExempt,
-          includeImportEstimate: settings?.includeImportEstimate,
-        });
+        setDestination(
+          resolveDestination(
+            settings?.shipToCountry,
+            settings?.displayCurrency,
+          ),
+        );
+        setOptions(
+          landedCostOptions(
+            settings?.taxExempt,
+            settings?.includeImportEstimate,
+          ),
+        );
       } catch (e) {
         if (active) {
           setLoadError(

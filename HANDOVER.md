@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — the desktop UI gate now covers Plan order, Sourcing and
+  the marketplace panel; adding them caught a 2.05:1 dark-mode link (fixed). The
+  four landed-cost pages share `resolveDestination`/`landedCostOptions` instead
+  of hand-rolling the settings mapping.
 - **ops (unreleased)** — desktop landed-cost preferences: Settings gained a
   ship-to country (with a region fallback) and the tax-exempt /
   import-estimate toggles, so Plan order and Sourcing can be configured on

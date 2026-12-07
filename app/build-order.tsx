@@ -14,6 +14,7 @@ import {
   type BuildOrderPlan,
   type BuildOrderStore,
 } from "@/lib/build-order";
+import { landedCostOptions, resolveDestination } from "@/lib/destination";
 import type { LandedCostOptions, Destination } from "@/lib/landed-cost";
 import { activeProducts } from "@/lib/acquired";
 import type { Product } from "@/lib/types";
@@ -160,17 +161,11 @@ export default function BuildOrderScreen() {
       if (!active) return;
       setWatchlist(items as Product[]);
       setDestination(
-        settings?.shipToCountry
-          ? {
-              countryCode: settings.shipToCountry,
-              currency: settings.displayCurrency ?? "USD",
-            }
-          : null,
+        resolveDestination(settings?.shipToCountry, settings?.displayCurrency),
       );
-      setOptions({
-        taxExempt: settings?.taxExempt,
-        includeImportEstimate: settings?.includeImportEstimate,
-      });
+      setOptions(
+        landedCostOptions(settings?.taxExempt, settings?.includeImportEstimate),
+      );
       setLoaded(true);
     })();
     return () => {

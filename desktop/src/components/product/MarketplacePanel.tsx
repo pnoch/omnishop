@@ -119,7 +119,7 @@ export function MarketplacePanel({
         <a
           href={marketplace.canonicalUrl}
           onClick={externalLinkHandler(marketplace.canonicalUrl)}
-          className="text-xs font-medium text-brand-600 hover:underline"
+          className="text-xs font-medium text-brand-600 dark:text-brand-300 hover:underline"
         >
           Visit {brand} product
         </a>

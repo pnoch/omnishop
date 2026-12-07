@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { storage } from "../storage";
 import { activeProducts } from "../../../lib/acquired";
 import { computeSourcing, type SourcingSummary } from "../../../lib/reseller";
+import {
+  landedCostOptions,
+  resolveDestination,
+} from "../../../lib/destination";
 import type { Destination, LandedCostOptions } from "../../../lib/landed-cost";
 import type { AppSettings, Product } from "../../../lib/types";
 
@@ -26,17 +30,14 @@ export function useSourcing() {
     (watchlist: Product[], settings: AppSettings | null) => {
       setProducts(watchlist);
       setDestination(
-        settings?.shipToCountry
-          ? {
-              countryCode: settings.shipToCountry,
-              currency: settings.displayCurrency ?? "USD",
-            }
-          : null,
+        resolveDestination(settings?.shipToCountry, settings?.displayCurrency),
       );
-      setOptions({
-        taxExempt: settings?.taxExempt,
-        includeImportEstimate: settings?.includeImportEstimate,
-      });
+      setOptions(
+        landedCostOptions(
+          settings?.taxExempt,
+          settings?.includeImportEstimate,
+        ),
+      );
     },
     [],
   );
