@@ -8,6 +8,7 @@ import { DistributorTable } from "../components/product/DistributorTable";
 import { DistributorTargets } from "../components/product/DistributorTargets";
 import { ProductHeader } from "../components/product/ProductHeader";
 import { ProductNoteCard } from "../components/product/ProductNoteCard";
+import { MarketplacePanel } from "../components/product/MarketplacePanel";
 import { BestDistributorCard } from "../components/product/BestDistributorCard";
 import { ProductInsightCards } from "../components/product/ProductInsightCards";
 import { ProductActions } from "../components/product/ProductActions";
@@ -176,6 +177,14 @@ export function ProductDetail() {
         onSave={handleSaveNote}
         error={noteError}
       />
+
+      {product.marketplace && (
+        <MarketplacePanel
+          product={product}
+          onUpdated={() => loadProduct()}
+          onSaved={() => showToast("Marketplace price updated")}
+        />
+      )}
 
       <BestDistributorCard
         productName={product.name}

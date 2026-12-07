@@ -33,6 +33,11 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — desktop parity for synced marketplace products: the
+  product page shows the eBay/Facebook listing (variant, seller, manual price,
+  monitoring status) and can update the manual price, which previously required
+  the mobile app. Session connections and on-device checks remain mobile-only
+  and the panel says so instead of offering dead actions.
 - **ops (unreleased)** — desktop Sourcing parity: buy/sell margins per watchlist
   part with landed costs, inline quantity and sell-price editing persisted
   through the shared storage API. The spread formatter moved into
@@ -143,9 +148,11 @@ the fix for each.
    Developer membership, Apple OAuth credentials (Services ID, not a native
    entitlement), and an `ascAppId` for `eas submit`. Screenshots for 6.7" and
    iPad 12.9" are already in `store-assets/`.
-9. **Desktop parity** — Plan order and Sourcing are in. Still mobile-only:
-   Connected marketplaces (a session-assist webview flow), the in-app privacy
-   page and the email-verification route. Case-by-case; none block shipping.
+9. **Desktop parity** — Plan order, Sourcing and marketplace manual prices are
+   in. Remaining mobile-only by design: Connected marketplaces (session-assist
+   webview), the in-app privacy page (desktop links to the canonical web page)
+   and the email-verification route (verification emails open the web app). None
+   block shipping.
 
 ---
 
