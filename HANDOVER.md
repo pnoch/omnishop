@@ -33,6 +33,10 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — the Android `dataSync` foreground service now survives
+  a rejected start (Android 12+ background restriction, Android 15 six-hour
+  dataSync cap): caught, logged, stopped, `START_NOT_STICKY` instead of a crash.
+  Play's foreground-service declaration text is in `docs/play-submission.md`.
 - **ops (unreleased)** — the desktop UI gate now covers Plan order, Sourcing and
   the marketplace panel; adding them caught a 2.05:1 dark-mode link (fixed). The
   four landed-cost pages share `resolveDestination`/`landedCostOptions` instead
@@ -286,10 +290,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - Landing page: `https://omnishop.siamcreations.app` (separate Pages repo).
 - Signing identity (unchanged): `CN=Product Stock Finder`, SHA-256
   `3d4b56423a21f076127dd5a29fd7116f8aa7f1ae2b59c0e05c9170c9ba549ecc`.
-- Latest APK SHA-256: `ba8adcda99ddf048fb890739799c29593d8092fe5c91687e21c6f0d2921bad5b`
-- Latest AAB SHA-256: `1d603130f64136c52602bc114068be407d5fa5cabd3c84ad803b1c7f7e6d3077`
-- Both rebuilt 2026-12-05 with the updated dependency set; versionCode 80,
-  signed by the preserved identity (AAB hash is reproducible across runs).
+- Latest APK SHA-256: `0b0c135603a5b20634832352c338c5066b5fdda173dac668a5aa0cea4d2369d3`
+- Latest AAB SHA-256: `2e8e5d2fba89abf98f98d5460698370d6e34346f70e9772db30b9d2a4f41918b`
+- Both rebuilt 2026-12-08 with the current mobile code and the foreground-start
+  guard; versionCode 80, signed by the preserved identity.
 
 - gh is authenticated as `pnoch`; `GIT_CONFIG_NOSYSTEM=1` is used for `gh`
   commands in this environment.

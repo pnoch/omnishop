@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 
 class OmniShopForegroundService : Service() {
@@ -44,9 +45,22 @@ class OmniShopForegroundService : Service() {
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .addAction(0, "Stop", stopPending)
       .build()
-    startForeground(NOTIFICATION_ID, notification)
-    isRunning = true
-    return START_STICKY
+    // Android 12+ can reject a foreground start from the background, and
+    // Android 15 caps dataSync services at six hours per day. Both surface as
+    // an exception from startForeground, and an uncaught throw here kills the
+    // process. Do not request a sticky restart either: a restart would run in
+    // the same disallowed state. The JS side re-enables the service when the
+    // app returns to the foreground.
+    return try {
+      startForeground(NOTIFICATION_ID, notification)
+      isRunning = true
+      START_NOT_STICKY
+    } catch (e: Exception) {
+      Log.w("OmniShop", "background refresh foreground start rejected", e)
+      isRunning = false
+      stopSelf()
+      START_NOT_STICKY
+    }
   }
 
   override fun onDestroy() {

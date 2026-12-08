@@ -44,6 +44,7 @@ Play Console → All apps → Create app.
 | Target audience | 18+ (or 13+; never under 13) |
 | News app | No |
 | Data safety | Answers below |
+| Foreground service | Data sync — justification below |
 | Government app | No |
 | Financial features | None |
 | Health | No |
@@ -94,6 +95,28 @@ Collected, not shared:
 - Deletion: **Yes** — in-app Settings → Account → Delete Account; the public URL
   above documents the email path as well.
 - Data deletion URL: `https://web.omnishop.siamcreations.app/privacy`.
+
+### Foreground service declaration
+
+Android 14+ requires a declaration for foreground services. The app runs one
+`dataSync` service while background refresh is enabled.
+
+**Type:** Data sync.
+
+```
+OmniShop's background refresh keeps the user's watchlist prices and stock status
+up to date while the app is closed. The data sync service periodically fetches
+public product pages for the items the user is tracking, stores the updated
+prices and availability for the user's own watchlist, and shows a persistent,
+user-dismissible notification while it runs. The user enables it explicitly in
+Settings and can stop it at any time from the notification or the toggle. The
+service does not upload content from the device.
+```
+
+Android 15 caps dataSync services at six hours per day; the app catches the
+rejected start, stops the service and falls back to periodic WorkManager checks.
+If review rejects the dataSync classification, ship a build without the
+foreground service and keep the WorkManager path.
 
 ## 3. Store listing
 
