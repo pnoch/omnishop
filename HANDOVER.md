@@ -294,6 +294,11 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - Latest AAB SHA-256: `2e8e5d2fba89abf98f98d5460698370d6e34346f70e9772db30b9d2a4f41918b`
 - Both rebuilt 2026-12-08 with the current mobile code and the foreground-start
   guard; versionCode 80, signed by the preserved identity.
+- The AAB passed `bundletool validate` and `build-apks` (1.18.3); a launch +
+  foreground-service smoke ran on an API 34 emulator using an x86_64 build of
+  the same source. The ARM-only APK cannot run on x86 emulators
+  (`couldn't find DSO libreactnative.so`); the recipe is in
+  `docs/play-submission.md`.
 
 - gh is authenticated as `pnoch`; `GIT_CONFIG_NOSYSTEM=1` is used for `gh`
   commands in this environment.

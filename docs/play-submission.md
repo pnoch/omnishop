@@ -142,6 +142,59 @@ foreground service and keep the WorkManager path.
 
 Then run the killed-app drill in `docs/releasing.md` → Android push (FCM).
 
+### Pre-upload checks (per artifact)
+
+Structural validation, then proof that the bundle can produce installable APKs:
+
+```bash
+# bundletool: https://github.com/google/bundletool/releases
+java -jar bundletool.jar validate \
+  --bundle=android/app/build/outputs/bundle/release/app-release.aab
+java -jar bundletool.jar build-apks \
+  --bundle=android/app/build/outputs/bundle/release/app-release.aab \
+  --output=/tmp/app.apks --mode=universal --overwrite
+unzip -l /tmp/app.apks        # universal.apk must be present
+```
+
+The 2026-12-08 build passed both: package `app.siamcreations.omnishop`,
+versionCode 80, targetSdk 36, native code `arm64-v8a` + `armeabi-v7a`.
+`build-apks` re-signs with the local debug key (normal); Play re-signs with the
+app signing key.
+
+### Device smoke test (before production)
+
+The release APK was launch-tested on an Android 14 (API 34) emulator built for
+x86_64. The ARM-only release artifact cannot run on an x86 emulator
+(`couldn't find DSO libreactnative.so`), so for an emulator build:
+
+```bash
+cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64
+# temporarily replaces the ARM APK; restore/rebuild before uploading
+```
+
+On a physical ARM device (preferred) or the x86 build:
+
+1. `adb install -r android/app/build/outputs/apk/release/app-release.apk`
+2. Launch and finish onboarding.
+3. Settings → Background Refresh → enable. The system "display over other apps"
+   screen opens; allow it, return, and enable the toggle if it did not settle.
+4. Confirm the service and its notification:
+
+```bash
+adb shell dumpsys activity services app.siamcreations.omnishop | grep OmniShopForegroundService
+adb shell dumpsys notification --noredact | grep -i omnishop_background_refresh
+```
+
+5. Force-stop and reopen: the service should resume when the app is foregrounded.
+6. Android 15+: the system stops `dataSync` after six hours per day; the app
+   catches the rejected start and falls back to WorkManager checks.
+
+For scripted runs, grant the overlay without the settings screen:
+
+```bash
+adb shell appops set app.siamcreations.omnishop SYSTEM_ALERT_WINDOW allow
+```
+
 ## 5. Production
 
 1. Test and release → Production → Create new release.
