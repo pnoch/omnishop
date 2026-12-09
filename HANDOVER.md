@@ -253,6 +253,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - **A `RouteErrorBoundary` must stay cheap to import.** It reaches
   `lib/error-navigation.ts` (a registered navigator) specifically so it does not
   import `expo-router`; a static import there breaks four screen tests.
+- **`check:expo` follows Expo's remote compatibility list.** When Expo ships
+  patches, even a docs-only push fails until the listed packages are bumped —
+  that is the gate working, not a flake. `npx expo install --check` names the
+  exact versions; bump them, rebuild Android, and update the artifact hashes.
 - **Expo imports in the desktop graph must be aliased to stubs.** Shared storage
   reaches `expo-notifications` and `expo-secure-store`; both are stubbed under
   `desktop/src/lib` and aliased in `desktop/vite.config.ts`. Without the alias
@@ -290,9 +294,9 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - Landing page: `https://omnishop.siamcreations.app` (separate Pages repo).
 - Signing identity (unchanged): `CN=Product Stock Finder`, SHA-256
   `3d4b56423a21f076127dd5a29fd7116f8aa7f1ae2b59c0e05c9170c9ba549ecc`.
-- Latest APK SHA-256: `0b0c135603a5b20634832352c338c5066b5fdda173dac668a5aa0cea4d2369d3`
-- Latest AAB SHA-256: `2e8e5d2fba89abf98f98d5460698370d6e34346f70e9772db30b9d2a4f41918b`
-- Both rebuilt 2026-12-08 with the current mobile code and the foreground-start
+- Latest APK SHA-256: `174a771220dafff688305a89ffe71f0b5f7c62eeae47e09da1efb0919cfde89c`
+- Latest AAB SHA-256: `2bd47e47937aff26374816b4a16b059abc8522f4f633ffc2d0bdb6feb8e5599a`
+- Both rebuilt 2026-12-09 with the Expo 58.1.2 patch set and the foreground-start
   guard; versionCode 80, signed by the preserved identity.
 - The AAB passed `bundletool validate` and `build-apks` (1.18.3); a launch +
   foreground-service smoke ran on an API 34 emulator using an x86_64 build of
