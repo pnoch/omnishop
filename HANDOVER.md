@@ -44,7 +44,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Backups | newest `omnishop-20261211-123913.sql.gz.enc` (25 tables, 0.31 MB); rolling release holds 7; every dump is restored into a scratch MySQL before publishing |
+| Backups | newest `omnishop-20261211-145716.sql.gz.enc` (25 tables, 0.31 MB); rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
 
@@ -67,9 +67,10 @@ with its fix.
   `.sql.gz.enc` directly and decrypts on the fly; a separate publish job in
   the nightly workflow imports every new dump into a scratch MySQL and only
   attaches it to the release if the import yields 20+ tables and readable
-  `users`/`price_cache` counts. A local drill
-  restored 25 tables, 1 user and 1 price; a wrong passphrase exits with
-  `bad decrypt` and writes nothing.
+  `users`/`price_cache` counts. A local drill restored 25 tables, 1 user and
+  1 price; the production publish job restored 25 tables, users=1,
+  price_cache=496. A wrong passphrase exits with `bad decrypt` and writes
+  nothing.
 - **Dependency queue cleared (2026-12-11).** Seven Dependabot PRs resolved on
   `main` one at a time: the JS-only half of #28 (navigation, tRPC 11.36.8,
   react-query, impit, jose, mysql2, prettier), superjson 2, dotenv 18,
@@ -349,7 +350,7 @@ Gradle task.
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
     dependency queue; x86_64 build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets);
-  newest `omnishop-20261211-123913.sql.gz.enc`; artifacts expire in 30 days,
+  newest `omnishop-20261211-145716.sql.gz.enc`; artifacts expire in 30 days,
   release assets do not.
 - **Database:** `railway`, 37 migrations applied, 25 tables.
 - **`gh`** is authenticated as `pnoch`; use `--repo pnoch/omnishop`.

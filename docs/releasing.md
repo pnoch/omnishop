@@ -426,10 +426,10 @@ BACKUP_PASSPHRASE=... RESTORE_DATABASE_URL=mysql://.../psf_restore \
 # 3. Confirm the printed table/user/price counts, then drop the scratch DB.
 ```
 
-The nightly workflow performs this same restore into a throwaway MySQL before
-it publishes a dump, and fails if fewer than 20 tables come back. A red backup
-run therefore means the dump could not be imported, not merely that it was
-encrypted incorrectly.
+A separate publish job in the nightly workflow performs this same restore into
+a throwaway MySQL before attaching a dump to the release, and fails if fewer
+than 20 tables come back. A red backup run therefore means the dump could not
+be imported, not merely that it was encrypted incorrectly.
 
 For a real recovery: stop the app service, confirm the dump is the one you
 want, restore into the real database with `--force`, run `pnpm db:migrate` if
