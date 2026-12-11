@@ -349,13 +349,13 @@ importers:
         version: 2.14.1
       '@trpc/client':
         specifier: 11.36.8
-        version: 11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(typescript@5.9.3)
+        version: 11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/react-query':
         specifier: 11.28.5
-        version: 11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(react@19.3.0)(typescript@5.9.3)
+        version: 11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
       '@trpc/server':
         specifier: 11.36.8
-        version: 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3)
+        version: 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       html-to-image:
         specifier: 1.11.13
         version: 1.11.13
@@ -412,8 +412,8 @@ importers:
         specifier: ^4.0.0
         version: 4.3.3
       typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
+        specifier: ^6.0.3
+        version: 6.0.3
       vite:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@22.19.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -6222,11 +6222,6 @@ packages:
     resolution: {integrity: sha512-3KS2b+kL7fsuk/eJZ7EQdnEmQoaho/r6KUef7hxvltNA5DR8NAUM+8wJMbJyZ4G9/7i3v5zPBIMN5aybAh2/Jg==}
     engines: {node: '>= 0.4'}
 
-  typescript@5.9.3:
-    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
@@ -8655,23 +8650,10 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(typescript@5.9.3)':
-    dependencies:
-      '@trpc/server': 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3)
-      typescript: 5.9.3
-
   '@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
       '@trpc/server': 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       typescript: 6.0.3
-
-  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(react@19.3.0)(typescript@5.9.3)':
-    dependencies:
-      '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.0)
-      '@trpc/client': 11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3))(typescript@5.9.3)
-      '@trpc/server': 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3)
-      react: 19.3.0
-      typescript: 5.9.3
 
   '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(@trpc/client@11.36.8(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)':
     dependencies:
@@ -8680,13 +8662,6 @@ snapshots:
       '@trpc/server': 11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       react: 19.3.0
       typescript: 6.0.3
-
-  '@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@5.9.3)':
-    dependencies:
-      typescript: 5.9.3
-    optionalDependencies:
-      '@types/express': 4.17.25
-      '@types/ws': 7.4.7
 
   '@trpc/server@11.36.8(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)':
     dependencies:
@@ -13010,8 +12985,6 @@ snapshots:
       is-typed-array: 1.1.15
       possible-typed-array-names: 1.1.0
       reflect.getprototypeof: 1.0.10
-
-  typescript@5.9.3: {}
 
   typescript@6.0.3: {}
 
