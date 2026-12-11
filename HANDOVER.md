@@ -16,11 +16,11 @@ is the rules.
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 615 files, **4,431 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 616 files, **4,435 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, see §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 72.1% stmts / 68.0% branch / 72.9% func / 73.5% lines (gates 70/66/71.5/71) |
+| Coverage | 72.2% stmts / 68.0% branch / 72.9% func / 73.6% lines (gates 70/66/71.5/71) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · E2E 8 steps · shared-watchlist E2E · bundle budget |
 | Production | `/api/healthz` 200 `db: ok` · `/api/status` warmer `lastOk: true`, ~60 s ticks |
 | Database | 36 migrations applied, 25 tables |
@@ -33,6 +33,11 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 
 ## 2. What was built recently (most recent first)
 
+- **ops (unreleased)** — `pnpm android:check` is the one-command device pass:
+  installs the release APK, dismisses onboarding and the notification prompt,
+  grants the overlay with `appops`, enables Background refresh, and verifies the
+  foreground service and notification channel. Tested on an API 34 emulator
+  (point `--apk` at an x86_64 build there; the ARM APK cannot run on x86).
 - **ops (unreleased)** — app-wide UX pass from a screen review: the watchlist
   leads with the basket value (cheapest orderable price per product) and shows
   the all-offers sum secondarily; "Watch for restock" is hidden when a product

@@ -163,6 +163,19 @@ app signing key.
 
 ### Device smoke test (before production)
 
+The automated path:
+
+```bash
+pnpm android:check -- --serial <adb-serial>   # single connected device: pnpm android:check
+```
+
+It installs the release APK, dismisses onboarding and the notification prompt,
+grants the overlay permission with `appops`, enables Background refresh, then
+verifies the foreground service and its notification channel. `--apk=<path>`
+tests another artifact and `--skip-install` reuses the installed app. Tested on
+an Android 14 (API 34) emulator; the manual steps below remain for a first look
+or a device whose UI differs.
+
 The release APK was launch-tested on an Android 14 (API 34) emulator built for
 x86_64. The ARM-only release artifact cannot run on an x86 emulator
 (`couldn't find DSO libreactnative.so`), so for an emulator build:
