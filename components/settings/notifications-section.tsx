@@ -83,6 +83,7 @@ export function NotificationsSection({
               description="Show price and stock alerts in your browser"
               right={
                 <Switch
+                  hitSlop={12}
                   value={!!settings.webNotificationsEnabled}
                   onValueChange={(v) => {
                     void setWebNotificationsEnabled(v).catch(() => "denied").then((permission) => {

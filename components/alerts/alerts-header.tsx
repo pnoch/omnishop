@@ -1,13 +1,10 @@
 import { Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Heading } from "@/components/ui/heading";
 
 export function AlertsHeader({
-  tabCount,
   onRestockWatches,
 }: {
-  tabCount: { alerts: number; reminders: number };
   onRestockWatches: () => void;
 }) {
   const colors = useColors();
@@ -31,7 +28,7 @@ export function AlertsHeader({
             marginRight: 8,
           }}
         >
-          Alerts & Reminders
+          Alerts
         </Heading>
         <TouchableOpacity
           activeOpacity={0.85}
@@ -50,54 +47,9 @@ export function AlertsHeader({
           }}
         >
           <Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>
-            Restock
+            Restock watches
           </Text>
         </TouchableOpacity>
-      </View>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          marginTop: 4,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 4,
-            backgroundColor: colors.primary + "14",
-            borderRadius: 8,
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-          }}
-        >
-          <IconSymbol name="bell.fill" size={12} color={colors.primaryText} />
-          <Text
-            style={{ color: colors.primaryText, fontSize: 12, fontWeight: "700" }}
-          >
-            {tabCount.alerts} alert{tabCount.alerts === 1 ? "" : "s"}
-          </Text>
-        </View>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 4,
-            backgroundColor: colors.warning + "14",
-            borderRadius: 8,
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-          }}
-        >
-          <IconSymbol name="calendar" size={12} color={colors.warningText} />
-          <Text
-            style={{ color: colors.warningText, fontSize: 12, fontWeight: "700" }}
-          >
-            {tabCount.reminders} reminder{tabCount.reminders === 1 ? "" : "s"}
-          </Text>
-        </View>
       </View>
     </View>
   );

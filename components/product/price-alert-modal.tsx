@@ -274,7 +274,7 @@ export function PriceAlertModal({
                         <Text
                           style={{
                             color: selected ? "#fff" : colors.muted,
-                            fontSize: 10,
+                            fontSize: 11,
                             marginTop: 1,
                           }}
                         >

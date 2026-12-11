@@ -219,7 +219,7 @@ export const DistributorSelector = memo(function DistributorSelector({
                           : l.stockStatus === "out_of_stock"
                             ? colors.error
                             : colors.muted,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: "600",
                   }}
                 >

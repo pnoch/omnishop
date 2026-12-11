@@ -97,6 +97,7 @@ export function ConciergeStepNotifications({
             </Text>
           </View>
           <Switch
+            hitSlop={12}
             value={row.value}
             onValueChange={row.set}
             trackColor={{ false: colors.border, true: colors.primary + "88" }}

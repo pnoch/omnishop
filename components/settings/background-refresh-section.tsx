@@ -84,6 +84,7 @@ export function BackgroundRefreshSection({
           }
           right={
             <Switch
+              hitSlop={12}
               value={!locked && !!settings.backgroundServiceEnabled}
               disabled={locked || changing}
               onValueChange={(value) => {

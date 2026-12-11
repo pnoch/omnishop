@@ -72,6 +72,7 @@ export function ShippingOptionsCard({
           Tax-exempt (VAT/EORI)
         </Text>
         <Switch
+          hitSlop={12}
           value={taxExempt}
           onValueChange={onToggleTaxExempt}
           trackColor={{ false: colors.border, true: colors.primary + "88" }}
@@ -92,6 +93,7 @@ export function ShippingOptionsCard({
           Include import estimate
         </Text>
         <Switch
+          hitSlop={12}
           value={includeImportEstimate}
           onValueChange={onToggleImportEstimate}
           trackColor={{ false: colors.border, true: colors.primary + "88" }}

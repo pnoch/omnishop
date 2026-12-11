@@ -58,7 +58,7 @@ export function DropRow({
         }}
       >
         <Text style={{ fontSize: 15, fontWeight: "700", color: colors.primaryText }}>
-          {initials(drop.productName)}
+          {initials(drop.distributorName)}
         </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

@@ -105,6 +105,30 @@ export const DropCalendarCard = memo(function DropCalendarCard({
         {result.totalDrops} price drops in the last {days} days
       </Text>
 
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}
+      >
+        <View
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 3,
+            backgroundColor: colors.success + "55",
+          }}
+        />
+        <Text style={{ color: colors.muted, fontSize: 11 }}>1–2 drops</Text>
+        <View
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 3,
+            backgroundColor: colors.successText,
+            marginLeft: 8,
+          }}
+        />
+        <Text style={{ color: colors.muted, fontSize: 11 }}>3+ drops</Text>
+      </View>
+
       <View style={{ flexDirection: "row", marginTop: 10, gap: 4 }}>
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <Text

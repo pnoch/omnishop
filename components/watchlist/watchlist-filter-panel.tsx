@@ -95,6 +95,7 @@ export function WatchlistFilterPanel({
             In stock only
           </Text>
           <Switch
+            hitSlop={12}
             value={inStockOnly}
             onValueChange={onInStockOnlyChange}
             trackColor={{ true: colors.primary, false: colors.border }}
@@ -107,6 +108,7 @@ export function WatchlistFilterPanel({
             Show acquired
           </Text>
           <Switch
+            hitSlop={12}
             value={showAcquired}
             onValueChange={onShowAcquiredChange}
             trackColor={{ true: colors.primary, false: colors.border }}

@@ -68,7 +68,7 @@ export function FxSparklineCard({
         {rate >= 10 ? rate.toFixed(2) : rate >= 1 ? rate.toFixed(3) : rate.toFixed(4)}
       </Text>
       <Text style={{ color: changeColor, fontSize: 12, fontWeight: "600", marginTop: 2 }}>
-        {change === null ? "No history" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
+        {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
       </Text>
       {sparklinePoints ? (
         <Svg width={60} height={24} style={{ marginTop: 6 }}>

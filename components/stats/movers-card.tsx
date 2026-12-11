@@ -31,13 +31,16 @@ const MoveRow = memo(function MoveRow({ move, color }: { move: PriceMove; color:
       <Text style={{ color: colors.muted, fontSize: 14 }}>{move.countryCode}</Text>
       <View style={{ flex: 1 }}>
         <Text
-          style={{ color: colors.foreground, fontSize: 14, fontWeight: "500" }}
+          style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}
           numberOfLines={1}
         >
+          {move.distributorName}
+        </Text>
+        <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={1}>
           {move.productName}
         </Text>
         <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={1}>
-          {move.distributorName} · {formatPrice(move.oldPrice, move.currency)} →{" "}
+          {formatPrice(move.oldPrice, move.currency)} →{" "}
           {formatPrice(move.newPrice, move.currency)}
         </Text>
       </View>

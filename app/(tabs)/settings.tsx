@@ -1,6 +1,7 @@
 import { log } from "@shared/log";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -12,7 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -83,6 +84,13 @@ export default function SettingsScreen() {
   } = useSettings();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sectionOffsets = useRef<Partial<Record<SettingsSectionKey, number>>>({});
+  const params = useLocalSearchParams<{ section?: string }>();
+  const rawSection = Array.isArray(params.section) ? params.section[0] : params.section;
+  const requestedSection =
+    (SECTION_LINKS.find((link) => link.key === rawSection)?.key as
+      | SettingsSectionKey
+      | undefined) ?? null;
+  const paramJumped = useRef<SettingsSectionKey | null>(null);
   const [activeSection, setActiveSection] =
     useState<SettingsSectionKey | null>("connection");
   const [webNotificationHint, setWebNotificationHint] = useState<string | null>(
@@ -228,9 +236,19 @@ export default function SettingsScreen() {
 
   const handleSectionLayout = useCallback(
     (key: SettingsSectionKey) => (event: LayoutChangeEvent) => {
-      sectionOffsets.current[key] = event.nativeEvent.layout.y;
+      const y = event.nativeEvent.layout.y;
+      sectionOffsets.current[key] = y;
+      // A link from Sourcing/Plan order lands here with ?section=display.
+      // Jump once that section has a measured offset.
+      if (key === requestedSection && paramJumped.current !== key) {
+        paramJumped.current = key;
+        requestAnimationFrame(() => {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: false });
+          setActiveSection(key);
+        });
+      }
     },
-    [],
+    [requestedSection],
   );
 
   const handleScroll = useCallback(
@@ -310,18 +328,24 @@ export default function SettingsScreen() {
             />
           </>
         ) : (
-          <Text
-            style={{
-              color: colors.muted,
-              fontSize: 13,
-              marginHorizontal: 16,
-              marginTop: 8,
-              lineHeight: 18,
-            }}
-          >
-            Local-only mode — prices are fetched directly from distributors on
-            this device. Sign-in and cross-device sync are unavailable.
-          </Text>
+          <View style={{ marginHorizontal: 16, marginTop: 8, gap: 6 }}>
+            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
+              Sign-in and cross-device sync need a server URL. Prices still work
+              locally.
+            </Text>
+            <Pressable
+              onPress={() => jumpToSection("connection")}
+              accessibilityRole="button"
+              accessibilityLabel="Open the connection settings"
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text
+                style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}
+              >
+                Set it in Connection
+              </Text>
+            </Pressable>
+          </View>
         )}
         </View>
 

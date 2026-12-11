@@ -16,11 +16,11 @@ is the rules.
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 613 files, **4,411 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 615 files, **4,431 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, see §7) |
-| `pnpm --dir desktop test` | 80 files, 366 tests |
+| `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 72.0% stmts / 67.9% branch / 72.8% func / 73.5% lines (gates 70/66/71.5/71) |
+| Coverage | 72.1% stmts / 68.0% branch / 72.9% func / 73.5% lines (gates 70/66/71.5/71) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · E2E 8 steps · shared-watchlist E2E · bundle budget |
 | Production | `/api/healthz` 200 `db: ok` · `/api/status` warmer `lastOk: true`, ~60 s ticks |
 | Database | 36 migrations applied, 25 tables |
@@ -32,6 +32,15 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 ---
 
 ## 2. What was built recently (most recent first)
+
+- **ops (unreleased)** — app-wide UX pass from a screen review: the watchlist
+  leads with the basket value (cheapest orderable price per product) and shows
+  the all-offers sum secondarily; "Watch for restock" is hidden when a product
+  is in stock; Sourcing/Plan order deep-link to the Display section; Available
+  Now has a Connect action; tablet web content is centred at 720px; the primary
+  Check label survives 320px; every switch has a 44px hit area (source-guarded);
+  the 10px functional floor is 11px; Alerts, Stats, Drops, Rates, Discover and
+  the tab/Sourcing copy were simplified.
 
 - **ops (unreleased)** — the Android `dataSync` foreground service now survives
   a rejected start (Android 12+ background restriction, Android 15 six-hour

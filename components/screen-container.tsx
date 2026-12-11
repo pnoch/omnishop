@@ -49,6 +49,9 @@ export function ScreenContainer({
 }: ScreenContainerProps) {
   const { width } = useWindowDimensions();
   const isWideWeb = Platform.OS === "web" && width >= 900;
+  // 600-899 keeps the bottom tabs, so a full-width phone layout stretched a
+  // 768px tablet. Centre it at a readable width instead.
+  const isTabletWeb = Platform.OS === "web" && width >= 600 && width < 900;
 
   return (
     <View
@@ -62,7 +65,9 @@ export function ScreenContainer({
           style={
             isWideWeb
               ? { width: "100%", maxWidth: 1080, alignSelf: "center" }
-              : undefined
+              : isTabletWeb
+                ? { width: "100%", maxWidth: 720, alignSelf: "center" }
+                : undefined
           }
         >
           {children}

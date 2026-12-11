@@ -100,7 +100,6 @@ export default function AlertsScreen() {
   return (
     <ScreenContainer>
       <AlertsHeader
-        tabCount={tabCount}
         onRestockWatches={() => {
           if (Platform.OS !== "web")
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

@@ -1,11 +1,16 @@
 import type { Product } from "./types";
 import { convertPrice, hasExchangeRate } from "./currency";
+import { computeBasketValue } from "./watchlist-stats";
 
 export interface WatchlistSummary {
   // Sum of every listing's converted price (all distributors, all stock
-  // statuses). Labelled "All Listings Value" in the UI — it is NOT the basket
-  // value (see computeBasketValue, which uses one best price per product).
+  // statuses). Secondary: the card leads with basketValue, which is what a
+  // buyer would actually pay.
   totalValue: number;
+  // Cheapest orderable price per product, matching the Stats basket.
+  basketValue: number;
+  basketCount: number;
+  basketExcluded: number;
   listingCount: number;
   inStock: number;
   backOrder: number;
@@ -44,5 +49,15 @@ export function computeWatchlistSummary(
     }
   }
 
-  return { totalValue, listingCount, inStock, backOrder, outOfStock };
+  const basket = computeBasketValue(watchlist, displayCurrency);
+  return {
+    totalValue,
+    basketValue: basket.total,
+    basketCount: basket.productCount,
+    basketExcluded: basket.excludedCount,
+    listingCount,
+    inStock,
+    backOrder,
+    outOfStock,
+  };
 }

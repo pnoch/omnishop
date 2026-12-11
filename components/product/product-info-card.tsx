@@ -162,17 +162,19 @@ export function ProductInfoCard({
             marginHorizontal: -16,
             marginTop: -16,
             marginBottom: 14,
-            height: 96,
-            backgroundColor: colors.border + "66",
+            height: 56,
+            flexDirection: "row",
+            gap: 8,
+            backgroundColor: colors.border + "33",
             alignItems: "center",
             justifyContent: "center",
             borderBottomWidth: 1,
             borderBottomColor: colors.border,
           }}
         >
-          <IconSymbol name="photo" size={24} color={colors.muted} />
-          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }} numberOfLines={1} ellipsizeMode="tail">
-            No image
+          <IconSymbol name="photo" size={18} color={colors.muted} />
+          <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1} ellipsizeMode="tail">
+            No image yet
           </Text>
         </View>
       )}

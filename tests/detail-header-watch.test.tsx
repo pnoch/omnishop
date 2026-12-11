@@ -36,6 +36,16 @@ describe("DetailHeader watch button", () => {
     expect(onToggleWatch).toHaveBeenCalledTimes(1);
   });
 
+  it("hides the restock action when the product is already in stock", () => {
+    render(<DetailHeader product={product} bestDeal={null} watchingAny={false} onToggleWatch={() => {}} acquired={false} onToggleAcquired={() => {}} onBack={() => {}} stockStatus="in_stock" />);
+    expect(screen.queryByText(/Watch for restock/i)).toBeNull();
+  });
+
+  it("keeps an active watch visible when in stock so it can be stopped", () => {
+    render(<DetailHeader product={product} bestDeal={null} watchingAny={true} onToggleWatch={() => {}} acquired={false} onToggleAcquired={() => {}} onBack={() => {}} stockStatus="in_stock" />);
+    expect(screen.getByText(/Watching/i)).toBeTruthy();
+  });
+
   it("shows Watching when watchingAny is true", () => {
     render(<DetailHeader product={product} bestDeal={null} watchingAny={true} onToggleWatch={() => {}} acquired={false} onToggleAcquired={() => {}} onBack={() => {}} />);
     expect(screen.getByText(/Watching/i)).toBeTruthy();

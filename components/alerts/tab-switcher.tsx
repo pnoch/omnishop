@@ -103,7 +103,7 @@ export function TabSwitcher({ active, counts, onChange }: TabSwitcherProps) {
               <Text
                 style={{
                   color: active === tab ? "#fff" : colors.primaryText,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: "700",
                 }}
               >

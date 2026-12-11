@@ -70,6 +70,7 @@ export function WebhookSettings({
         }}
       >
         <Switch
+          hitSlop={12}
           value={webhookAlerts}
           disabled={!isAuthenticated}
           onValueChange={onWebhookAlerts}

@@ -90,7 +90,7 @@ export function CheapestRegionCard({ listings, displayCurrency = "USD" }: { list
               >
                 <Text
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     color: colors.warningText,
                     fontWeight: "700",
                     letterSpacing: 0.6,
@@ -155,7 +155,7 @@ export function CheapestRegionCard({ listings, displayCurrency = "USD" }: { list
                           : item.listing.stockStatus === "out_of_stock"
                             ? colors.error
                             : colors.muted,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: "600",
                   }}
                 >

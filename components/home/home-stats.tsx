@@ -52,7 +52,7 @@ export function HomeStats({
           <Text
             style={{
               color: colors.muted,
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: "700",
               letterSpacing: 0.6,
               textTransform: "uppercase",

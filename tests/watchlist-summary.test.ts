@@ -74,6 +74,9 @@ describe("computeWatchlistSummary", () => {
     const summary = computeWatchlistSummary([], "USD");
     expect(summary).toEqual({
       totalValue: 0,
+      basketValue: 0,
+      basketCount: 0,
+      basketExcluded: 0,
       listingCount: 0,
       inStock: 0,
       backOrder: 0,
@@ -104,5 +107,36 @@ describe("computeWatchlistSummary", () => {
     expect(summary.inStock).toBe(1);
     expect(summary.backOrder).toBe(0);
     expect(summary.outOfStock).toBe(0);
+  });
+});
+
+describe("basket value", () => {
+  it("uses the cheapest orderable listing per product, not the sum of offers", () => {
+    const watchlist = [
+      makeProduct([
+        makeListing({ price: 100 }),
+        makeListing({ price: 200 }),
+        makeListing({ price: 50, stockStatus: "out_of_stock" }),
+      ]),
+    ];
+    const summary = computeWatchlistSummary(watchlist, "USD");
+    expect(summary.totalValue).toBe(350);
+    expect(summary.basketValue).toBe(100);
+    expect(summary.basketCount).toBe(1);
+    expect(summary.basketExcluded).toBe(0);
+  });
+
+  it("counts a product with no orderable price as excluded", () => {
+    const second = {
+      ...makeProduct([makeListing({ price: 70, stockStatus: "out_of_stock" })]),
+      id: "p2",
+    } as Product;
+    const summary = computeWatchlistSummary(
+      [makeProduct([makeListing({ price: 100 })]), second],
+      "USD",
+    );
+    expect(summary.basketValue).toBe(100);
+    expect(summary.basketCount).toBe(1);
+    expect(summary.basketExcluded).toBe(1);
   });
 });

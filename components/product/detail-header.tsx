@@ -98,7 +98,7 @@ export function DetailHeader({
         </Pressable>
       ) : (
         <>
-      {!product.marketplace && <Pressable
+      {!product.marketplace && (watchingAny || stockStatus !== "in_stock") && <Pressable
         onPress={onToggleWatch}
         accessibilityRole="button"
         accessibilityLabel={watchingAny ? "Stop watching all distributors" : "Watch for restock across all distributors"}

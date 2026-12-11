@@ -8,12 +8,15 @@ interface CatalogSearchBarProps {
   query: string;
   onQueryChange: (query: string) => void;
   onSearchSubmit?: (query: string) => void;
+  /** Discover browses the catalog; Add Product looks for a specific part. */
+  placeholder?: string;
 }
 
 export function CatalogSearchBar({
   query,
   onQueryChange,
   onSearchSubmit,
+  placeholder = "Search by model number or brand...",
 }: CatalogSearchBarProps) {
   const colors = useColors();
   const reduceMotion = useReduceMotion();
@@ -57,7 +60,7 @@ export function CatalogSearchBar({
       <TextInput
         value={query}
         onChangeText={onQueryChange}
-        placeholder="Search by model number or brand..."
+        placeholder={placeholder}
         placeholderTextColor={colors.muted}
         style={{ flex: 1, color: colors.foreground, fontSize: 15 }}
         autoFocus={false}

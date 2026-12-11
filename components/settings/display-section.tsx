@@ -104,6 +104,7 @@ export function DisplaySection({
           description="Omit tax and duty from landed-cost totals."
           right={
             <Switch
+              hitSlop={12}
               value={!!settings.taxExempt}
               onValueChange={(value) => void updateSetting("taxExempt", value)}
               trackColor={{ false: colors.border, true: colors.primary + "88" }}
@@ -119,6 +120,7 @@ export function DisplaySection({
           description="Add the destination duty/VAT estimate to the displayed total."
           right={
             <Switch
+              hitSlop={12}
               value={!!settings.includeImportEstimate}
               onValueChange={(value) =>
                 void updateSetting("includeImportEstimate", value)

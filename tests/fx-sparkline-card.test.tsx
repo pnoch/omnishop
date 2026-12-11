@@ -38,9 +38,9 @@ describe("FxSparklineCard", () => {
     expect(screen.getByText("+4.76%")).toBeTruthy();
   });
 
-  it("says 'No history' instead of a fabricated 0.00% when the window has fewer than two valid points", () => {
+  it("shows a dash instead of a fabricated 0.00% when the window has fewer than two valid points", () => {
     render(<FxSparklineCard currency="EUR" rate={0.92} change={null} history={[0.92]} />);
-    expect(screen.getByText("No history")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
     expect(screen.queryByText("0.00%")).toBeNull();
   });
 

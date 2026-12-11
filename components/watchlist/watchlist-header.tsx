@@ -306,13 +306,11 @@ export function WatchlistHeader({
             // also uses arrow.clockwise (the two were identical when compact).
             <IconSymbol name="bolt.fill" size={16} color="#fff" />
           )}
-          {!isCompact && (
-            <Text style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>
-              {checkProgress
-                ? `${checkProgress.current}/${checkProgress.total}`
-                : "Check"}
-            </Text>
-          )}
+          <Text style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>
+            {checkProgress
+              ? `${checkProgress.current}/${checkProgress.total}`
+              : "Check"}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

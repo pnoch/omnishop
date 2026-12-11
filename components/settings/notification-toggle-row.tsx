@@ -29,6 +29,7 @@ export function NotificationToggleRow({
       description={description}
       right={
         <Switch
+          hitSlop={12}
           value={value}
           onValueChange={onValueChange}
           trackColor={{ false: colors.border, true: colors.primary + "88" }}

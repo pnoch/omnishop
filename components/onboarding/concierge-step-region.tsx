@@ -101,6 +101,7 @@ export function ConciergeStepRegion({
           I&apos;m tax-exempt (VAT/EORI)
         </Text>
         <Switch
+          hitSlop={12}
           value={taxExempt}
           onValueChange={onTaxExemptChange}
           trackColor={{ false: colors.border, true: colors.primary + "88" }}

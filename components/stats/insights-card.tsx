@@ -40,21 +40,30 @@ export const InsightsCard = memo(function InsightsCard({ result }: { result: Pro
           accessibilityLabel={`Volatility Low ${result.volatility.low}, Medium ${result.volatility.medium}, High ${result.volatility.high}`}
           accessibilityRole="text"
         >
-          <Text
-            style={{
-              color: colors.foreground,
-              fontSize: 18,
-              fontWeight: "700",
-            }}
-          >
-            {result.volatility.low}·{result.volatility.medium}·
-            {result.volatility.high}
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 11 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {[
+              { key: "low", label: "low", value: result.volatility.low },
+              { key: "med", label: "med", value: result.volatility.medium },
+              { key: "high", label: "high", value: result.volatility.high },
+            ].map((item) => (
+              <View key={item.key}>
+                <Text
+                  style={{
+                    color: colors.foreground,
+                    fontSize: 14,
+                    fontWeight: "700",
+                  }}
+                >
+                  {item.value}
+                </Text>
+                <Text style={{ color: colors.muted, fontSize: 11 }}>
+                  {item.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>
             Volatility
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 9 }}>
-            Low · Medium · High
           </Text>
         </View>
       </View>

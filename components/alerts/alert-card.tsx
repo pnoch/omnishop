@@ -142,6 +142,7 @@ export const AlertCard = memo(function AlertCard({
         </View>
         {!alert.triggeredAt && (
           <Switch
+            hitSlop={12}
             value={alert.isActive}
             onValueChange={handleToggle}
             trackColor={{

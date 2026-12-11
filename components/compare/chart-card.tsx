@@ -103,12 +103,12 @@ export function ChartCard({
         Select up to 5 distributors to overlay
       </Text>
       {(timeRange === "6M" || timeRange === "1Y") && (
-        <Text style={{ color: colors.muted, fontSize: 10, marginBottom: 8, fontStyle: "italic" }}>
+        <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8, fontStyle: "italic" }}>
           Showing all available history — up to 1Y retained (older points may be limited)
         </Text>
       )}
       {timeRange === "All" && (
-        <Text style={{ color: colors.muted, fontSize: 10, marginBottom: 8, fontStyle: "italic" }}>
+        <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8, fontStyle: "italic" }}>
           Showing all available history
         </Text>
       )}

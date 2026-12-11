@@ -50,10 +50,11 @@ export function SummaryCard({
           flexDirection: "row",
           alignItems: "baseline",
           justifyContent: "space-between",
+          gap: 12,
         }}
       >
         <Text style={{ color: colors.muted, fontSize: 12 }}>
-          All Listings Value
+          Basket value
         </Text>
         <Text
           style={{
@@ -62,9 +63,19 @@ export function SummaryCard({
             fontWeight: "700",
           }}
         >
-          {formatPrice(summary.totalValue, displayCurrency)}
+          {summary.basketCount > 0
+            ? formatPrice(summary.basketValue, displayCurrency)
+            : "—"}
         </Text>
       </View>
+      <Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>
+        Best price per product · {summary.listingCount} offer
+        {summary.listingCount === 1 ? "" : "s"} total{" "}
+        {formatPrice(summary.totalValue, displayCurrency)}
+        {summary.basketExcluded > 0
+          ? ` · ${summary.basketExcluded} without a price`
+          : ""}
+      </Text>
       <View
         style={{
           flexDirection: "row",

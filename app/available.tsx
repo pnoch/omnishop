@@ -12,7 +12,11 @@ import { ScreenContainer } from "@/components/screen-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { getAllBrands, getAllCategories } from "@shared/catalog";
+import {
+  getAllBrands,
+  getAllCategories,
+  PRODUCT_CATALOG,
+} from "@shared/catalog";
 import { formatPrice } from "@shared/currency";
 import { useSettings } from "@/lib/settings-provider";
 import { useAvailableRows } from "@/hooks/use-available-rows";
@@ -113,8 +117,33 @@ export default function AvailableScreen() {
           }}
         >
           <Text style={{ color: colors.foreground, fontSize: 13 }}>
-            Connect to see all 121 products, ranked by price.
+            Connect to see all {PRODUCT_CATALOG.length} products, ranked by
+            price.
           </Text>
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/settings",
+                params: { section: "connection" },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Open the connection settings"
+            style={{
+              marginTop: 10,
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <Text
+              style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}
+            >
+              Connect
+            </Text>
+            <IconSymbol name="link" size={14} color={colors.primaryText} />
+          </TouchableOpacity>
         </View>
       )}
 

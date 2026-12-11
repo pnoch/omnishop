@@ -113,7 +113,7 @@ export const StatsShareCard = forwardRef<
             {stockLine}
           </Text>
         )}
-        <Text style={{ color: colors.muted, fontSize: 10, marginTop: 10 }}>
+        <Text style={{ color: colors.muted, fontSize: 11, marginTop: 10 }}>
           via OmniShop
         </Text>
       </View>

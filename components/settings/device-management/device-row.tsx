@@ -63,7 +63,7 @@ export function DeviceRow({
               <Text
                 style={{
                   color: colors.primaryText,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: "600",
                 }}
               >

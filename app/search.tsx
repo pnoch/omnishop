@@ -116,6 +116,9 @@ export default function SearchScreen({
         query={query}
         onQueryChange={setQuery}
         onSearchSubmit={handleSearchSubmit}
+        placeholder={
+          mode === "discover" ? "Search the catalog..." : undefined
+        }
       />
 
       {/* Results. The filter chrome lives in the list's ListHeaderComponent so it

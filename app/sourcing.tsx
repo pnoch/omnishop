@@ -201,7 +201,7 @@ export default function SourcingScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open settings"
-              onPress={() => router.push("/(tabs)/settings")}
+              onPress={() => router.push({ pathname: "/settings", params: { section: "display" } })}
               style={{
                 flexDirection: "row",
                 alignItems: "center",

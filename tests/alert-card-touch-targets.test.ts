@@ -13,11 +13,16 @@ const COMPACT_ACTION_CARDS = [
   "components/alerts/reminder-card.tsx",
 ];
 
+// Switches legitimately carry hitSlop for a 44px effective target. The rule
+// this guard protects is that the Edit/Snooze/Delete actions use real 44px
+// rows, not a small visual control enlarged with hitSlop.
+const withoutSwitches = (src: string) => src.replace(/<Switch\b[^>]*>/g, "");
+
 describe("compact alert-card actions use real touch targets", () => {
   it.each(COMPACT_ACTION_CARDS)("%s has 44px actions and no hitSlop", (rel) => {
     const src = readFileSync(join(ROOT, rel), "utf8");
     expect(src).toMatch(/minHeight:\s*44/);
-    expect(src).not.toMatch(/hitSlop\s*=/);
+    expect(withoutSwitches(src)).not.toMatch(/hitSlop\s*=/);
   });
 });
 
@@ -43,7 +48,7 @@ describe("compact alert actions keep real touch targets", () => {
 
   it("lays actions out horizontally with 44px height and no hitSlop", () => {
     expect(src).toMatch(/minHeight:\s*44/);
-    expect(src).not.toMatch(/hitSlop\s*=/);
+    expect(withoutSwitches(src)).not.toMatch(/hitSlop\s*=/);
     expect(src).toContain('label="Edit"');
     expect(src).toContain('label="Snooze"');
     expect(src).toContain('label="Delete"');

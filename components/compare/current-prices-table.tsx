@@ -148,7 +148,7 @@ export function CurrentPricesTable({ listings, selected, displayCurrency = "USD"
                         : l.stockStatus === "back_order"
                           ? colors.warning
                           : colors.error,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: "600",
                   }}
                 >

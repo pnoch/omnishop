@@ -35,6 +35,8 @@ export function WatchlistSectionList({
   renderItem: (info: { item: SectionItem }) => ReactElement | null;
 }) {
   const { width } = useWindowDimensions();
+  // Two columns only once each card still gets a desktop-width column; below
+  // that the product card's own compact breakpoints would truncate its name.
   const columns = Platform.OS === "web" && width >= 1000 ? 2 : 1;
 
   const sections = useMemo(() => {
