@@ -67,7 +67,9 @@ with its fix.
   healthz, the DB-backed status, the superjson tRPC path, the Expo shell,
   client-error intake and thumbnail validation; `-- --strict` also requires a
   completed warmer tick. It has a local mock-server test (healthy, cold,
-  failing, JSON) and ran 6/6 against production.
+  failing, JSON) and ran 6/6 against production. A scheduled
+  `Production smoke` workflow runs the same checks every six hours and can be
+  dispatched manually.
 - **Backups are restore-tested (2026-12-11).** `pnpm db:restore` now accepts
   `.sql.gz.enc` directly and decrypts on the fly; a separate publish job in
   the nightly workflow imports every new dump into a scratch MySQL and only

@@ -327,6 +327,9 @@ pnpm smoke:prod              # healthz, status, tRPC/superjson, SPA, error intak
 pnpm smoke:prod -- --strict  # also require a completed warmer tick
 ```
 
+The `Production smoke` workflow runs the same command on a six-hour schedule
+and supports manual dispatch, so a regression is visible between deploys.
+
 ### Error reporting
 
 Set `ERROR_REPORTING_DSN` (a Sentry-compatible DSN) to capture API crashes,
