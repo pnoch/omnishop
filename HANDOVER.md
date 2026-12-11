@@ -194,9 +194,11 @@ rendering. Internal testing first is the right call.
    the 12-currency card grid with a list.
 3. **`server/_core/oauth.ts` is 1,141 lines** — largest file, auth; split only
    with a clear reason.
-4. **`docs/design.md`** still describes the September app.
-5. **`product_thumbnails`** is covered indirectly (the DB test drives the API,
-   not the row shape).
+4. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
+   it when screens change — there is no `docs/design.md`.
+5. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
+   second state snapshot there. `product_thumbnails` is covered directly by
+   `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
 6. **No desktop E2E** — Playwright covers mobile-web; desktop has unit tests
    plus `pnpm audit:desktop`.
 7. **No `LICENSE` file / `license` field.** Decide before making the repo

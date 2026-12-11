@@ -1,198 +1,269 @@
 # OmniShop — Design Document
 
-## App Overview
+**Last verified against the app:** 2026-12-11 · **Version:** `5.32.69`
 
-A professional mobile app for tracking product availability and prices across 33 global electronics distributors (28 live parsers + 5 without a registered parser — health dashboard/classifyFetchStatus surfaces live status; resilientFetch escalates plain→browser with circuit breakers). Target users are IT professionals, procurement teams, and electronics enthusiasts who need to monitor hard-to-find products globally.
+**Scope:** product and interface design. Runtime state, open blockers and the
+release procedure live in [`HANDOVER.md`](HANDOVER.md); engineering rules live
+in [`AGENTS.md`](AGENTS.md). Feature design records live under
+[`docs/superpowers/specs/`](docs/superpowers/specs/).
 
-## Brand Identity
+---
 
-- **App Name:** OmniShop
-- **Tagline:** "Never miss a deal. Never miss a restock."
-- **Primary Color:** #0F52BA (Sapphire Blue) — professional, trustworthy
-- **Accent Color:** #00C896 (Emerald Green) — in-stock status, positive signals
-- **Warning Color:** #F59E0B (Amber) — price changes, back-order
-- **Error Color:** #EF4444 (Red) — out of stock
-- **Background:** #0A0E1A (Deep Navy) dark / #F8FAFC light
-- **Surface:** #131929 dark / #FFFFFF light
-- **Typography:** System font (SF Pro on iOS, Roboto on Android)
+## 1. Product
 
-## Screen List
+OmniShop is a stock-and-price radar for people who buy networking and
+electronics gear across borders. It answers three questions without opening a
+dozen distributor tabs:
 
-### 1. Home / Dashboard (index)
+1. **Can I buy it now?**
+2. **Who has the best orderable price?**
+3. **What will it actually cost landed at my address?**
 
-- Summary cards: Total tracked items, In-stock count, Price alerts triggered
-- Recent activity feed (stock changes, price drops)
-- Quick-add product button (FAB)
-- Pull-to-refresh for live updates
+What it covers today:
 
-### 2. Watchlist (watchlist)
+- **33 distributors** across North America, Europe, Asia-Pacific, the Middle
+  East and Africa. **28 have live parsers**; five are health/status-only.
+- A curated catalog of **42 products** plus live distributor search.
+- Local-first storage; an optional account adds cross-device sync, shared
+  watchlists and server-side alert delivery.
+- Mobile and web from one Expo codebase, plus a Tauri desktop companion with
+  parity for the day-to-day screens.
 
-- All tracked products in a filterable list
-- Each card shows: product name, best price, stock status badge, distributor count
-- Sort by: name, price, date added, stock status
-- Swipe to delete, tap to view details
+### Design principles
 
-### 3. Product Detail (product/[id])
+- **Orderability first.** A price that cannot be bought is never presented as
+  the best price.
+- **Calm density.** Show the numbers that decide a purchase; hide the rest
+  behind one deliberate tap.
+- **One product, four surfaces.** Share logic and tokens, not layout.
+- **Never miss a restock.** Alerts are the core promise, not an add-on.
+- **Accessible by default.** Contrast, labels, target sizes and reduced motion
+  are release gates, not polish.
 
-- Product header with image, name, model number
-- Stock status across all distributors (table view)
-- Price history chart (sparkline)
-- Set price alert button
-- Open in browser button for each distributor
-- Share product button
+### Not live yet
 
-### 4. Search / Add Product (search)
+Pro/paid plans and payments are **not** enabled. The pricing and entitlement
+surfaces exist behind the scenes but stay off until the free app is signed off.
 
-- Search by model number or product name
-- Pre-loaded catalog of popular networking/electronics products
-- Manual add via AI paste (URL, model number, or free-text paragraph — `ManualAddSheet` + `products.parse` LLM extraction, then `discoverListings` live price discovery)
-- Bulk import (CSV/paste)
-- Recent searches
+---
 
-### 5. Alerts (alerts)
+## 2. Brand and design system
 
-- List of all active price/stock alerts
-- Toggle alerts on/off
-- Alert history (triggered alerts)
-- Notification settings
+The canonical tokens are in [`theme.config.js`](theme.config.js); the app reads
+them through `lib/_core/theme.ts`. Text/icon variants are tuned for WCAG AA on
+each scheme background, while base tokens stay as fills.
 
-### 6. Settings (settings)
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `primary` | `#0F52BA` | `#3572C6` | Primary actions, selection |
+| `primaryText` | `#0F52BA` | `#7FB0F5` | Links, emphasis on background |
+| `success` | `#00C896` | `#00C896` | In-stock fills |
+| `successText` | `#047857` | `#00C896` | “In stock” text |
+| `warning` | `#F59E0B` | `#FBBF24` | Back-order fills |
+| `warningText` | `#B45309` | `#FBBF24` | Back-order text |
+| `error` | `#EF4444` | `#F87171` | Out-of-stock fills |
+| `errorText` | `#B91C1C` | `#F87171` | Errors, destructive text |
+| `background` | `#F8FAFC` | `#0A0E1A` | Screen background |
+| `surface` | `#FFFFFF` | `#131929` | Cards and sheets |
+| `foreground` | `#0F172A` | `#F1F5F9` | Primary text |
+| `muted` | `#64748B` | `#94A3B8` | Secondary text |
+| `border` | `#E2E8F0` | `#1E2D4A` | Dividers and card edges |
 
-- App theme (light/dark/auto)
-- Notification preferences
-- Check interval (manual / hourly / daily)
-- Currency display preference
-- About / version info
-- Rate the app
-- Privacy policy
+**Type:** system font stack (SF Pro / Roboto); no decorative faces.
 
-### 7. Rates — FX Rates (`app/(tabs)/rates.tsx`)
+- Body 13–16 px, screen titles 20–24 px.
+- **11 px is the label floor.** Nothing smaller ships.
+- Numbers use tabular figures where prices align in columns.
 
-- `FxRateGrid` — 2-column grid of `FxSparklineCard` per currency (flag + current rate + % change + sparkline from `history`).
-- Data: `getFxHistory()` (AsyncStorage `fx_rates` history), `EXCHANGE_RATES` fallback, `getFxChange(history)` for 24h delta; pull-to-refresh calls `refreshFxRates()` then reloads history.
-- Header shows `Last updated …` via `formatLastRefreshed`; empty state "No data yet — rates update hourly".
-- Live FX: server `fx.get` (1h TTL, single-flight) → `loadFxRates`/`maybeRefreshFxRates` at launch + Settings refresh; `setExchangeRates` overlay.
+**Spacing:** 4 / 8 / 12 / 16 / 24 / 32.
+**Radius:** 8 / 12 / 16 / 20 / pill.
 
-### 8. Statistics (`app/stats.tsx`)
+**Layout:**
 
-- Entry: "View statistics" from Watchlist `SummaryCard`; back button + share (Text/Image via `StatsShareCard` capture).
-- 7 cards: `MoversCard` (top 5 drops/gainers by |%|, window 7/30/All via `computeMovers`), `BasketValueCard` (sum of cheapest in-stock per product in display currency, `basketAlertThreshold` + `BasketAlertSheet`), `StockHealthCard` (`inStockPct`, fully out-of-stock / back-order-only counts), `DataFreshnessCard` (avg history points, stale >7d, never-checked, oldest check), `DigestCard` (weekly/daily `computeDigest` — value delta, movers, new/removed), `InsightsCard` (`computeProductInsights` — all-time lows, streaks, volatility), `DropCalendarCard` (30-day heatmap via `computeDropCalendar`).
-- States: loading spinner, `loadError` retry, empty watchlist CTA to `/search`.
-- FX-aware: all price math converts via `convertPrice` (skips when FX missing).
+- Minimum supported width **320 px**; the primary “Check” label must remain
+  visible there.
+- Tablet/web content is centred at a **720 px** maximum measure.
+- At **≥960 px web**, the bottom tab bar becomes a left sidebar.
+- Interactive targets are at least **44 px**; every switch carries `hitSlop`.
 
-### 9. Health (`app/(tabs)/health.tsx` + `app/health/[id].tsx`)
+**Motion:** haptics on tab selection and primary actions; honour reduced-motion
+settings. Motion explains a state change; it does not decorate idle screens.
 
-- Dashboard (`health.tsx`): filter chips (All/Working/Blocked/Error), `Test All` (concurrency 3, progress bar), rows show `uptime%`, trend glyph `▲/▼/–`, and status sparkline (`computeHealthStats` over capped `distributor_health_history`); tappable → drill-down.
-- Drill-down (`health/[id].tsx`): summary card (count, first/last probe `computeHealthSummary`, avg response time, timeline strip `timelineSegments`), day-grouped sample list (`groupSamplesByDay` — newest day first, per-day working %).
-- Probe scheduling: `HEALTH_PROBE_TASK` (expo-background-task) on `checkInterval` (hourly/daily, manual unregisters) via `registerHealthProbeTask` / `syncBackgroundTasks`; `testAllDistributors` upgraded to `resilientFetch` with shared `createStorageBreakerStore` (`distributor_breaker`).
-- Circuit breaker: `resilientFetch` (retry/backoff, plain→browser escalation, `BrowserUnavailableError` fast-fail, blocked cooldown 30m×1.5ⁿ capped 2h, transient cooldown after 3 failures; `classifyFetchStatus`/`BLOCKED_MARKERS` single source); `classifyResult` → `classifyFetchStatus`, `classifyProbeOutcome` maps `FetchOutcome` (ok/blocked/skipped/error) → `HealthStatus` (working/blocked/error).
-- History: rolling 30-day / 720-sample cap (`pruneHealthHistory`), per-distributor probe model (`CRS804-4DDQ-hRM` / `CRS326-24S+2Q+RM` via `getProbeModel`).
-- Alerts: `detectHealthAlert` (3× non-working after working) + `detectHealthRecovery` (working after 3× non-working) → `scheduleHealthAlert`/`scheduleHealthRecovery` (local + web + history `notification_history`, server mirrored via `PENDING_HEALTH_EVENTS`); gated by `healthAlerts` setting + in-app Notification Center (health type) + web push.
+---
 
-## Key User Flows
+## 3. Navigation
 
-### Flow 1: Add a Product to Watchlist
+| Surface | Navigation |
+| --- | --- |
+| Phone | Bottom tabs: **Home · Discover · Watchlist · Drops · Alerts**. Rates and Settings are hidden from the bar; both are reached from the profile (“You”) screen. |
+| Web ≥960 px | Left sidebar adds **Rates** and **Settings** as first-class destinations. |
+| Desktop | The same routes as web, wrapped by Tauri. |
 
-Home → FAB (+) → Search screen → Type model number → Select from results → Product added to watchlist → Confirmation toast
+Deep links:
 
-### Flow 2: Check Stock Status
+- `/(tabs)/settings?section=shipping` → **Ship to** (Sourcing and Plan order
+  land here).
+- `/w/<token>` → a shared watchlist.
+- Product, compare, health and distributor routes are addressable.
 
-Watchlist → Tap product card → Product Detail screen → View all distributors with stock status → Tap distributor → Opens in browser
+Every route exports its own `RouteErrorBoundary`; a guard test enforces it.
 
-### Flow 3: Set a Price Alert
+---
 
-Product Detail → "Set Alert" button → Enter target price → Confirm → Alert saved → Notification when price drops below threshold
+## 4. Screens
 
-### Flow 4: View Price History
+### Tabs
 
-Product Detail → Scroll to price chart → View 7/30/90 day history → Identify best buying time
+| Route | Screen | Purpose |
+| --- | --- | --- |
+| `/` | **Home** | Greeting, feed of price/stock events, away summary, quick add. |
+| `/discover` | **Discover** | Search the catalog and live distributors; trending and available-now sections; manual AI add; bulk import. |
+| `/watchlist` | **Watchlist** | Tracked products, basket value headline, sort/filter, drop rule. |
+| `/drops` | **Drops** | Price drops and movers worth acting on. |
+| `/alerts` | **Alerts** | Price alerts, restock watches, per-device delivery settings. |
+| `/rates` | **Rates** | Twelve-currency grid with per-USD labels and history. |
+| `/settings` | **Settings** | Connection, Account, Data, Notifications, Display, Ship to, Monitoring, Advanced, About. |
 
-## Navigation Structure
+### Stack
 
-Bottom Tab Bar (5 tabs):
+| Route | Screen | Purpose |
+| --- | --- | --- |
+| `/product/[id]` | **Product detail** | Stock across distributors, price history, buy/alert/restock actions, availability statistics. |
+| `/compare/[id]` | **Compare** | Side-by-side offers for one product. |
+| `/available` | **Available now** | In-stock products across the watchlist, with Connect. |
+| `/search` | **Search** | The shared search surface used by Discover. |
+| `/sourcing` | **Sourcing** | Buy/sell margins, manual marketplace price, inline editing. |
+| `/build-order` | **Plan order** | Cheapest orderable listing per product, grouped by distributor, landed cost. |
+| `/restock-watches` | **Restock watches** | All watches, including ones whose product is in stock (cancellable). |
+| `/stats` | **Statistics** | Watchlist and spend analytics. |
+| `/health` · `/health/[id]` | **Distributor health** | Live parser/status diagnostics per distributor. |
+| `/distributor-analysis` | **Distributor analysis** | Coverage and price positioning. |
+| `/connected-marketplaces` | **Connected marketplaces** | eBay and marketplace connections. |
+| `/diagnostics` | **Diagnostics** | Build, sync and device diagnostics. |
+| `/privacy` | **Privacy** | Public privacy policy; deletion instructions. |
+| `/welcome` · `/you` | **Welcome / You** | Onboarding and the profile hub (rates, stats, health, settings). |
+| `/w/[token]` | **Shared watchlist** | Opened from a share link; viewers read, editors can update. |
+| Auth routes | `oauth/callback`, `reset`, `reset-password`, `verify-email` | Sign-in and recovery. |
+| `/dev/theme-lab` | **Theme lab** | Development-only token preview. |
 
-1. **Home** (house icon) — Dashboard
-2. **Watchlist** (list icon) — All tracked products
-3. **Alerts** (bell icon) — Notifications & alerts (Alerts / Reminders / Notifications)
-4. **Rates** (dollarsign icon) — FX rates history (`FxRateGrid`)
-5. **Settings** (gear icon) — App settings
+---
 
-Stack screens (outside tabs): `product/[id]` (detail), `compare/[id]` (multi-distributor chart), `search` (add product + bulk/manual), `stats` (Statistics — 7 cards), `health` (Health dashboard) + `health/[id]` drill-down, `oauth/callback`, `dev/theme-lab`.
+## 5. Core flows
 
-## Component Design
+### Add a product
 
-### Product Card
+Discover search → product detail → **Add to watchlist**. Alternatives:
 
-- Rounded corners (12px), subtle shadow
-- Left: product thumbnail or category icon
-- Center: product name (bold), model number (muted), best price (large, colored)
-- Right: stock status badge (green/amber/red pill)
-- Bottom row: distributor count, last checked timestamp
+- **Manual add:** paste a URL, model number or paragraph; the server extracts
+  the product and runs live price discovery.
+- **Bulk import:** CSV/paste and watchlist import.
+- **eBay/marketplace result:** manual price entry until production API keys
+  land.
 
-### Distributor Row
+### Watchlist value
 
-- Distributor name + country flag emoji
-- Price in local currency + converted THB
-- Stock status badge
-- "Visit" button (external link)
+The headline is the **basket value**: for each tracked product, the cheapest
+orderable offer, summed. The sum of all offers is secondary and clearly
+labelled. Products with nothing in stock are excluded from the basket rather
+than counted at a stale price.
 
-### Stock Status Badge
+### Price alerts
 
-- ✅ Green pill: "In Stock"
-- 🟡 Amber pill: "Back Order" + expected date
-- 🔴 Red pill: "Out of Stock"
-- ⚪ Gray pill: "Unknown"
+- An alert can be absolute (“notify at ≤ $X”) or percentage (“notify at a 10%
+  drop”).
+- A percentage alert captures its **baseline at creation**; it does not chase
+  the price down.
+- Editing a percentage alert converts it to an absolute target.
+- The one watchlist drop rule for all products: **5 / 10 / 15 / 20%** over a
+  **24 h or 7 d** window, evaluated on the best in-stock price.
 
-## Pre-loaded Distributor Database (33 sites)
+### Restock watches
 
-Regions covered: USA, Europe (UK, Germany, Poland, Greece, Czech Republic, EU), Asia-Pacific (Malaysia, Singapore, Hong Kong, Australia, New Zealand, Thailand), Middle East (UAE), Africa (South Africa)
+“Watch for restock” is hidden when the product is in stock. An existing watch
+stays visible while in stock so it can be cancelled. Delivery respects quiet
+hours and the per-device notification config.
 
-Key distributors pre-loaded:
+### Sourcing and Plan order
 
-- Server2U (Malaysia)
-- Linitx (UK)
-- Inter Projekt (Poland)
-- NAS Store EU
-- Aerial.net (Greece)
-- MikroTik Store EU (Germany)
-- MiRO (South Africa)
-- Gear-Up.me (UAE)
-- Baltic Networks (USA/Canada)
-- Link Technologies (USA)
-- Winncom (USA)
-- B&H Photo (USA)
-- DuxTel (Australia)
-- WISP (Australia)
-- PB Tech (New Zealand)
-- GoWiFi (New Zealand)
-- Getic (Greece)
-- 100MEGA (Czech Republic)
-- HellasCom (Greece)
-- ROC-NOC (USA)
-- Network Devices (USA)
-- Flytec (USA)
-- MBSI WAV (Canada)
-- Multilink (USA)
-- Neobits (USA)
-- Newegg (USA)
-- Apple (USA)
-- Pimoroni (UK)
-- Allied Electronics (UK)
-- Steam (USA)
-- Shopee TH (Thailand, marketplace)
-- Lazada TH (Thailand, marketplace)
-- eBay (USA, marketplace)
+- Buy and sell prices with margin; marketplace prices can be entered manually.
+- **Landed cost** uses the configured ship-to country and tax mode, including
+  shipping and FX.
+- Plan order groups the cheapest orderable offer per product by distributor;
+  Sourcing and Plan order deep-link to **Ship to**, not Display.
 
-## Pre-loaded Product Catalog
+### Account and data
 
-Initial catalog focused on MikroTik and networking equipment:
+- Signed out: AsyncStorage/IndexedDB is the source of truth.
+- Signed in: sync with last-write-wins and tombstones. The three listing-merge
+  rules are intentionally distinct — see `AGENTS.md`.
+- Account deletion clears device push logs and data; the public deletion URL is
+  documented in the privacy policy and Play data-safety answers.
 
-- MikroTik CRS804-4DDQ-hRM (400G Switch)
-- MikroTik CCR2216-1G-12XS-2XQ
-- MikroTik CRS518-16XS-2XQ
-- MikroTik RB5009UG+S+IN
-- MikroTik hEX S
-- Ubiquiti UniFi Dream Machine Pro
-- Ubiquiti UniFi Switch Pro 48
-- Intel X710-DA2 NIC
-- Mellanox ConnectX-6
+### Background refresh
+
+Android can run a foreground service (with a persistent notification) to keep
+prices fresh. The setting is explicit, and a rejected foreground start is
+caught rather than killing the app.
+
+---
+
+## 6. Components and states
+
+| Component | Contract |
+| --- | --- |
+| **Product card** | Thumbnail, name/model, best orderable price, stock badge, distributor count, buy CTA, alert action. |
+| **Watchlist summary** | Basket headline first; all-offers sum secondary; per-product contribution. |
+| **Stock badge** | Green **In stock**; amber **Back order** + expected date; red **Out of stock**; gray **Unknown**. |
+| **Distributor listing** | Price, shipping, landed cost, stock, last checked, open-in-browser. |
+| **Availability card** | In-stock rate, last seen, typical restock cadence, scarcity label. |
+| **Alert row** | Target/baseline, window, current price, pause/delete. |
+
+State rules:
+
+- Every screen has **loading**, **empty** and **error-with-retry** states.
+- Empty states explain the next action; they do not just say “No data”.
+- Images that fail to load leave a **56 px** bar, not a collapsing card.
+- Offline is a visible banner, not a silent stale screen.
+
+---
+
+## 7. Distributor coverage
+
+- **33 distributors** in `shared/src/distributors.ts` (the source of truth).
+- **28 live parsers** registered in `lib/scrapers/registry.ts`; five sources
+  are tracked for health/status without a parser.
+- Marketplaces: eBay, Shopee TH, Lazada TH. eBay runs on the sandbox/local
+  path until production keys clear Partner Network review.
+- Regions: North America, Europe, Asia-Pacific, Middle East, Africa.
+
+Do not enumerate the distributor list here; add or remove a source in the
+registry and the UI follows.
+
+---
+
+## 8. Platform notes
+
+- **Mobile/web:** Expo Router. Web is served same-origin with the API.
+- **Desktop:** Tauri + Vite + React, sharing `lib/`, `shared/` and storage.
+  Expo imports are stubbed in the desktop graph.
+- **Images:** content-addressed thumbnails at
+  `/api/thumb/<id>/<w>.webp?v=<hash>`; encoded once, served immutable with
+  ETag/304.
+- **Notifications:** local notifications work signed out; remote push uses Expo
+  over the GMS-free build. FCM credentials are still pending.
+- **Accessibility gates:** layout at 28 routes × 4 widths, contrast 7 × 2,
+  44 px switch targets, 11 px label floor. CI fails on regressions.
+
+---
+
+## 9. Open design questions
+
+These are judgement calls, deliberately not defects:
+
+1. Merge **Search** and **Discover** into one browse/add surface?
+2. Group **movers** by product instead of one row per offer?
+3. Replace the 12-currency **Rates** grid with a compact list?
+4. Where does **Pro** enter after launch: paywall on alerts, sourcing, or a
+   separate plans screen?
+
+Record the chosen direction in `docs/superpowers/specs/` before building it.
