@@ -22,7 +22,7 @@ dozen distributor tabs:
 What it covers today:
 
 - **33 distributors** across North America, Europe, Asia-Pacific, the Middle
-  East and Africa. **28 have live parsers**; five are health/status-only.
+  East and Africa. **28 have live parsers**; **5** are health/status-only.
 - A curated catalog of **42 products** plus live distributor search.
 - Local-first storage; an optional account adds cross-device sync, shared
   watchlists and server-side alert delivery.
@@ -230,7 +230,7 @@ State rules:
 ## 7. Distributor coverage
 
 - **33 distributors** in `shared/src/distributors.ts` (the source of truth).
-- **28 live parsers** registered in `lib/scrapers/registry.ts`; five sources
+- **28 live parsers** registered in `lib/scrapers/registry.ts`; **5** sources
   are tracked for health/status without a parser.
 - Marketplaces: eBay, Shopee TH, Lazada TH. eBay runs on the sandbox/local
   path until production keys clear Partner Network review.

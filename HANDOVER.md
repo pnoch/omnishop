@@ -266,7 +266,10 @@ Gradle task.
 ## 8. Gotchas that cost time (all fixed — keep them fixed)
 
 - **Run `pnpm verify` before pushing.** A new test file once introduced an
-  unused variable that `lint` caught only after the push.
+  unused variable that `lint` caught only after the push. Docs are tested too:
+  `tests/agents-doc-drift.test.ts` checks the distributor/parser/catalog counts
+  and registry pointers in `design.md`, AGENTS.md and the store listing, so a
+  docs-only commit can still fail the suite.
 - **Use Node 22 for every gate.** The default shell is Node 20.19.6, but the
   repo needs >=22.13 and jsdom 31 needs ^22.22.2 — on Node 20 its worker dies
   with `Cannot read properties of undefined (reading 'bind')` because

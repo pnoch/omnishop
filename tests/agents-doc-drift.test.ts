@@ -87,15 +87,19 @@ describe("design.md drift", () => {
         /^\s+[a-zA-Z][a-zA-Z0-9]*Parser,$/gm,
       ),
     ].length;
+    const catalogCount = [
+      ...readFileSync("shared/src/catalog.ts", "utf8").matchAll(/^    id: "/gm),
+    ].length;
 
-    expect(design).toContain(`across ${distributorCount} global electronics distributors`);
-    expect(design).toContain(`(${distributorCount} sites)`);
-    // The catalog list must have one bullet per distributor.
-    const bullets = design
-      .slice(design.indexOf("Key distributors pre-loaded:"))
-      .split("\n")
-      .filter((l) => l.startsWith("- ")).length;
-    expect(bullets).toBeGreaterThanOrEqual(distributorCount);
-    void parserCount;
+    // The spec points at the registries instead of copying the lists, so a new
+    // distributor or product cannot make the prose drift independently.
+    expect(design).toContain(`**${distributorCount} distributors**`);
+    expect(design).toContain(`**${parserCount} live parsers**`);
+    expect(design).toContain(
+      `**${distributorCount - parserCount}** are health/status-only`,
+    );
+    expect(design).toContain(`**${catalogCount} products**`);
+    expect(design).toContain("shared/src/distributors.ts");
+    expect(design).toContain("lib/scrapers/registry.ts");
   });
 });
