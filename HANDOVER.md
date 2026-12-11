@@ -1,6 +1,6 @@
 # Handover — OmniShop (continue in a new session)
 
-**Written:** 2026-12-11 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Written:** 2026-12-12 · **Version:** `5.32.69` · **Android:** versionCode 80
 **Repo:** `/home/pnoch/Development/omnishop` · `main` @ `41f6e9d1` + this
 handover commit (the only change after it), clean tree
 **CI:** green on `41f6e9d1` (check · docker · rust)
@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,435 tests** (616 files, 113 DB-gated skips); coverage 72.2/68.0/72.9/73.6
+- **4,439 tests** (617 files, 113 DB-gated skips); coverage 72.2/68.0/72.9/73.6
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,14 +34,14 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 616 files, **4,435 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 617 files, **4,439 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
 | Coverage | 72.2% stmts / 68.0% branch / 72.9% func / 73.6% lines |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
-| Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `errorReporting: false` |
+| Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
 | Backups | newest `omnishop-20261211-145716.sql.gz.enc` (25 tables, 0.31 MB); rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
@@ -63,6 +63,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Production smoke is one command (2026-12-12).** `pnpm smoke:prod` checks
+  healthz, the DB-backed status, the superjson tRPC path, the Expo shell,
+  client-error intake and thumbnail validation; `-- --strict` also requires a
+  completed warmer tick. It has a local mock-server test (healthy, cold,
+  failing, JSON) and ran 6/6 against production.
 - **Backups are restore-tested (2026-12-11).** `pnpm db:restore` now accepts
   `.sql.gz.enc` directly and decrypts on the fly; a separate publish job in
   the nightly workflow imports every new dump into a scratch MySQL and only
@@ -222,6 +227,7 @@ pnpm build:web && pnpm audit:layout && pnpm audit:contrast
 pnpm e2e:smoke                  # shared-watchlist E2E is in CI; it needs DATABASE_URL
 pnpm build:desktop && pnpm audit:desktop
 pnpm budget:web
+pnpm smoke:prod                 # production; add -- --strict for the warmer
 pnpm android:check              # a connected phone; see below
 ```
 
@@ -336,8 +342,10 @@ Gradle task.
 6. Android: `scripts/android-release.sh all` alone; on an AAB failure run
    `:app:bundleRelease`; verify signing/version; upload APK + AAB + SHA-256 to
    `android-latest` and delete the previous version's assets.
-7. Web: the deploy follows the Docker image; check `/api/healthz`,
-   `/api/status`, and one thumbnail URL.
+7. Web: the deploy follows the Docker image; run `pnpm smoke:prod` (add
+   `-- --strict` once the warmer has ticked). It checks healthz, status,
+   the tRPC/superjson path, the SPA shell, client-error intake and thumbnail
+   validation.
 8. Play: `docs/play-submission.md`; iOS: `docs/ios-submission.md`.
 
 ---

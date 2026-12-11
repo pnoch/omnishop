@@ -320,6 +320,13 @@ and cached for 5 s, so it is safe to poll:
 curl -fsS https://web.omnishop.siamcreations.app/api/status
 ```
 
+For a deploy check that covers more than the status snapshot:
+
+```bash
+pnpm smoke:prod              # healthz, status, tRPC/superjson, SPA, error intake, thumbnails
+pnpm smoke:prod -- --strict  # also require a completed warmer tick
+```
+
 ### Error reporting
 
 Set `ERROR_REPORTING_DSN` (a Sentry-compatible DSN) to capture API crashes,
@@ -360,8 +367,9 @@ independently:
 - an asset on the rolling **`db-backups`** prerelease, which does **not** expire.
   The last seven dated dumps are kept and older ones pruned automatically.
 
-It verifies the ciphertext decrypts and contains the expected schema before
-uploading, so a broken dump fails the job instead of silently replacing a good
+It verifies the ciphertext decrypts and contains the expected schema, then a
+separate publish job restores the dump into a scratch MySQL before attaching
+it, so a broken dump fails the run instead of silently replacing a good
 backup. Enable it once:
 
 ```bash
@@ -385,7 +393,8 @@ Every download is checked against the SHA-256 GitHub recorded at upload and must
 start with the OpenSSL `Salted__` header, so a truncated or accidentally
 plaintext file is rejected and deleted rather than left behind looking like a
 backup. With `BACKUP_PASSPHRASE` set it also decrypts each new dump and counts
-the schema — a restore drill that never touches a database. Re-running is cheap:
+the schema — a decrypt-and-schema check, not a full import (the nightly
+workflow covers that). Re-running is cheap:
 files whose hash already matches are skipped, and dumps that fell out of the
 window are pruned locally.
 
