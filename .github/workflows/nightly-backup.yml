@@ -13,10 +13,11 @@ name: Nightly database backup
 #   gh secret set BACKUP_PASSPHRASE   --repo <owner>/<repo>   # long random passphrase
 # Without both secrets the job is skipped rather than failing every night.
 #
-# Restore:
-#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-#     -pass env:BACKUP_PASSPHRASE -in omnishop-....sql.gz.enc | gunzip > dump.sql
-#   then follow docs/releasing.md "Backups → Restore drill" (db:restore).
+# Restore (one command; decrypts .enc on the fly):
+#   BACKUP_PASSPHRASE=... RESTORE_DATABASE_URL=mysql://... \
+#     pnpm db:restore omnishop-....sql.gz.enc --yes
+# Every dump is also imported into a scratch MySQL below before it is
+# published, so a dump that cannot be restored never reaches db-backups.
 
 on:
   # GitHub's scheduler is best effort: it delayed a slot by 13 hours and dropped
@@ -46,6 +47,21 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      mysql:
+        # Throwaway target for the restore check. Port 3307 avoids the runner's
+        # preinstalled MySQL, if any.
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: psf_restore
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -118,6 +134,18 @@ jobs:
           path: backup/*.sql.gz.enc
           retention-days: 30
           if-no-files-found: error
+
+      # A dump that cannot be imported is not a backup. The artifact above is
+      # kept for investigation if this fails; the release below is skipped.
+      - name: Restore the dump into a scratch MySQL
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          RESTORE_DATABASE_URL: mysql://root:root@127.0.0.1:3307/psf_restore
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          file=$(ls backup/*.sql.gz.enc)
+          node scripts/db-restore.mjs "$file" --yes
 
       # Release assets do not expire, so this outlives artifact retention.
       # The release is a rolling tag: each run replaces `latest` and keeps the

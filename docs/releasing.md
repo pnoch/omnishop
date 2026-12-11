@@ -417,13 +417,19 @@ backup:
 # 1. Create an empty scratch database (the target must exist and be empty).
 mysql -h ... -u ... -p -e "CREATE DATABASE psf_restore"
 
-# 2. Restore into it. The script refuses the DATABASE_URL target and a
-#    non-empty target unless --force is passed.
-RESTORE_DATABASE_URL=mysql://.../psf_restore \
-  pnpm db:restore backups/omnishop-....sql.gz --yes
+# 2. Restore into it. Encrypted dumps are decrypted on the fly when
+#    BACKUP_PASSPHRASE is set; the script refuses the DATABASE_URL target and
+#    a non-empty target unless --force is passed.
+BACKUP_PASSPHRASE=... RESTORE_DATABASE_URL=mysql://.../psf_restore \
+  pnpm db:restore backups/omnishop-....sql.gz.enc --yes
 
 # 3. Confirm the printed table/user/price counts, then drop the scratch DB.
 ```
+
+The nightly workflow performs this same restore into a throwaway MySQL before
+it publishes a dump, and fails if fewer than 20 tables come back. A red backup
+run therefore means the dump could not be imported, not merely that it was
+encrypted incorrectly.
 
 For a real recovery: stop the app service, confirm the dump is the one you
 want, restore into the real database with `--force`, run `pnpm db:migrate` if
