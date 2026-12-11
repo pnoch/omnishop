@@ -14,15 +14,15 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,435 tests** (616 files, 113 DB-gated skips); coverage 72.2/68.0/72.9/73.6
+- **4,435 tests** (616 files, 113 DB-gated skips); coverage 72.2/68.0/73.0/73.6
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **Never merge a Dependabot branch from before 2026-12-11.** Its lockfile
-  predates the security pins and would revert them. Apply the change on `main`
-  and let CI prove it (§6).
+- **The December Dependabot queue is cleared** (2026-12-11). The rule stands
+  for any future branch: never merge one whose lockfile predates the security
+  pins; apply the change on `main` and let CI prove it (§6).
 - **Do not unify the three listing-merge rules.** They look alike and are not
   (`AGENTS.md`).
 
@@ -38,7 +38,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 72.2% stmts / 68.0% branch / 72.9% func / 73.6% lines |
+| Coverage | 72.2% stmts / 68.0% branch / 73.0% func / 73.6% lines |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `errorReporting: false` |
@@ -53,8 +53,8 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 **A. Credentials arrived** (the only path to launch) → §5, in the order listed.
 The Play Console account has the longest lead time; start it first.
 
-**B. You want to improve code** → §6. The Dependabot queue is the first item;
-everything before 2026-12-11 is stale and must not be merged as-is.
+**B. You want to improve code** → §6. The Dependabot queue is cleared
+(2026-12-11); what remains is judgement calls, docs and documented debt.
 
 **C. Something is broken** → §8 lists every failure mode that cost time here,
 with its fix.
@@ -63,6 +63,15 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Dependency queue cleared (2026-12-11).** Seven Dependabot PRs resolved on
+  `main` one at a time: the JS-only half of #28 (navigation, tRPC 11.36.8,
+  react-query, impit, jose, mysql2, prettier), superjson 2, dotenv 18,
+  jsdom 31, tailwind-merge 3, setup-node 7.2.0, and desktop TypeScript 6.
+  React and the seven Expo-native packages stay on the SDK 58 list until Expo
+  publishes matching versions; `tauri-action` v1 waits for the next desktop
+  release. jsdom 31 exposed RN style arrays in five DOM mocks — fixed with
+  `tests/flatten-style.ts`. Tailwind-merge 3 also ran the layout, contrast and
+  desktop audits. AAB/APK rebuilt and device-checked on Android 14.
 - **`pnpm android:check` — one-command device pass.** Installs the release APK,
   dismisses onboarding and the notification prompt, grants the overlay with
   `appops`, enables Background refresh and verifies the foreground service and
@@ -126,7 +135,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `f3ac9b89…`), passes `bundletool validate` and
+   (versionCode 80, `0e9b0fb3…`), passes `bundletool validate` and
    `build-apks`, targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`. Assets: `pnpm store:assets`.
 2. **Firebase + FCM** — `google-services.json` for
@@ -163,18 +172,15 @@ rendering. Internal testing first is the right call.
 
 ## 6. Open engineering items (unblocked, not urgent)
 
-1. **Dependabot queue — apply on `main`, never merge the stale branches.**
-   - **#28** 21 minor/patch updates, rebased on current `main` — the one safe
-     to take after its CI is green (run `pnpm verify`, `pnpm audit --prod`,
-     `pnpm check:expo`; the group can move Expo packages).
-   - **Majors, one at a time**, each base is older than the security pins:
-     **#21** superjson 2 · **#22** tailwind-merge 3 · **#24** dotenv 18 ·
-     **#23** jsdom 31 · **#25** TypeScript 6 (last; it will surface type
-     changes) · **#19** actions group.
-   - Close the branch with a note once applied; do not let an old lockfile
-     revert `css-what`, `web-push`, or the Expo/React pins.
-   - `@types/node` stays 22 (deliberate: runtime is Node 22); tauri-action 1.0
-     waits for the next desktop release.
+1. **Dependabot queue — cleared 2026-12-11.** #28's JS-only half, superjson
+   2, dotenv 18, jsdom 31, tailwind-merge 3, setup-node 7.2.0 and desktop
+   TypeScript 6 are on `main`, each verified with `pnpm verify` (tailwind-merge
+   also with the layout, contrast and desktop audits). Held: React and the
+   seven Expo-native packages until Expo lists matching versions, and
+   `tauri-action` v1 until the next desktop release. Any future Dependabot
+   change: apply it on `main`, never merge a branch whose lockfile predates the
+   security pins, and do not let one revert `css-what`, `web-push`, or the
+   Expo/React pins. `@types/node` stays 22 (runtime is Node 22).
 2. **Judgement calls from the UX review, not defects**: merging Search and
    Discover into one browse/add surface; grouping movers by product; replacing
    the 12-currency card grid with a list.
@@ -251,6 +257,16 @@ Gradle task.
 
 - **Run `pnpm verify` before pushing.** A new test file once introduced an
   unused variable that `lint` caught only after the push.
+- **Use Node 22 for every gate.** The default shell is Node 20.19.6, but the
+  repo needs >=22.13 and jsdom 31 needs ^22.22.2 — on Node 20 its worker dies
+  with `Cannot read properties of undefined (reading 'bind')` because
+  `zlib.createZstdDecompress` does not exist. Export
+  `/home/pnoch/.nvm/versions/node/v22.22.2/bin` first; a green run on Node 20
+  proves nothing about CI or production.
+- **RN style arrays must not reach the DOM in tests.** jsdom 31's strict CSS
+  proxy throws `'set' on proxy: trap returned falsish for property '0'` when a
+  `react-native` mock passes `style={[a, b]}` straight to a div. Flatten with
+  `tests/flatten-style.ts`, exactly as react-native-web does.
 - **`check:expo` follows Expo's remote compatibility list.** When Expo ships a
   patch, even a docs-only push fails until the listed packages are bumped. That
   is the gate working. `npx expo install --check` names versions; bump, rebuild
@@ -319,9 +335,10 @@ Gradle task.
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
 - **Current artifacts (2026-12-11):**
-  - AAB `f3ac9b89baba7c83a79c210a28b02397460c4b91ce1e577c8a1dabeaa3990406`
-  - APK `e6aea9ae417398c14abeebaf0d5d04f80e544f53a685034c698880d1659cfac2`
-  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a.
+  - AAB `0e9b0fb3ce17e80e80afbfbe8f8a665a26ba703fb513c15f4de6f4c95677777c`
+  - APK `bb6babac03a60f515577aab159c57d9b82b5b404504c0d9325467223be0be8e9`
+  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
+    dependency queue; x86_64 build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets);
   newest `omnishop-20261211-123913.sql.gz.enc`; artifacts expire in 30 days,
   release assets do not.
