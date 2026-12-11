@@ -16,8 +16,9 @@ name: Nightly database backup
 # Restore (one command; decrypts .enc on the fly):
 #   BACKUP_PASSPHRASE=... RESTORE_DATABASE_URL=mysql://... \
 #     pnpm db:restore omnishop-....sql.gz.enc --yes
-# Every dump is also imported into a scratch MySQL below before it is
-# published, so a dump that cannot be restored never reaches db-backups.
+# A separate publish job imports the dump into a throwaway MySQL and only
+# attaches it to the release if the import succeeds, so a dump that cannot be
+# restored never reaches db-backups.
 
 on:
   # GitHub's scheduler is best effort: it delayed a slot by 13 hours and dropped
@@ -38,6 +39,8 @@ on:
 
 permissions:
   contents: write
+  # The publish job fetches the artifact with `gh run download`.
+  actions: read
 
 concurrency:
   group: nightly-db-backup
@@ -47,21 +50,8 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      mysql:
-        # Throwaway target for the restore check. Port 3307 avoids the runner's
-        # preinstalled MySQL, if any.
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: psf_restore
-        ports:
-          - 3307:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -135,10 +125,47 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      # A dump that cannot be imported is not a backup. The artifact above is
-      # kept for investigation if this fails; the release below is skipped.
+  publish:
+    needs: backup
+    if: needs.backup.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        # Throwaway target for the restore check. Port 3307 avoids the runner's
+        # preinstalled MySQL, if any. This job only starts when a dump exists,
+        # so the backup above never depends on Docker Hub or MySQL.
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: psf_restore
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # The backup job uploaded it before this job started. gh is preinstalled
+      # on the runner, so no additional action pin is needed.
+      - name: Fetch the backup artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "db-backup-$GITHUB_RUN_ID" --dir backup
+
+      # A dump that cannot be imported is not a backup. The 30-day artifact
+      # above is kept for investigation if this fails; the release is skipped.
       - name: Restore the dump into a scratch MySQL
-        if: steps.gate.outputs.ready == 'true'
         env:
           RESTORE_DATABASE_URL: mysql://root:root@127.0.0.1:3307/psf_restore
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -151,7 +178,6 @@ jobs:
       # The release is a rolling tag: each run replaces `latest` and keeps the
       # previous seven dated assets, so storage stays bounded.
       - name: Attach to the db-backups release
-        if: steps.gate.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

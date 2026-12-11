@@ -64,9 +64,10 @@ with its fix.
 ## 3. What was built recently (most recent first)
 
 - **Backups are restore-tested (2026-12-11).** `pnpm db:restore` now accepts
-  `.sql.gz.enc` directly and decrypts on the fly; the nightly workflow imports
-  every new dump into a scratch MySQL and only publishes it if the import
-  yields 20+ tables and readable `users`/`price_cache` counts. A local drill
+  `.sql.gz.enc` directly and decrypts on the fly; a separate publish job in
+  the nightly workflow imports every new dump into a scratch MySQL and only
+  attaches it to the release if the import yields 20+ tables and readable
+  `users`/`price_cache` counts. A local drill
   restored 25 tables, 1 user and 1 price; a wrong passphrase exits with
   `bad decrypt` and writes nothing.
 - **Dependency queue cleared (2026-12-11).** Seven Dependabot PRs resolved on
