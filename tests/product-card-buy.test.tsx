@@ -5,6 +5,7 @@ import React from "react";
 
 vi.mock("react-native", async () => {
   const React = await import("react");
+  const { flattenStyle } = await import("./flatten-style");
   class AnimatedValue {
     constructor(private v: number) {}
     setValue(v: number) { this.v = v; }
@@ -15,16 +16,21 @@ vi.mock("react-native", async () => {
     stop: () => {},
   };
   return {
-    View: ({ children, ...r }: any) => React.createElement("div", r, children),
-    Text: ({ children, ...r }: any) => React.createElement("span", r, children),
-    Pressable: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
-    TouchableOpacity: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
+    View: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
+    Text: ({ children, style, ...r }: any) =>
+      React.createElement("span", { ...r, style: flattenStyle(style) }, children),
+    Pressable: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
+    TouchableOpacity: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
     Animated: {
-      View: ({ children, ...r }: any) => React.createElement("div", r, children),
-      Text: ({ children, ...r }: any) => React.createElement("span", r, children),
-      Image: (r: any) => React.createElement("img", r),
+      View: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
+      Text: ({ children, style, ...r }: any) =>
+      React.createElement("span", { ...r, style: flattenStyle(style) }, children),
+      Image: ({ style, ...r }: any) =>
+      React.createElement("img", { ...r, style: flattenStyle(style) }),
       Value: AnimatedValue,
       multiply: (a: any, b: any) => a,
       timing: () => anim,
@@ -43,11 +49,15 @@ vi.mock("@/hooks/use-colors", () => ({
 }));
 vi.mock("@/components/stock-badge", () => ({ StockBadge: () => null }));
 vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => null }));
-vi.mock("react-native-svg", () => ({
-  default: ({ children, ...r }: any) => React.createElement("div", r, children),
+vi.mock("react-native-svg", async () => {
+  const { flattenStyle } = await import("./flatten-style");
+  return {
+  default: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
   Polyline: () => null,
   Circle: () => null,
-}));
+  };
+});
 vi.mock("expo-haptics", () => ({
   impactAsync: vi.fn(),
   notificationAsync: vi.fn(),

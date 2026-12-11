@@ -5,13 +5,16 @@ import React from "react";
 
 vi.mock("react-native", async () => {
   const React = await import("react");
+  const { flattenStyle } = await import("./flatten-style");
   return {
-    View: ({ children, ...r }: any) => React.createElement("div", r, children),
-    Text: ({ children, ...r }: any) => React.createElement("span", r, children),
-    Pressable: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
-    TouchableOpacity: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
+    View: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
+    Text: ({ children, style, ...r }: any) =>
+      React.createElement("span", { ...r, style: flattenStyle(style) }, children),
+    Pressable: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
+    TouchableOpacity: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
     Platform: { OS: "ios" },
   };
 });

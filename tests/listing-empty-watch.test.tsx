@@ -5,16 +5,22 @@ import React from "react";
 
 vi.mock("react-native", async () => {
   const React = await import("react");
+  const { flattenStyle } = await import("./flatten-style");
   return {
-    View: ({ children, ...r }: any) => React.createElement("div", r, children),
-    Text: ({ children, ...r }: any) => React.createElement("span", r, children),
-    Pressable: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
-    TouchableOpacity: ({ children, onPress, accessibilityLabel, ...r }: any) =>
-      React.createElement("button", { ...r, "aria-label": accessibilityLabel, onClick: onPress }, children),
-    Switch: (r: any) => React.createElement("div", r),
-    ScrollView: ({ children, ...r }: any) => React.createElement("div", r, children),
-    Modal: ({ children, ...r }: any) => React.createElement("div", r, children),
+    View: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
+    Text: ({ children, style, ...r }: any) =>
+      React.createElement("span", { ...r, style: flattenStyle(style) }, children),
+    Pressable: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
+    TouchableOpacity: ({ children, onPress, accessibilityLabel, style, ...r }: any) =>
+      React.createElement("button", { ...r, style: flattenStyle(style), "aria-label": accessibilityLabel, onClick: onPress }, children),
+    Switch: ({ style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }),
+    ScrollView: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
+    Modal: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
     Platform: { OS: "ios" },
   };
 });
@@ -32,11 +38,15 @@ vi.mock("@/components/product/distributor-listing-card", () => ({
     return null;
   },
 }));
-vi.mock("react-native-svg", () => ({
-  default: ({ children, ...r }: any) => React.createElement("div", r, children),
+vi.mock("react-native-svg", async () => {
+  const { flattenStyle } = await import("./flatten-style");
+  return {
+  default: ({ children, style, ...r }: any) =>
+      React.createElement("div", { ...r, style: flattenStyle(style) }, children),
   Polyline: () => null,
   Circle: () => null,
-}));
+  };
+});
 vi.mock("expo-haptics", () => ({ impactAsync: vi.fn(), notificationAsync: vi.fn(), ImpactFeedbackStyle: { Light: "light" }, NotificationFeedbackType: { Success: "success", Error: "error" } }));
 
 import { DistributorListingSection } from "../components/product/distributor-listing-section";
