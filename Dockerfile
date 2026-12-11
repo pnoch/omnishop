@@ -22,6 +22,8 @@ WORKDIR /app
 # Install dependencies first so the layer caches across source edits.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches ./patches
+# preinstall runs before the source copy, so the guard must exist already.
+COPY scripts/check-node.mjs ./scripts/check-node.mjs
 COPY desktop/package.json ./desktop/package.json
 # Install with dev dependencies: the build (esbuild + Expo web export) needs
 # them. NODE_ENV=production is set only after the build, because pnpm treats it

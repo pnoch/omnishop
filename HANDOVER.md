@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,435 tests** (616 files, 113 DB-gated skips); coverage 72.2/68.0/73.0/73.6
+- **4,435 tests** (616 files, 113 DB-gated skips); coverage 72.2/68.0/72.9/73.6
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -38,7 +38,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 72.2% stmts / 68.0% branch / 73.0% func / 73.6% lines |
+| Coverage | 72.2% stmts / 68.0% branch / 72.9% func / 73.6% lines |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `errorReporting: false` |
@@ -262,7 +262,9 @@ Gradle task.
   with `Cannot read properties of undefined (reading 'bind')` because
   `zlib.createZstdDecompress` does not exist. Export
   `/home/pnoch/.nvm/versions/node/v22.22.2/bin` first; a green run on Node 20
-  proves nothing about CI or production.
+  proves nothing about CI or production. `scripts/check-node.mjs` now runs on
+  preinstall and preverify, so `pnpm install` and `pnpm verify` fail fast with
+  the required version instead of a jsdom stack trace.
 - **RN style arrays must not reach the DOM in tests.** jsdom 31's strict CSS
   proxy throws `'set' on proxy: trap returned falsish for property '0'` when a
   `react-native` mock passes `style={[a, b]}` straight to a div. Flatten with
