@@ -27,7 +27,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "^7.18.7",
-    "superjson": "^1.13.3"
+    "superjson": "^2.2.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
