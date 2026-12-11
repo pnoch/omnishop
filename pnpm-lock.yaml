@@ -233,8 +233,8 @@ importers:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@22.19.3)
       superjson:
-        specifier: ^1.13.3
-        version: 1.13.3
+        specifier: ^2.2.7
+        version: 2.2.7
       tailwind-merge:
         specifier: ^2.6.0
         version: 2.6.0
@@ -619,7 +619,7 @@ packages:
     resolution: {integrity: sha512-43NfSPdDQvOkVKNtakPzF4TqwteKxlFB7kKSvmiCzGy/ojN40cF6hmafm79zKrp4E/iDWo+rnbRM1PHC6NcP9Q==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
-      '@babel/core': 7.29.6
+      '@babel/core': 7.29.7
 
   '@babel/plugin-syntax-decorators@7.29.17':
     resolution: {integrity: sha512-n2LsiLBBEzs1KquB1QHY3z1PbdYVPGN2rTcNEHTwOVcU/Sjkw4325yL8X6ivCWIVnkdnuFK0mCRdJ74adA4B5A==}
@@ -630,7 +630,7 @@ packages:
   '@babel/plugin-syntax-dynamic-import@7.8.3':
     resolution: {integrity: sha512-5gdGbFon+PszYzqs83S3E5mpi7/y/8M9eC90MRTZfduQOYW76ig6SOSPNe41IG5LoP3FGBn2N0RjVDSQiS94kQ==}
     peerDependencies:
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.6
 
   '@babel/plugin-syntax-export-default-from@7.29.17':
     resolution: {integrity: sha512-W49e4IkeNiuSniPwcT5qb2HK8QqmC+0DOnBEaGzgEAXQ4SwhiWf3AfyRIEfa42kZ0CZON7SiwQbUwuW2uRtmOw==}
@@ -3296,6 +3296,10 @@ packages:
   copy-anything@3.0.5:
     resolution: {integrity: sha512-yCEafptTtb4bk7GLEQoM8KVJpxAfdBJYaXyzQEgQQQgYrZiDp8SJmGKlYza6CYjEDNstAdNdKA3UuoULlEbS6w==}
     engines: {node: '>=12.13'}
+
+  copy-anything@4.1.5:
+    resolution: {integrity: sha512-vePst2VLTSqPglW7Q98VwFpGiGpOHTyXIo81MO5VyLecA5zMbZw/P/V1vmwD1jksa2iJpn/YkDrJ3XhTfzUyhQ==}
+    engines: {node: '>=18'}
 
   core-js-compat@3.51.0:
     resolution: {integrity: sha512-52r6fkXgxv4GLMjmFcMWRx7X9bw071xTTdrDcdyPGRqU2oE+9pCG0bAOMifSBdLw0JRBZKEF0q3B55qPlLuE8g==}
@@ -6079,6 +6083,10 @@ packages:
   superjson@1.13.3:
     resolution: {integrity: sha512-mJiVjfd2vokfDxsQPOwJ/PtanO87LhpYY88ubI5dUB1Ab58Txbyje3+jpm+/83R/fevaq/107NNhtYBLuoTrFg==}
     engines: {node: '>=10'}
+
+  superjson@2.2.7:
+    resolution: {integrity: sha512-QK/H+tosbovdRvIuGqcWn8g3IxPZY7B8ZPowCAmWsV8bPvCk+bGMlZt90C4AxZjnzMO2WBRDacr1+0i1AOy/5g==}
+    engines: {node: '>=16'}
 
   supports-color@11.0.0:
     resolution: {integrity: sha512-/zyImLdxhdygBIaVX0xTlQhKaCDLCrm665aqHk8xqK/Pa6k61fL6gwQGQq1k31yNyz6x55PppQgF2DMyPQa5xw==}
@@ -9675,6 +9683,8 @@ snapshots:
     dependencies:
       is-what: 4.1.16
 
+  copy-anything@4.1.5: {}
+
   core-js-compat@3.51.0:
     dependencies:
       browserslist: 4.29.6
@@ -12893,6 +12903,10 @@ snapshots:
   superjson@1.13.3:
     dependencies:
       copy-anything: 3.0.5
+
+  superjson@2.2.7:
+    dependencies:
+      copy-anything: 4.1.5
 
   supports-color@11.0.0: {}
 
