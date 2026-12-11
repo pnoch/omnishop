@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   Platform,
   ScrollView,
@@ -14,6 +15,7 @@ export type SettingsSectionKey =
   | "data"
   | "notifications"
   | "display"
+  | "shipping"
   | "monitoring"
   | "advanced"
   | "about";
@@ -38,6 +40,18 @@ export function SettingsNav({
   onJump: (key: SettingsSectionKey) => void;
 }) {
   const colors = useColors();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef<Partial<Record<SettingsSectionKey, number>>>({});
+
+  // A deep link can land on a section whose chip is off-screen (Ship to is the
+  // sixth link); bring the selected chip into view.
+  useEffect(() => {
+    if (!active) return;
+    const x = offsets.current[active];
+    if (x == null) return;
+    scrollRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });
+  }, [active]);
+
   return (
     <View
       style={{
@@ -47,6 +61,7 @@ export function SettingsNav({
       }}
     >
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{
@@ -62,6 +77,9 @@ export function SettingsNav({
             <TouchableOpacity
               key={link.key}
               activeOpacity={0.8}
+              onLayout={(event) => {
+                offsets.current[link.key] = event.nativeEvent.layout.x;
+              }}
               onPress={() => {
                 if (Platform.OS !== "web")
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

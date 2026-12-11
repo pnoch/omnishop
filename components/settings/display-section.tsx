@@ -10,19 +10,16 @@ import { SettingRow } from "@/components/settings/setting-row";
 import { SectionHeader } from "@/components/settings/section-header";
 import type { AppSettings } from "@/lib/types";
 
-export function DisplaySection({
-  settings,
-  updateSetting,
-}: {
+type Props = {
   settings: AppSettings;
   updateSetting: <K extends keyof AppSettings>(
     key: K,
     value: AppSettings[K],
   ) => Promise<void>;
-}) {
-  const colors = useColors();
-  const [countryPickerVisible, setCountryPickerVisible] = useState(false);
+};
 
+export function DisplaySection({ settings, updateSetting }: Props) {
+  const colors = useColors();
   return (
     <>
       <SectionHeader title="Display" />
@@ -44,7 +41,21 @@ export function DisplaySection({
           onSelect={(currency) => updateSetting("displayCurrency", currency)}
         />
       </View>
+    </>
+  );
+}
 
+/**
+ * The landed-cost destination and tax preferences. Split from Display so the
+ * Sourcing/Plan order link can land on this section instead of the long
+ * currency grid.
+ */
+export function LocationSection({ settings, updateSetting }: Props) {
+  const colors = useColors();
+  const [countryPickerVisible, setCountryPickerVisible] = useState(false);
+
+  return (
+    <>
       <SectionHeader title="Ship to" />
       <View
         style={{

@@ -202,7 +202,7 @@ export default function BuildOrderScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open settings"
-              onPress={() => router.push({ pathname: "/settings", params: { section: "display" } })}
+              onPress={() => router.push({ pathname: "/settings", params: { section: "shipping" } })}
               style={{
                 flexDirection: "row",
                 alignItems: "center",

@@ -47,7 +47,10 @@ import { LlmSettingsSection } from "@/components/settings/llm-settings-section";
 import { AboutSection } from "@/components/settings/about-section";
 import { SiteSessionsSection } from "@/components/settings/site-sessions-section";
 import { BackgroundRefreshSection } from "@/components/settings/background-refresh-section";
-import { DisplaySection } from "@/components/settings/display-section";
+import {
+  DisplaySection,
+  LocationSection,
+} from "@/components/settings/display-section";
 import { MonitoringSection } from "@/components/settings/monitoring-section";
 import { CollaborativeWatchlistSection } from "@/components/settings/collaborative-watchlist-section";
 import { ProSection } from "@/components/settings/pro-section";
@@ -66,6 +69,7 @@ const SECTION_LINKS: SettingsSectionLink[] = [
   { key: "data", label: "Data" },
   { key: "notifications", label: "Notifications" },
   { key: "display", label: "Display" },
+  { key: "shipping", label: "Ship to" },
   { key: "monitoring", label: "Monitoring" },
   { key: "advanced", label: "Advanced" },
   { key: "about", label: "About" },
@@ -376,6 +380,10 @@ export default function SettingsScreen() {
 
         <View onLayout={handleSectionLayout("display")}>
           <DisplaySection settings={settings} updateSetting={updateSetting} />
+        </View>
+
+        <View onLayout={handleSectionLayout("shipping")}>
+          <LocationSection settings={settings} updateSetting={updateSetting} />
         </View>
 
         <View onLayout={handleSectionLayout("monitoring")}>

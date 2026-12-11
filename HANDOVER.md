@@ -36,7 +36,8 @@ check:desktop + desktop test + cargo test + build:android-js). See §8 for why.
 - **ops (unreleased)** — app-wide UX pass from a screen review: the watchlist
   leads with the basket value (cheapest orderable price per product) and shows
   the all-offers sum secondarily; "Watch for restock" is hidden when a product
-  is in stock; Sourcing/Plan order deep-link to the Display section; Available
+  is in stock; Sourcing/Plan order deep-link to the Ship to section (split out
+  of Display, and the section nav scrolls the selected chip into view); Available
   Now has a Connect action; tablet web content is centred at 720px; the primary
   Check label survives 320px; every switch has a 44px hit area (source-guarded);
   the 10px functional floor is 11px; Alerts, Stats, Drops, Rates, Discover and
