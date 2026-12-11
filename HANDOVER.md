@@ -303,10 +303,10 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 - Landing page: `https://omnishop.siamcreations.app` (separate Pages repo).
 - Signing identity (unchanged): `CN=Product Stock Finder`, SHA-256
   `3d4b56423a21f076127dd5a29fd7116f8aa7f1ae2b59c0e05c9170c9ba549ecc`.
-- Latest APK SHA-256: `174a771220dafff688305a89ffe71f0b5f7c62eeae47e09da1efb0919cfde89c`
-- Latest AAB SHA-256: `2bd47e47937aff26374816b4a16b059abc8522f4f633ffc2d0bdb6feb8e5599a`
-- Both rebuilt 2026-12-09 with the Expo 58.1.2 patch set and the foreground-start
-  guard; versionCode 80, signed by the preserved identity.
+- Latest APK SHA-256: `e6aea9ae417398c14abeebaf0d5d04f80e544f53a685034c698880d1659cfac2`
+- Latest AAB SHA-256: `f3ac9b89baba7c83a79c210a28b02397460c4b91ce1e577c8a1dabeaa3990406`
+- Both rebuilt 2026-12-11 with the UX pass, react-native 0.88.2 and the
+  foreground-start guard; versionCode 80, signed by the preserved identity.
 - The AAB passed `bundletool validate` and `build-apks` (1.18.3); a launch +
   foreground-service smoke ran on an API 34 emulator using an x86_64 build of
   the same source. The ARM-only APK cannot run on x86 emulators
