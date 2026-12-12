@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,599 tests** (632 files, 113 DB-gated skips); coverage 83.7/76.0/83.6/86.1
+- **4,617 tests** (633 files, 113 DB-gated skips); coverage 84.4/76.6/84.0/86.9
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,11 +34,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 632 files, **4,599 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 633 files, **4,617 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 83.7% stmts / 76.0% branch / 83.6% func / 86.1% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,11 +63,14 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Auth data layer coverage (2026-12-12).** `hooks/auth-api.ts` moved from
+  23.2% to 92.0% with 18 tests: device headers, web/native user fetch,
+  login/register with native token persistence, forgot/reset/change password,
+  deletion with local wipe and resend. The auth path is now covered end to end.
 - **Core API client coverage (2026-12-12).** `lib/_core/api.ts` moved from
   1.4% to 98.6% with 11 tests: native bearer vs web cookie auth, header merges,
   URL joining, JSON/text/error mapping, `getMe`, logout, web session bootstrap
-  and OAuth ticket exchange. `hooks/auth-api.ts` remains the next auth gap at
-  23.2%.
+  and OAuth ticket exchange.
 - **Play preflight (2026-12-12).** `pnpm android:preflight` checks AAB/APK
   hashes, package, `versionName` vs `package.json`, `versionCode` vs
   `app.config.ts`, targetSdk 36, both ABIs, the preserved signing SHA-256, the
