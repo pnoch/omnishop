@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,581 tests** (630 files, 113 DB-gated skips); coverage 83.1/75.5/83.3/85.4
+- **4,588 tests** (631 files, 113 DB-gated skips); coverage 83.1/75.5/83.3/85.4
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,7 +34,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 630 files, **4,581 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 631 files, **4,588 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
@@ -63,6 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Play preflight (2026-12-12).** `pnpm android:preflight` checks AAB/APK
+  hashes, package, `versionName` vs `package.json`, `versionCode` vs
+  `app.config.ts`, targetSdk 36, both ABIs, the preserved signing SHA-256, the
+  review-sensitive permissions, store-image dimensions and (when
+  `BUNDLETOOL_JAR` is set) bundletool validate/build-apks. `pnpm store:assets`
+  now also emits the 512×512 Play icon.
 - **Hook coverage sweep complete (2026-12-12).** Final batch:
   `use-watchlist-remove` (94.1%), `use-app-sync` (86.2%) and
   `use-product-detail-data` (90.0%) — 25 direct tests for removal/undo and
@@ -275,6 +281,7 @@ pnpm e2e:smoke                  # shared-watchlist E2E is in CI; it needs DATABA
 pnpm build:desktop && pnpm audit:desktop
 pnpm budget:web
 pnpm smoke:prod                 # production; add -- --strict for the warmer
+pnpm android:preflight          # AAB/APK, signing, permissions, store images
 pnpm android:check              # a connected phone; see below
 ```
 
@@ -387,8 +394,10 @@ Gradle task.
    platforms. Publishing before the desktop run finishes leaves `latest.json`
    briefly without macOS.
 6. Android: `scripts/android-release.sh all` alone; on an AAB failure run
-   `:app:bundleRelease`; verify signing/version; upload APK + AAB + SHA-256 to
-   `android-latest` and delete the previous version's assets.
+   `:app:bundleRelease`; run `pnpm android:preflight` (with
+   `BUNDLETOOL_JAR=... -- --require-bundletool` for the upload gate); upload
+   APK + AAB + SHA-256 to `android-latest` and delete the previous version's
+   assets.
 7. Web: the deploy follows the Docker image; run `pnpm smoke:prod` (add
    `-- --strict` once the warmer has ticked). It checks healthz, status,
    the tRPC/superjson path, the SPA shell, client-error intake and thumbnail

@@ -48,7 +48,8 @@
     "check:desktop": "pnpm --filter desktop check",
     "check:expo": "expo install --check",
     "check:push": "bash scripts/check-push-setup.sh",
-    "android:check": "tsx scripts/android-device-check.ts"
+    "android:check": "tsx scripts/android-device-check.ts",
+    "android:preflight": "tsx scripts/android-preflight.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

@@ -125,7 +125,7 @@ foreground service and keep the WorkManager path.
 | App name | `OmniShop` |
 | Short description | copy from `docs/store-listing.md` |
 | Full description | copy from `docs/store-listing.md` |
-| App icon | `assets/images/icon.png`, exported at 512×512 |
+| App icon | `store-assets/play/app-icon-512.png`, generated from `assets/images/icon.png` by `pnpm store:assets` |
 | Feature graphic | `store-assets/play/feature-graphic.png`, 1024×500 |
 | Phone screenshots | `store-assets/play/`, 1080×1920, at least two |
 | Category | Tools (Shopping is the alternative) |
@@ -144,7 +144,21 @@ Then run the killed-app drill in `docs/releasing.md` → Android push (FCM).
 
 ### Pre-upload checks (per artifact)
 
-Structural validation, then proof that the bundle can produce installable APKs:
+The one-command gate:
+
+```bash
+pnpm android:preflight
+# also validate the bundle and build a universal APK inside the gate:
+BUNDLETOOL_JAR=~/bundletool.jar pnpm android:preflight -- --require-bundletool
+```
+
+It checks both artifact hashes, package name, `versionName` against
+`package.json`, `versionCode` against `app.config.ts`, targetSdk 36, both
+ABIs, the preserved signing SHA-256, the review-sensitive permissions and the
+Play image dimensions. `--skip-store` runs the artifact checks alone. The
+store-images check expects `pnpm store:assets` to have run.
+
+The underlying bundletool commands remain useful for a manual inspection:
 
 ```bash
 # bundletool: https://github.com/google/bundletool/releases

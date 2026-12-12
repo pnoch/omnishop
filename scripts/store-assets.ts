@@ -10,6 +10,7 @@ import { startSpa } from "./audit-shared";
  *   store-assets/ios/*.png             1290x2796 iPhone 6.7" screenshots
  *   store-assets/ios-ipad/*.png        2048x2732 iPad 12.9" screenshots
  *   store-assets/play/feature-graphic-1024x500.png
+ *   store-assets/play/app-icon-512.png
  *
  * The screenshots are seeded with a representative watchlist, never real user
  * data. Review them before uploading. Output is gitignored; run
@@ -184,6 +185,20 @@ async function featureGraphic(): Promise<void> {
   );
 }
 
+async function appIcon(): Promise<void> {
+  const out = path.join(OUT, "play", "app-icon-512.png");
+  await sharp("assets/images/icon.png")
+    .resize(512, 512, { fit: "cover" })
+    .flatten({ background: "#FFFFFF" })
+    .removeAlpha()
+    .png()
+    .toFile(out);
+  const meta = await sharp(out).metadata();
+  console.log(
+    `store:assets play/app-icon-512.png ${meta.width}x${meta.height} alpha=${meta.hasAlpha}`,
+  );
+}
+
 async function main(): Promise<void> {
   for (const dir of ["play", "ios", "ios-ipad"]) {
     mkdirSync(path.join(OUT, dir), { recursive: true });
@@ -199,6 +214,7 @@ async function main(): Promise<void> {
       await captureDevice(browser, baseUrl, device);
     }
     await featureGraphic();
+    await appIcon();
     console.log(`\nstore:assets wrote ${OUT}`);
   } finally {
     await browser.close();
