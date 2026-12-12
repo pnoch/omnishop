@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,510 tests** (623 files, 113 DB-gated skips); coverage 78.4/72.9/78.2/80.3
+- **4,534 tests** (625 files, 113 DB-gated skips); coverage 79.9/74.0/79.4/82.1
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,11 +34,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 623 files, **4,510 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 625 files, **4,534 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 78.4% stmts / 72.9% branch / 78.2% func / 80.3% lines (gates 70/66/71.5/71) |
+| Coverage | 79.9% stmts / 74.0% branch / 79.4% func / 82.1% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,6 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Hook coverage, batch four (2026-12-12).** `use-product-reminders` (79.4%)
+  and `use-account-section` (92.9%) now have 24 direct tests: any/distributor
+  watch scopes, permission-denied saves, removed-notification cleanup and
+  dated reminders with replaced-notification cancellation; provider discovery,
+  resend, password validation/change, deletion guards/success and native OAuth.
+  Coverage 78.4/72.9/78.2/80.3 → 79.9/74.0/79.4/82.1.
 - **Hook coverage, batch three (2026-12-12).** `use-connected-marketplaces`
   (90.8%) and `use-login-modal` (90.5%) now have 25 direct tests: marketplace
   plan resolution (listing/search/navigation), verification success,
