@@ -63,12 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
-- **OAuth split (2026-12-12).** `server/_core/oauth.ts` is 487 lines (was
-  1,141). Signed state/nonce replay and tickets live in `oauth-state.ts` /
-  `oauth-tickets.ts`; provider callback/consume/providers/start and their
-  helpers in `oauth-provider-routes.ts`; shared rate-limit/response helpers in
-  `oauth-common.ts`. Email auth routes remain in `oauth.ts`. All 39 OAuth tests
-  pass and the source-scanning guards now read the new modules.
+- **OAuth split complete (2026-12-12).** `server/_core/oauth.ts` is a 13-line
+  registrar (was 1,141). Email auth routes live in `oauth-email-routes.ts`
+  (481 lines), provider routes in `oauth-provider-routes.ts` (468), shared
+  rate-limit/response helpers in `oauth-common.ts` (63), and signed state /
+  single-use tickets in `oauth-state.ts` / `oauth-tickets.ts`. All 39 OAuth
+  tests pass and the source-scanning guards read the new modules.
 - **Auth data layer coverage (2026-12-12).** `hooks/auth-api.ts` moved from
   23.2% to 92.0% with 18 tests: device headers, web/native user fetch,
   login/register with native token persistence, forgot/reset/change password,
@@ -264,19 +264,16 @@ rendering. Internal testing first is the right call.
 2. **Judgement calls from the UX review, not defects**: merging Search and
    Discover into one browse/add surface; grouping movers by product; replacing
    the 12-currency card grid with a list.
-3. **`server/_core/oauth.ts` is 487 lines** (was 1,141). Signed state,
-   tickets, provider routes and shared auth helpers are extracted; the email
-   auth routes remain. Auth; split only with a clear reason.
-4. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
+3. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
    it when screens change — there is no `docs/design.md`.
-5. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
+4. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
    second state snapshot there. `product_thumbnails` is covered directly by
    `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
-6. **No desktop E2E** — Playwright covers mobile-web; desktop has unit tests
+5. **No desktop E2E** — Playwright covers mobile-web; desktop has unit tests
    plus `pnpm audit:desktop`.
-7. **No `LICENSE` file / `license` field.** Decide before making the repo
+6. **No `LICENSE` file / `license` field.** Decide before making the repo
    public; a private commercial app is all-rights-reserved by default.
-8. **Rate limiting is per-process** (`server/rate-limit.ts`, in-memory). Correct
+7. **Rate limiting is per-process** (`server/rate-limit.ts`, in-memory). Correct
    for one Railway instance; N replicas loosen every limit, including paid-API
    spend caps. Documented at the source.
 
