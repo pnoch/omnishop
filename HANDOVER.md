@@ -63,11 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
-- **OAuth split, first cut (2026-12-12).** Signed state/nonce replay and
-  single-use ticket storage moved out of `server/_core/oauth.ts` into
-  `oauth-state.ts` and `oauth-tickets.ts`, re-exported so existing imports and
-  tests keep working. `oauth.ts` is 995 lines (was 1,141); all 39 OAuth tests
-  pass.
+- **OAuth split (2026-12-12).** `server/_core/oauth.ts` is 487 lines (was
+  1,141). Signed state/nonce replay and tickets live in `oauth-state.ts` /
+  `oauth-tickets.ts`; provider callback/consume/providers/start and their
+  helpers in `oauth-provider-routes.ts`; shared rate-limit/response helpers in
+  `oauth-common.ts`. Email auth routes remain in `oauth.ts`. All 39 OAuth tests
+  pass and the source-scanning guards now read the new modules.
 - **Auth data layer coverage (2026-12-12).** `hooks/auth-api.ts` moved from
   23.2% to 92.0% with 18 tests: device headers, web/native user fetch,
   login/register with native token persistence, forgot/reset/change password,
@@ -263,9 +264,9 @@ rendering. Internal testing first is the right call.
 2. **Judgement calls from the UX review, not defects**: merging Search and
    Discover into one browse/add surface; grouping movers by product; replacing
    the 12-currency card grid with a list.
-3. **`server/_core/oauth.ts` is 995 lines** (was 1,141). Signed state and
-   single-use tickets now live in `oauth-state.ts`/`oauth-tickets.ts`; the
-   route groups are the remaining split. Auth; split only with a clear reason.
+3. **`server/_core/oauth.ts` is 487 lines** (was 1,141). Signed state,
+   tickets, provider routes and shared auth helpers are extracted; the email
+   auth routes remain. Auth; split only with a clear reason.
 4. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
    it when screens change — there is no `docs/design.md`.
 5. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a

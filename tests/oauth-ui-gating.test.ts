@@ -32,7 +32,15 @@ describe("OAuth UI gating", () => {
 
   it("has no fallback to the unregistered /api/oauth/authorize route", async () => {
     const server = await readFile("server/_core/oauth.ts", "utf8");
-    expect(server).not.toContain("/api/oauth/authorize");
-    expect(server).toContain("sign-in is not configured on this server");
+    const providerRoutes = await readFile(
+      "server/_core/oauth-provider-routes.ts",
+      "utf8",
+    );
+    expect(`${server}\n${providerRoutes}`).not.toContain(
+      "/api/oauth/authorize",
+    );
+    expect(providerRoutes).toContain(
+      "sign-in is not configured on this server",
+    );
   });
 });

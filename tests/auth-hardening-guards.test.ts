@@ -6,7 +6,7 @@ const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 
 describe("auth hardening invariants", () => {
   it("bounds auth rate-limit buckets through the shared capped limiter", () => {
-    const src = read("server/_core/oauth.ts");
+    const src = read("server/_core/oauth-common.ts");
     // The local Map had no cap: a burst of unique keys (attacker-supplied
     // emails on /forgot) grew it without bound and made the prune O(n) per
     // request. The shared limiter caps + LRUs its buckets.
@@ -15,7 +15,7 @@ describe("auth hardening invariants", () => {
   });
 
   it("pins the Apple id_token algorithm", () => {
-    const src = read("server/_core/oauth.ts");
+    const src = read("server/_core/oauth-provider-routes.ts");
     const verify = src.slice(
       src.indexOf("jwtVerify(tokenData.id_token"),
       src.indexOf("const sub = payload.sub"),
