@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,463 tests** (619 files, 113 DB-gated skips); coverage 74.8/70.0/75.1/76.5
+- **4,463 tests** (619 files, 113 DB-gated skips); coverage 74.8/70.0/75.2/76.5
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -38,7 +38,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 74.8% stmts / 70.0% branch / 75.1% func / 76.5% lines (gates 70/66/71.5/71) |
+| Coverage | 74.8% stmts / 70.0% branch / 75.2% func / 76.5% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,12 +63,18 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Expo 58.1.3 patch set (2026-12-12).** `check:expo` flagged
+  `expo@58.1.3`, `expo-file-system@58.0.18` and `expo-router@58.1.0`; the three
+  specs were updated directly (the Expo CLI's `pnpm add` needs `-w` at this
+  workspace root). Full verify, web layout/contrast, Android rebuild,
+  `bundletool validate`/`build-apks` and the API 34 device check pass. New
+  artifacts are on `android-latest` and hashed in §10.
 - **Direct hook coverage (2026-12-12).** `use-compare-screen` (80.1%) and
   `use-alerts-data` (85.7%) were at 0% because screen tests mocked them. 24
   direct tests now cover series selection and the 5-series cap, trends,
   cross-alerts, CSV export and sharing; alerts load/error, toggle, delete,
   snooze, edit, re-arm, reschedule success/failure and subscription cleanup.
-  Overall coverage 72.2/68.0/72.9/73.6 → 74.8/70.0/75.1/76.5.
+  Overall coverage 72.2/68.0/72.9/73.6 → 74.8/70.0/75.2/76.5.
 - **Production smoke is one command (2026-12-12).** `pnpm smoke:prod` checks
   healthz, the DB-backed status, the superjson tRPC path, the Expo shell,
   client-error intake and thumbnail validation; `-- --strict` also requires a
@@ -365,11 +371,12 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Current artifacts (2026-12-11):**
-  - AAB `0e9b0fb3ce17e80e80afbfbe8f8a665a26ba703fb513c15f4de6f4c95677777c`
-  - APK `bb6babac03a60f515577aab159c57d9b82b5b404504c0d9325467223be0be8e9`
+- **Current artifacts (2026-12-12):**
+  - AAB `57a4a2e232569d783bd79a14bcbcea19bd91bf7391893351c9edf108b3faf97b`
+  - APK `091d7e38755f8540ce0b08fb1b919d4186ce153aa039fa0dc96e9036bf56ac58`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
-    dependency queue; x86_64 build passed the device check on Android 14.
+    dependency queue and the Expo 58.1.3 patch set; x86_64 build passed the
+    device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets);
   newest `omnishop-20261211-145716.sql.gz.enc`; artifacts expire in 30 days,
   release assets do not.
