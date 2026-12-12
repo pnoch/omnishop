@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,588 tests** (631 files, 113 DB-gated skips); coverage 83.1/75.5/83.3/85.4
+- **4,599 tests** (632 files, 113 DB-gated skips); coverage 83.7/76.0/83.6/86.1
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,11 +34,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 631 files, **4,588 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 632 files, **4,599 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 83.1% stmts / 75.5% branch / 83.3% func / 85.4% lines (gates 70/66/71.5/71) |
+| Coverage | 83.7% stmts / 76.0% branch / 83.6% func / 86.1% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,6 +63,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Core API client coverage (2026-12-12).** `lib/_core/api.ts` moved from
+  1.4% to 98.6% with 11 tests: native bearer vs web cookie auth, header merges,
+  URL joining, JSON/text/error mapping, `getMe`, logout, web session bootstrap
+  and OAuth ticket exchange. `hooks/auth-api.ts` remains the next auth gap at
+  23.2%.
 - **Play preflight (2026-12-12).** `pnpm android:preflight` checks AAB/APK
   hashes, package, `versionName` vs `package.json`, `versionCode` vs
   `app.config.ts`, targetSdk 36, both ABIs, the preserved signing SHA-256, the
