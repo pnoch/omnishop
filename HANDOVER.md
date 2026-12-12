@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,556 tests** (627 files, 113 DB-gated skips); coverage 81.4/74.8/81.3/83.6
+- **4,581 tests** (630 files, 113 DB-gated skips); coverage 83.1/75.5/83.3/85.4
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,11 +34,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 627 files, **4,556 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 630 files, **4,581 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 81.4% stmts / 74.8% branch / 81.3% func / 83.6% lines (gates 70/66/71.5/71) |
+| Coverage | 83.1% stmts / 75.5% branch / 83.3% func / 85.4% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,6 +63,14 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Hook coverage sweep complete (2026-12-12).** Final batch:
+  `use-watchlist-remove` (94.1%), `use-app-sync` (86.2%) and
+  `use-product-detail-data` (90.0%) — 25 direct tests for removal/undo and
+  notification restore, sync setup/foreground retry/revoked handlers, and
+  local-first detail loading with alternatives. Every non-screen hook now has
+  direct coverage (the four screen-composition hooks are excluded in
+  `vitest.config.ts`). Overall 72.2/68.0/72.9/73.6 → 83.1/75.5/83.3/85.4
+  across 13 hook suites.
 - **Hook coverage, batch five (2026-12-12).** `use-auth` (97.7%) and
   `use-drops-data` (91.9%) now have 22 direct tests: shared-store auth,
   cached-native boot, in-flight fetch dedup, TTL refresh, login/register,
