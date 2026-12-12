@@ -38,7 +38,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 72.2% stmts / 68.0% branch / 72.9% func / 73.6% lines |
+| Coverage | 74.8% stmts / 70.0% branch / 75.1% func / 76.5% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,6 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Direct hook coverage (2026-12-12).** `use-compare-screen` (80.1%) and
+  `use-alerts-data` (85.7%) were at 0% because screen tests mocked them. 24
+  direct tests now cover series selection and the 5-series cap, trends,
+  cross-alerts, CSV export and sharing; alerts load/error, toggle, delete,
+  snooze, edit, re-arm, reschedule success/failure and subscription cleanup.
+  Overall coverage 72.2/68.0/72.9/73.6 → 74.8/70.0/75.1/76.5.
 - **Production smoke is one command (2026-12-12).** `pnpm smoke:prod` checks
   healthz, the DB-backed status, the superjson tRPC path, the Expo shell,
   client-error intake and thumbnail validation; `-- --strict` also requires a
