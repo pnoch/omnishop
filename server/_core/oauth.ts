@@ -2,13 +2,7 @@ import { COOKIE_NAME, SESSION_MS } from "../../shared/const.js";
 import type { Express, Request, Response } from "express";
 import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
-import {
-  randomUUID,
-  randomBytes,
-  createHash,
-  createHmac,
-  timingSafeEqual,
-} from "crypto";
+import { randomUUID, createHash } from "crypto";
 import { parse as parseCookieHeader } from "cookie";
 import bcrypt from "bcryptjs";
 import * as db from "../db";
@@ -17,6 +11,20 @@ import { fetchWithTimeout } from "../fetch-timeout";
 import { checkRateLimitByKey } from "../rate-limit";
 import { sendEmail } from "../email";
 import { HttpError } from "../../shared/_core/errors.js";
+import {
+  OAUTH_STATE_COOKIE,
+  OAUTH_STATE_TTL_MS,
+  constantTimeEqual,
+  oauthStateNonce,
+  signOAuthState,
+  verifyOAuthState,
+} from "./oauth-state";
+import { issueOAuthTicket, redeemOAuthTicket } from "./oauth-tickets";
+
+// The state and ticket implementation lives in ./oauth-state.ts and
+// ./oauth-tickets.ts. Re-export the tested surface so existing imports keep
+// working while the auth file shrinks.
+export { oauthStateNonce, signOAuthState, verifyOAuthState } from "./oauth-state";
 
 // Only messages the auth layer deliberately raises (HttpError, e.g. "Invalid
 // email or password") are safe to return. Anything else — a DB driver error, a
@@ -34,166 +42,6 @@ function safeAuthErrorMessage(
 // The client must never accept a raw session token from a URL (login CSRF /
 // session fixation). Instead the server signs the OAuth `state` envelope and
 // issues short-lived, device-bound, single-use tickets that the app redeems.
-
-const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
-const OAUTH_TICKET_TTL_MS = 5 * 60 * 1000;
-
-export interface OAuthStatePayload {
-  redirectUri: string;
-  deviceId?: string;
-  provider: string;
-}
-
-const usedStateNonces = new Map<string, number>();
-
-// Computed exactly once: a per-call secret could never verify its own
-// signature. Ephemeral per process, so local dev keeps working, but the key is
-// never the publicly-known constant, so nobody can forge a state or session
-// token against an instance started without JWT_SECRET.
-const STATE_SECRET = (() => {
-  const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production")
-    throw new Error("JWT_SECRET must be set in production");
-  return randomBytes(32).toString("hex");
-})();
-
-function stateSecret(): string {
-  return STATE_SECRET;
-}
-
-const OAUTH_STATE_COOKIE = "omnishop_oauth_state";
-
-/**
- * Reads the nonce out of a signed state *without* verifying it. `/start` needs
- * the value to bind the browser; the callback verifies the signature (and burns
- * the nonce) before trusting anything in it.
- */
-export function oauthStateNonce(state: string): string | null {
-  try {
-    const encoded = state.split(".")[0];
-    if (!encoded) return null;
-    const body = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8"),
-    ) as { nonce?: unknown };
-    return typeof body.nonce === "string" ? body.nonce : null;
-  } catch {
-    return null;
-  }
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  const ab = Buffer.from(a, "utf8");
-  const bb = Buffer.from(b, "utf8");
-  if (ab.length === 0 || ab.length !== bb.length) return false;
-  return timingSafeEqual(ab, bb);
-}
-
-function pruneExpiring<K>(map: Map<K, number>, now: number) {
-  for (const [key, exp] of map) {
-    if (exp <= now) map.delete(key);
-  }
-  if (map.size > 1000) {
-    const oldest = [...map.entries()].sort((a, b) => a[1] - b[1])[0];
-    if (oldest) map.delete(oldest[0]);
-  }
-}
-
-function pruneTickets(now: number) {
-  for (const [key, ticket] of oauthTickets) {
-    if (ticket.expires <= now) oauthTickets.delete(key);
-  }
-  if (oauthTickets.size > 1000) {
-    const oldest = [...oauthTickets.entries()].sort((a, b) => a[1].expires - b[1].expires)[0];
-    if (oldest) oauthTickets.delete(oldest[0]);
-  }
-}
-
-export function signOAuthState(
-  payload: OAuthStatePayload,
-  ttlMs: number = OAUTH_STATE_TTL_MS,
-): string {
-  const body = {
-    ...payload,
-    nonce: randomUUID(),
-    exp: Date.now() + ttlMs,
-  };
-  const encoded =
-    typeof Buffer !== "undefined"
-      ? Buffer.from(JSON.stringify(body), "utf8").toString("base64url")
-      : btoa(JSON.stringify(body));
-  const sig = createHmac("sha256", stateSecret()).update(encoded).digest("base64url");
-  return `${encoded}.${sig}`;
-}
-
-export function verifyOAuthState(
-  state: string,
-): (OAuthStatePayload & { nonce: string }) | null {
-  try {
-    const [encoded, sig] = state.split(".");
-    if (!encoded || !sig) return null;
-    const expected = createHmac("sha256", stateSecret()).update(encoded).digest("base64url");
-    const a = Buffer.from(sig, "utf8");
-    const b = Buffer.from(expected, "utf8");
-    if (a.length !== b.length) return null;
-    let diff = 0;
-    for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
-    if (diff !== 0) return null;
-    const body = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8"),
-    ) as OAuthStatePayload & { nonce?: string; exp?: number };
-    if (!body.nonce || typeof body.exp !== "number" || body.exp <= Date.now()) {
-      return null;
-    }
-    if (typeof body.redirectUri !== "string" || typeof body.provider !== "string") {
-      return null;
-    }
-    pruneExpiring(usedStateNonces, Date.now());
-    if (usedStateNonces.has(body.nonce)) return null;
-    usedStateNonces.set(body.nonce, body.exp);
-    return {
-      redirectUri: body.redirectUri,
-      deviceId: body.deviceId,
-      provider: body.provider,
-      nonce: body.nonce,
-    };
-  } catch {
-    return null;
-  }
-}
-
-interface OAuthTicket {
-  openId: string;
-  deviceId?: string;
-  expires: number;
-}
-
-const oauthTickets = new Map<string, OAuthTicket>();
-
-function issueOAuthTicket(openId: string, deviceId?: string): string {
-  pruneTickets(Date.now());
-  const ticket = randomUUID();
-  oauthTickets.set(ticket, {
-    openId,
-    deviceId,
-    expires: Date.now() + OAUTH_TICKET_TTL_MS,
-  });
-  return ticket;
-}
-
-function redeemOAuthTicket(
-  ticket: string,
-  deviceId?: string,
-): { openId: string } | null {
-  const entry = oauthTickets.get(ticket);
-  if (!entry) return null;
-  oauthTickets.delete(ticket);
-  if (entry.expires <= Date.now()) return null;
-  // Device binding kills fixation: a ticket minted for one device cannot be
-  // redeemed from another.
-  if (entry.deviceId && entry.deviceId !== deviceId) return null;
-  return { openId: entry.openId };
-}
 
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 
