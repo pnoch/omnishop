@@ -40,7 +40,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:rust` | desktop Tauri tests pass |
 | Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
-| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
+| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
@@ -63,6 +63,10 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Desktop E2E (2026-12-12).** `pnpm e2e:desktop` drives the built desktop
+  bundle in Chromium: sidebar navigation, seeded watchlist → product detail,
+  alerts, Plan order, Sourcing, a persisted currency change, the search modal
+  and Rates/Drops. 9/9 steps pass; CI runs it after `audit:desktop`.
 - **OAuth split complete (2026-12-12).** `server/_core/oauth.ts` is a 13-line
   registrar (was 1,141). Email auth routes live in `oauth-email-routes.ts`
   (481 lines), provider routes in `oauth-provider-routes.ts` (468), shared
@@ -269,11 +273,9 @@ rendering. Internal testing first is the right call.
 4. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
    second state snapshot there. `product_thumbnails` is covered directly by
    `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
-5. **No desktop E2E** — Playwright covers mobile-web; desktop has unit tests
-   plus `pnpm audit:desktop`.
-6. **No `LICENSE` file / `license` field.** Decide before making the repo
+5. **No `LICENSE` file / `license` field.** Decide before making the repo
    public; a private commercial app is all-rights-reserved by default.
-7. **Rate limiting is per-process** (`server/rate-limit.ts`, in-memory). Correct
+6. **Rate limiting is per-process** (`server/rate-limit.ts`, in-memory). Correct
    for one Railway instance; N replicas loosen every limit, including paid-API
    spend caps. Documented at the source.
 
@@ -290,7 +292,7 @@ pnpm install
 pnpm verify                     # check + lint + check:expo + coverage + desktop + rust + Android JS
 pnpm build:web && pnpm audit:layout && pnpm audit:contrast
 pnpm e2e:smoke                  # shared-watchlist E2E is in CI; it needs DATABASE_URL
-pnpm build:desktop && pnpm audit:desktop
+pnpm build:desktop && pnpm audit:desktop && pnpm e2e:desktop
 pnpm budget:web
 pnpm smoke:prod                 # production; add -- --strict for the warmer
 pnpm android:preflight          # AAB/APK, signing, permissions, store images

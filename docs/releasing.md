@@ -143,7 +143,7 @@ The browser release gates need the web export first:
 pnpm build:web
 pnpm audit:layout && pnpm audit:contrast && pnpm e2e:smoke
 DATABASE_URL=... pnpm e2e:shared   # live/expired/unknown, members-only, join/leave
-pnpm build:desktop && pnpm audit:desktop
+pnpm build:desktop && pnpm audit:desktop && pnpm e2e:desktop
 pnpm budget:web
 ```
 

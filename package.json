@@ -33,6 +33,7 @@
     "store:assets": "tsx scripts/store-assets.ts",
     "e2e:smoke": "tsx scripts/e2e-smoke.ts",
     "e2e:shared": "tsx scripts/e2e-shared-watchlist.ts",
+    "e2e:desktop": "node scripts/e2e-desktop.mjs",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "db:migrate": "drizzle-kit migrate",
     "db:check-migrations": "node scripts/check-migration-drift.mjs",
