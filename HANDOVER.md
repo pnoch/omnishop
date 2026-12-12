@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,534 tests** (625 files, 113 DB-gated skips); coverage 79.9/74.0/79.4/82.1
+- **4,556 tests** (627 files, 113 DB-gated skips); coverage 81.4/74.8/81.3/83.6
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,11 +34,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 625 files, **4,534 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 627 files, **4,556 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 79.9% stmts / 74.0% branch / 79.4% func / 82.1% lines (gates 70/66/71.5/71) |
+| Coverage | 81.4% stmts / 74.8% branch / 81.3% func / 83.6% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -63,6 +63,12 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Hook coverage, batch five (2026-12-12).** `use-auth` (97.7%) and
+  `use-drops-data` (91.9%) now have 22 direct tests: shared-store auth,
+  cached-native boot, in-flight fetch dedup, TTL refresh, login/register,
+  recovery wrappers and resilient logout; drops focus loading, local/global
+  tabs, cache reuse, auth gating, navigation and share outcomes. Coverage
+  79.9/74.0/79.4/82.1 → 81.4/74.8/81.3/83.6.
 - **Hook coverage, batch four (2026-12-12).** `use-product-reminders` (79.4%)
   and `use-account-section` (92.9%) now have 24 direct tests: any/distributor
   watch scopes, permission-denied saves, removed-notification cleanup and
