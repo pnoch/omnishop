@@ -63,6 +63,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Android rebuilt for the UI changes (2026-12-13).** The Drops/Rates work
+  landed after the previous AAB, so APK/AAB were rebuilt at versionCode 80:
+  preflight 12/12 (including bundletool), signing identity preserved, and the
+  x86_64 device check passed on Android 14. `android-latest` and §10 hold the
+  new hashes.
 - **Rates compact list (2026-12-13).** Phones (<600 px) now show one compact
   row per currency — code, per-USD rate, change and sparkline — while tablet
   and desktop keep the 12-currency grid. Formatting/sparkline helpers are
@@ -439,12 +444,12 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Current artifacts (2026-12-12):**
-  - AAB `57a4a2e232569d783bd79a14bcbcea19bd91bf7391893351c9edf108b3faf97b`
-  - APK `091d7e38755f8540ce0b08fb1b919d4186ce153aa039fa0dc96e9036bf56ac58`
+- **Current artifacts (2026-12-13):**
+  - AAB `dd6f0ed892a56e6c53362c617f8478fa5e9e888d4edfb937fd4e28b968bb15e2`
+  - APK `bc91b1d15160f3305faf7d85fa36d70414160f89b174177c7222c6ae67040ffc`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
-    dependency queue and the Expo 58.1.3 patch set; x86_64 build passed the
-    device check on Android 14.
+    grouped Drops and responsive Rates UI changes; preflight 12/12 and the
+    x86_64 build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets);
   newest `omnishop-20261211-145716.sql.gz.enc`; artifacts expire in 30 days,
   release assets do not.
