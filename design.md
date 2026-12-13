@@ -119,7 +119,7 @@ Every route exports its own `RouteErrorBoundary`; a guard test enforces it.
 | `/` | **Home** | Greeting, feed of price/stock events, away summary, quick add. |
 | `/discover` | **Discover** | Search the catalog and live distributors; trending and available-now sections; manual AI add; bulk import. |
 | `/watchlist` | **Watchlist** | Tracked products, basket value headline, sort/filter, drop rule. |
-| `/drops` | **Drops** | Price drops and movers worth acting on. |
+| `/drops` | **Drops** | Price drops grouped by product: best distributor, drop amount and how many other distributors dropped. |
 | `/alerts` | **Alerts** | Price alerts, restock watches, per-device delivery settings. |
 | `/rates` | **Rates** | Twelve-currency grid with per-USD labels and history. |
 | `/settings` | **Settings** | Connection, Account, Data, Notifications, Display, Ship to, Monitoring, Advanced, About. |
@@ -261,8 +261,7 @@ registry and the UI follows.
 These are judgement calls, deliberately not defects:
 
 1. Merge **Search** and **Discover** into one browse/add surface?
-2. Group **movers** by product instead of one row per offer?
-3. Replace the 12-currency **Rates** grid with a compact list?
+2. Replace the 12-currency **Rates** grid with a compact list?
 4. Where does **Pro** enter after launch: paywall on alerts, sourcing, or a
    separate plans screen?
 
