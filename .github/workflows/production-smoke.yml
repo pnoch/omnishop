@@ -1,8 +1,9 @@
 name: Production smoke
 
 # Runs the deploy checks in scripts/smoke-prod.mjs on a schedule, so a broken
-# transformer, SPA or API is visible even when nobody is deploying. The script
-# is dependency-free; no pnpm install is needed.
+# transformer, SPA or API is visible even when nobody is deploying. A failure
+# opens (or updates) one GitHub issue; a later success closes it. The script is
+# dependency-free; no pnpm install is needed.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: production-smoke
@@ -25,4 +27,44 @@ jobs:
         with:
           node-version: 22
       - name: Smoke production
+        id: smoke
+        continue-on-error: true
         run: node scripts/smoke-prod.mjs --strict
+
+      # Deduplicate by title: a persistent outage updates one issue instead of
+      # creating one every six hours.
+      - name: Report failure
+        if: steps.smoke.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "Production smoke failing in:title" \
+            --json number --jq '.[0].number // ""')
+          body=$(printf 'Production smoke failed.\n\nRun: %s' "$run_url")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Production smoke failing" --body "$body"
+          fi
+
+      - name: Mark recovered
+        if: steps.smoke.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "Production smoke failing in:title" \
+            --json number --jq '.[0].number // ""')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+              --comment "Production smoke recovered: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+
+      - name: Fail when the smoke failed
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1

@@ -63,6 +63,10 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Production smoke alerting (2026-12-13).** The six-hour Production smoke
+  workflow now opens one GitHub issue on failure, comments on it for repeat
+  failures, and closes it on recovery. No more relying on someone noticing a
+  red Actions run.
 - **Android rebuilt for the UI changes (2026-12-13).** The Drops/Rates work
   landed after the previous AAB, so APK/AAB were rebuilt at versionCode 80:
   preflight 12/12 (including bundletool), signing identity preserved, and the

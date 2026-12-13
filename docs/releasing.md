@@ -334,6 +334,8 @@ pnpm smoke:prod -- --strict  # also require a completed warmer tick
 
 The `Production smoke` workflow runs the same command on a six-hour schedule
 and supports manual dispatch, so a regression is visible between deploys.
+A failure opens one "Production smoke failing" GitHub issue (later failures
+comment on it instead of duplicating); a successful run closes it.
 
 ### Error reporting
 
