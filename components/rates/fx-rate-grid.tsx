@@ -1,5 +1,6 @@
 import { Platform, useWindowDimensions, View } from "react-native";
 import { EXCHANGE_RATES } from "@shared/currency";
+import { FxRateRow } from "./fx-rate-row";
 import { FxSparklineCard } from "./fx-sparkline-card";
 
 const CURRENCIES = [
@@ -16,6 +17,26 @@ interface FxRateGridProps {
 export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
   const currencies = CURRENCIES;
   const { width } = useWindowDimensions();
+
+  // Phones get one compact row per currency; a 2-column card grid at 320–390px
+  // squeezed both the rate and the sparkline and made 12 currencies a long,
+  // repetitive scroll. Tablets and desktop keep the card grid.
+  if (width < 600) {
+    return (
+      <View accessibilityLabel="Exchange rates list" style={{ gap: 8 }}>
+        {currencies.map((code) => (
+          <FxRateRow
+            key={code}
+            currency={code}
+            rate={currentRates[code] ?? EXCHANGE_RATES[code] ?? 1}
+            change={change[code] ?? null}
+            history={history[code] ?? []}
+          />
+        ))}
+      </View>
+    );
+  }
+
   const columns =
     Platform.OS === "web" && width >= 1200
       ? 4
@@ -29,7 +50,7 @@ export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View accessibilityLabel="Exchange rates grid" style={{ gap: 8 }}>
       {rows.map((row, ri) => (
         <View key={ri} style={{ flexDirection: "row", gap: 8 }}>
           {row.map((code) => (

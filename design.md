@@ -121,7 +121,7 @@ Every route exports its own `RouteErrorBoundary`; a guard test enforces it.
 | `/watchlist` | **Watchlist** | Tracked products, basket value headline, sort/filter, drop rule. |
 | `/drops` | **Drops** | Price drops grouped by product: best distributor, drop amount and how many other distributors dropped. |
 | `/alerts` | **Alerts** | Price alerts, restock watches, per-device delivery settings. |
-| `/rates` | **Rates** | Twelve-currency grid with per-USD labels and history. |
+| `/rates` | **Rates** | Responsive: compact list on phones, 12-currency grid on tablet/desktop; per-USD labels and history. |
 | `/settings` | **Settings** | Connection, Account, Data, Notifications, Display, Ship to, Monitoring, Advanced, About. |
 
 ### Stack

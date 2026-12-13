@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 import { useColors } from "@/hooks/use-colors";
+import { buildSparklinePoints, formatFxRate } from "./fx-display";
 
 interface FxSparklineCardProps {
   currency: string;
@@ -21,30 +22,7 @@ export function FxSparklineCard({
   // stability where nothing was measured.
   const changeColor = change === null ? colors.muted : change > 0 ? colors.success : change < 0 ? colors.error : colors.muted;
 
-  const filtered = history.filter((v): v is number => v !== null && Number.isFinite(v));
-  const sparklinePoints = filtered.length >= 2
-    ? (() => {
-        const min = Math.min(...filtered);
-        const max = Math.max(...filtered);
-        const range = max - min;
-        if (range === 0) {
-          return filtered
-            .map((_, i) => {
-              const x = (i / (filtered.length - 1)) * 56;
-              const y = 11;
-              return `${x},${y}`;
-            })
-            .join(" ");
-        }
-        return filtered
-          .map((v, i) => {
-            const x = (i / (filtered.length - 1)) * 56;
-            const y = 20 - ((v - min) / range) * 18;
-            return `${x},${y}`;
-          })
-          .join(" ");
-      })()
-    : "";
+  const sparklinePoints = buildSparklinePoints(history);
 
   return (
     <View
@@ -65,7 +43,7 @@ export function FxSparklineCard({
         <Text style={{ color: colors.muted, fontSize: 10 }}>per 1 USD</Text>
       </View>
       <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "600", marginTop: 4 }}>
-        {rate >= 10 ? rate.toFixed(2) : rate >= 1 ? rate.toFixed(3) : rate.toFixed(4)}
+        {formatFxRate(rate)}
       </Text>
       <Text style={{ color: changeColor, fontSize: 12, fontWeight: "600", marginTop: 2 }}>
         {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}

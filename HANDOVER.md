@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,624 tests** (633 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
+- **4,630 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,7 +34,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 633 files, **4,624 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 635 files, **4,630 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
@@ -63,6 +63,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Rates compact list (2026-12-13).** Phones (<600 px) now show one compact
+  row per currency — code, per-USD rate, change and sparkline — while tablet
+  and desktop keep the 12-currency grid. Formatting/sparkline helpers are
+  shared with the card; list/grid tests, web layout/contrast and the desktop
+  E2E pass.
 - **Movers grouped by product (2026-12-13).** Drops now groups per-distributor
   rows into one row per product: best distributor/drop, `N distributors`, and
   grouped share text. `computeLocalDropGroups` limits products (not rows) and
@@ -271,9 +276,8 @@ rendering. Internal testing first is the right call.
    change: apply it on `main`, never merge a branch whose lockfile predates the
    security pins, and do not let one revert `css-what`, `web-push`, or the
    Expo/React pins. `@types/node` stays 22 (runtime is Node 22).
-2. **Judgement calls from the UX review, not defects**: merging Search and
-   Discover into one browse/add surface; replacing the 12-currency card grid
-   with a list.
+2. **Judgement call from the UX review, not a defect**: merging Search and
+   Discover into one browse/add surface.
 3. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
    it when screens change — there is no `docs/design.md`.
 4. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
