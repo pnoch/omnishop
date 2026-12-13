@@ -261,8 +261,7 @@ registry and the UI follows.
 These are judgement calls, deliberately not defects:
 
 1. Merge **Search** and **Discover** into one browse/add surface?
-2. Replace the 12-currency **Rates** grid with a compact list?
-4. Where does **Pro** enter after launch: paywall on alerts, sourcing, or a
+2. Where does **Pro** enter after launch: paywall on alerts, sourcing, or a
    separate plans screen?
 
 Record the chosen direction in `docs/superpowers/specs/` before building it.
