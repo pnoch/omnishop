@@ -78,6 +78,27 @@ export function validateServerEnv(env: NodeJS.ProcessEnv): EnvIssue[] {
     if (issue) issues.push(issue);
   }
 
+  // Rate limits live in one process's memory. More than one replica makes every
+  // limit N× looser (including paid-API spend caps), so fail a production boot
+  // instead of silently multiplying the budgets. Scaling needs a shared store
+  // and the async limiter, not a bigger in-memory map.
+  for (const key of ["RATE_LIMIT_REPLICAS", "WEB_CONCURRENCY"] as const) {
+    const raw = env[key];
+    if (typeof raw !== "string" || raw.trim() === "") continue;
+    const count = Number(raw);
+    if (!Number.isInteger(count) || count < 1) {
+      issues.push({
+        level: isProduction ? "error" : "warn",
+        message: `${key} must be a positive integer`,
+      });
+    } else if (count > 1) {
+      issues.push({
+        level: isProduction ? "error" : "warn",
+        message: `Rate limiting is in-process: ${key}=${count} would loosen every limit ${count}× (including paid-API caps). Keep one replica, or implement a shared store before scaling`,
+      });
+    }
+  }
+
   // The desktop app is shipped from tauri:// origins, not the web origin. A
   // CORS list that only covers the website looks configured but leaves the
   // desktop client permanently "Offline".

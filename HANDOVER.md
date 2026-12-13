@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,617 tests** (633 files, 113 DB-gated skips); coverage 84.4/76.6/84.0/86.9
+- **4,620 tests** (633 files, 113 DB-gated skips); coverage 84.4/76.6/84.0/86.9
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
   Expo gates.
@@ -34,7 +34,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 633 files, **4,617 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 633 files, **4,620 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
@@ -275,9 +275,11 @@ rendering. Internal testing first is the right call.
    `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
 5. **No `LICENSE` file / `license` field.** Decide before making the repo
    public; a private commercial app is all-rights-reserved by default.
-6. **Rate limiting is per-process** (`server/rate-limit.ts`, in-memory). Correct
-   for one Railway instance; N replicas loosen every limit, including paid-API
-   spend caps. Documented at the source.
+6. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
+   in-memory). Production startup now refuses `RATE_LIMIT_REPLICAS` or
+   `WEB_CONCURRENCY` > 1, because each replica would loosen every limit
+   (including paid-API caps). Scaling requires a shared store (Redis) and an
+   async limiter; until then keep one replica.
 
 ---
 

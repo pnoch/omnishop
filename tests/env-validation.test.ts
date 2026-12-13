@@ -73,6 +73,65 @@ describe("validateServerEnv", () => {
     ).toEqual([]);
   });
 
+  it("fails production when more than one replica is declared", () => {
+    const issues = validateServerEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: "mysql://x",
+      RATE_LIMIT_REPLICAS: "3",
+    });
+    expect(
+      issues.some(
+        (i) =>
+          i.level === "error" &&
+          i.message.includes("RATE_LIMIT_REPLICAS=3") &&
+          i.message.includes("one replica"),
+      ),
+    ).toBe(true);
+    expect(
+      validateServerEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "mysql://x",
+        WEB_CONCURRENCY: "4",
+      }).some(
+        (i) => i.level === "error" && i.message.includes("WEB_CONCURRENCY=4"),
+      ),
+    ).toBe(true);
+  });
+
+  it("warns about multiple replicas outside production and accepts one", () => {
+    const issues = validateServerEnv({
+      NODE_ENV: "development",
+      WEB_CONCURRENCY: "2",
+    });
+    expect(
+      issues.some(
+        (i) => i.level === "warn" && i.message.includes("WEB_CONCURRENCY=2"),
+      ),
+    ).toBe(true);
+    expect(
+      validateServerEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "mysql://x",
+        RATE_LIMIT_REPLICAS: "1",
+        WEB_CONCURRENCY: "1",
+      }).some((i) => i.message.includes("Rate limiting")),
+    ).toBe(false);
+  });
+
+  it("rejects a non-integer replica count", () => {
+    expect(
+      validateServerEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "mysql://x",
+        RATE_LIMIT_REPLICAS: "two",
+      }).some(
+        (i) =>
+          i.level === "error" &&
+          i.message.includes("RATE_LIMIT_REPLICAS must be a positive integer"),
+      ),
+    ).toBe(true);
+  });
+
   it("warns when production CORS omits the desktop origins", () => {
     const issues = validateServerEnv({
       NODE_ENV: "production",

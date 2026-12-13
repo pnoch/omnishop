@@ -11,9 +11,10 @@ interface Bucket {
  * In-process state. This is correct for the current single-instance deploy
  * (Railway runs one container). If the app is ever scaled to N replicas, each
  * replica keeps its own counters and every limit becomes N× looser — including
- * the caps in `spend-budget.ts` that protect paid LLM/image keys. At that point
- * move these buckets to a shared store (Redis) or pin rate-limited traffic to
- * one instance.
+ * the caps in `spend-budget.ts` that protect paid LLM/image keys. The
+ * single-replica assumption is enforced at boot by
+ * `server/env-validation.ts` (RATE_LIMIT_REPLICAS / WEB_CONCURRENCY > 1 fails
+ * production); scaling requires a shared store and an async limiter.
  */
 const buckets = new Map<string, Bucket>();
 let lastPrune = Date.now();

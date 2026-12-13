@@ -308,6 +308,11 @@ migrations (`pnpm db:migrate`) before the server starts. Use `pnpm db:push` only
 while changing the schema, and commit the generated SQL — CI's
 `pnpm db:check-migrations` fails on drift.
 
+Keep the service at **one replica**. Rate limits (including the paid-API spend
+caps) are in-process; production now refuses `RATE_LIMIT_REPLICAS` or
+`WEB_CONCURRENCY` greater than 1. Scaling first requires a shared store and the
+async limiter.
+
 ### Ops status
 
 `GET /api/healthz` is the Railway health check (200/503 on database
