@@ -33,7 +33,7 @@ function Section({
 // accurate: it describes what the app actually stores and sends.
 export default function PrivacyPolicyScreen() {
   const colors = useColors();
-  const updated = "December 4, 2026";
+  const updated = "December 13, 2026";
 
   return (
     <ScreenContainer>
@@ -67,16 +67,36 @@ export default function PrivacyPolicyScreen() {
         <Section colors={colors} title="Crash reports">
           If the app crashes, it sends the error message, a technical stack
           trace, the screen you were on, and your platform (web, iOS, or
-          Android) to our error-reporting service. Identifiers are removed from
-          the screen name, and the report contains no account id, no search
-          terms, and nothing from your watchlist. We use it only to find and fix
-          the crash.
+          Android) to our server. When error reporting is configured, our
+          server forwards it to our error-reporting service. Identifiers are
+          removed from the screen name, and the report contains no account id,
+          no search terms, and nothing from your watchlist. We use it only to
+          find and fix the crash.
+        </Section>
+
+        <Section colors={colors} title="AI features">
+          AI discovery and insights are optional. If you configure your own
+          provider, the API key is stored on this device (in secure storage
+          where available) and sent with your request to that provider; we do
+          not store it on our server. The product or search text you submit,
+          plus product details needed for the answer, are sent to the provider
+          you chose or to our configured AI service. Do not paste your
+          watchlist, email, or other personal details into a prompt.
         </Section>
 
         <Section colors={colors} title="Price data">
           Prices are fetched from public distributor websites. We do not send
           your watchlist or account details to those sites — only the product
           model being looked up.
+        </Section>
+
+        <Section colors={colors} title="Marketplace sessions and imports">
+          When you open a distributor or marketplace in the in-app browser,
+          that site may set cookies on your device. We do not receive those
+          cookies, and Disconnect clears them. Import and export files you
+          choose (backup or CSV) are read or written on your device; the
+          resulting watchlist may sync like any other change, but the file
+          itself is not uploaded.
         </Section>
 
         <Section colors={colors} title="What we do not do">
@@ -92,7 +112,10 @@ export default function PrivacyPolicyScreen() {
           it for you. Deleting your account removes your synced watchlist,
           alerts, reminders, settings, device records, and notification history
           from our server, and clears the local copy on the device where you
-          delete it.
+          delete it. Other signed-in devices keep their local copy until they
+          sign out or clear app data. Encrypted disaster-recovery backups may
+          retain a copy for up to seven daily snapshots; those copies roll off
+          on the same schedule.
         </Section>
 
         <Section colors={colors} title="Contact">

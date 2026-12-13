@@ -20,6 +20,8 @@ names below are stable even when the button labels are not.
 - [ ] These resolve:
       `https://web.omnishop.siamcreations.app/privacy`,
       `support@siamcreations.app`.
+- [ ] Read `play-data-safety-audit.md`; the Data safety table below reflects the
+      2026-12-13 audit.
 
 ## 1. Create the app
 
@@ -79,21 +81,31 @@ Expect Everyone / PEGI 3.
 
 ### Data safety
 
-Collected, not shared:
+Evidence and the full inventory: [`play-data-safety-audit.md`](play-data-safety-audit.md).
+
+Collected:
 
 | Type | Purpose | Optional? |
 | --- | --- | --- |
 | Personal info → Email address | account, sync | Yes — the app works signed out |
 | Personal info → Name (display name) | shown to you and on shared lists | Yes |
-| App activity → Other user-generated content (watchlist, alerts, reminders) | app functionality, sync | Yes |
+| Personal info → User IDs (numeric account id) | account identity, device list, sync | Yes |
+| App activity → Other user-generated content (watchlist, alerts, reminders, restock watches, sourcing values, imported lists, shared-list titles) | app functionality, sync | Yes |
+| App activity → In-app search history (queries sent to a distributor or AI provider to fulfil a search; not retained by us) | app functionality | Yes — only when you search |
 | Device or other IDs (device id, push token) | notifications, device list | Yes |
 | App info and performance → Crash logs, Diagnostics | diagnose crashes | No — automatic when reporting is configured |
 
-- Shared with third parties: **No**. Expo/FCM and the error-reporting service
-  process data on our behalf, not for their own purposes.
+- Shared with third parties: **No for advertising or analytics.** To fulfil a
+  request you initiate, search queries/product context go to the distributor or
+  AI provider you selected; account email goes to the transactional email
+  service, push tokens to Expo/FCM, and crash reports to the reporting service.
+  These providers process on our behalf or at your direction. Confirm the
+  Console's treatment of user-initiated AI/distributor requests — if it counts
+  as sharing, mark the search/AI row as shared instead of claiming otherwise.
 - Encrypted in transit: **Yes**.
 - Deletion: **Yes** — in-app Settings → Account → Delete Account; the public URL
-  above documents the email path as well.
+  above documents the email path as well. Live rows are removed immediately;
+  encrypted backups roll off after seven daily snapshots.
 - Data deletion URL: `https://web.omnishop.siamcreations.app/privacy`.
 
 ### Foreground service declaration

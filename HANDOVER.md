@@ -63,6 +63,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Play data-safety audit (2026-12-13).** `docs/play-data-safety-audit.md`
+  inventories every stored/transmitted data type against the Data safety form.
+  Fixed disclosures for account IDs, search queries, AI keys/prompts,
+  marketplace cookies, imported files, crash-report routing and backups that
+  outlive deletion; `app/privacy.tsx` and the Play answers are updated.
 - **Production smoke alerting (2026-12-13).** The six-hour Production smoke
   workflow now opens one GitHub issue on failure, comments on it for repeat
   failures, and closes it on recovery. No more relying on someone noticing a
