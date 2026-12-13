@@ -6,7 +6,10 @@ import { createTRPCClient } from "@/lib/trpc";
 import { getWatchlist } from "@/lib/storage";
 import {
   buildDropShareText,
+  computeLocalDropGroups,
   computeLocalDrops,
+  groupDropsByProduct,
+  type DropGroup,
   type DropSortBy,
   type DropWindow,
   type PriceDrop,
@@ -110,12 +113,19 @@ export function useDropsData({
     [products, window, displayCurrency, sortBy],
   );
 
+  const localGroups = useMemo(
+    () => computeLocalDropGroups(products, window, displayCurrency, sortBy, 20),
+    [products, window, displayCurrency, sortBy],
+  );
+
   const watchlistIds = useMemo(
     () => new Set(products.map((p) => p.id)),
     [products],
   );
 
   const visibleDrops = tab === "your" ? localDrops : globalDrops;
+  const visibleGroups: DropGroup[] =
+    tab === "your" ? localGroups : groupDropsByProduct(globalDrops, sortBy);
   const loading = !loaded || (tab === "global" && globalLoading);
 
   const handleRowPress = useCallback(
@@ -164,6 +174,7 @@ export function useDropsData({
 
   return {
     visibleDrops,
+    visibleGroups,
     loading,
     handleRowPress,
     handleShare,

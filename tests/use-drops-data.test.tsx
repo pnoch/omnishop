@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   topDrops: vi.fn(),
   getWatchlist: vi.fn(),
   computeLocalDrops: vi.fn(),
+  computeLocalDropGroups: vi.fn(),
+  groupDropsByProduct: vi.fn(),
   buildDropShareText: vi.fn(),
   shareText: vi.fn(),
   routerPush: vi.fn(),
@@ -39,6 +41,8 @@ vi.mock("@/lib/trpc", () => ({
 vi.mock("@/lib/storage", () => ({ getWatchlist: state.getWatchlist }));
 vi.mock("@/lib/price-leaderboard", () => ({
   computeLocalDrops: state.computeLocalDrops,
+  computeLocalDropGroups: state.computeLocalDropGroups,
+  groupDropsByProduct: state.groupDropsByProduct,
   buildDropShareText: state.buildDropShareText,
 }));
 vi.mock("@/lib/share-text", () => ({ shareText: state.shareText }));
@@ -47,6 +51,27 @@ let useDropsData: any;
 
 function drop(productId: string): any {
   return { productId, productName: productId };
+}
+
+function groupsOf(drops: any[]): any[] {
+  const grouped = new Map<string, any>();
+  for (const d of drops) {
+    const existing = grouped.get(d.productId);
+    if (existing) {
+      existing.drops.push(d);
+      existing.distributorCount += 1;
+    } else {
+      grouped.set(d.productId, {
+        productId: d.productId,
+        productName: d.productName ?? d.productId,
+        modelNumber: "",
+        best: d,
+        distributorCount: 1,
+        drops: [d],
+      });
+    }
+  }
+  return [...grouped.values()];
 }
 
 function setup(overrides: Record<string, unknown> = {}) {
@@ -77,6 +102,12 @@ beforeEach(async () => {
   state.computeLocalDrops
     .mockReset()
     .mockImplementation(() => state.localDrops);
+  state.computeLocalDropGroups
+    .mockReset()
+    .mockImplementation(() => groupsOf(state.localDrops));
+  state.groupDropsByProduct
+    .mockReset()
+    .mockImplementation((drops: any[]) => groupsOf(drops));
   state.buildDropShareText.mockReset().mockReturnValue("drops share");
   state.shareText.mockReset().mockImplementation(async () => state.share);
   state.routerPush.mockReset();
@@ -100,6 +131,7 @@ describe("useDropsData", () => {
       20,
     );
     expect(result.current.visibleDrops).toEqual(state.localDrops);
+    expect(result.current.visibleGroups).toEqual(groupsOf(state.localDrops));
   });
 
   it("loads global drops for a signed-in user", async () => {
@@ -108,6 +140,7 @@ describe("useDropsData", () => {
     await waitFor(() =>
       expect(result.current.visibleDrops).toEqual(state.globalDrops),
     );
+    expect(result.current.visibleGroups).toEqual(groupsOf(state.globalDrops));
     expect(state.topDrops).toHaveBeenCalledWith({
       window: "24h",
       limit: 20,

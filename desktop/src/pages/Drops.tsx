@@ -4,8 +4,10 @@ import { Share2, TrendingDown } from "lucide-react";
 import { formatPrice } from "@shared/currency";
 import {
   buildDropShareText,
+  computeLocalDropGroups,
   computeLocalDrops,
   formatDropPct,
+  groupDropsByProduct,
   type DropSortBy,
   type DropWindow,
   type PriceDrop,
@@ -97,9 +99,16 @@ export function Drops() {
     [products, window, displayCurrency, sortBy],
   );
 
+  const localGroups = useMemo(
+    () => computeLocalDropGroups(products, window, displayCurrency, sortBy, 20),
+    [products, window, displayCurrency, sortBy],
+  );
+
   const watchlistIds = useMemo(() => new Set(products.map((p) => p.id)), [products]);
 
   const visibleDrops = tab === "your" ? localDrops : globalDrops;
+  const visibleGroups =
+    tab === "your" ? localGroups : groupDropsByProduct(globalDrops, sortBy);
   const loading = !loaded || (tab === "global" && globalLoading);
 
   const handleRowClick = useCallback(
@@ -208,7 +217,7 @@ export function Drops() {
 
       {loading ? (
         <LoadingSpinner size="large" label="Loading drops..." />
-      ) : visibleDrops.length === 0 ? (
+      ) : visibleGroups.length === 0 ? (
         <EmptyState
           icon={<TrendingDown className="w-8 h-8" />}
           title={tab === "your" ? "No drops this period" : "No drops found"}
@@ -223,15 +232,17 @@ export function Drops() {
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="hidden md:grid grid-cols-[2fr_1.5fr_1.5fr_0.7fr_0.7fr] gap-3 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
             <span>Product</span>
-            <span>Distributor</span>
+            <span>Best distributor</span>
             <span>Was → Now</span>
             <span className="text-right">Drop %</span>
             <span className="text-right">Drop $</span>
           </div>
           <div className="divide-y divide-gray-100 dark:divide-gray-700/50">
-            {visibleDrops.map((drop) => (
+            {visibleGroups.map((group) => {
+              const drop = group.best;
+              return (
               <button
-                key={`${drop.productId}:${drop.distributorId}`}
+                key={group.productId}
                 type="button"
                 onClick={() => handleRowClick(drop)}
                 aria-label={`View ${drop.productName}`}
@@ -251,6 +262,11 @@ export function Drops() {
                 </span>
                 <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
                   {drop.distributorName}
+                  {group.distributorCount > 1 && (
+                    <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">
+                      +{group.distributorCount - 1}
+                    </span>
+                  )}
                 </span>
                 <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
                   {formatPrice(drop.previousPrice, drop.currency)} →{" "}
@@ -268,7 +284,8 @@ export function Drops() {
                   {formatPrice(drop.dropAbs, drop.currency)}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

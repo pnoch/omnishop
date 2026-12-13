@@ -25,7 +25,7 @@ export function DropsScreen({ showBack = true }: { showBack?: boolean }) {
   const [sortBy, setSortBy] = useState<DropSortBy>("pct");
   const [tab, setTab] = useState<DropsTab>("your");
 
-  const { visibleDrops, loading, handleRowPress, handleShare, selectTab } =
+  const { visibleGroups, loading, handleRowPress, handleShare, selectTab } =
     useDropsData({
       window,
       sortBy,
@@ -70,7 +70,7 @@ export function DropsScreen({ showBack = true }: { showBack?: boolean }) {
             Loading drops...
           </Text>
         </View>
-      ) : visibleDrops.length === 0 ? (
+      ) : visibleGroups.length === 0 ? (
         <View style={{ flex: 1, paddingHorizontal: 16 }}>
           <EmptyStateView
             icon="chart.line.downtrend.xyaxis"
@@ -86,11 +86,16 @@ export function DropsScreen({ showBack = true }: { showBack?: boolean }) {
         </View>
       ) : (
         <FlatList
-          data={visibleDrops}
-          keyExtractor={(item) => `${item.productId}:${item.distributorId}`}
+          data={visibleGroups}
+          keyExtractor={(group) => group.productId}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
           renderItem={({ item }) => (
-            <DropRow drop={item} colors={colors} onPress={() => handleRowPress(item)} />
+            <DropRow
+              drop={item.best}
+              distributorCount={item.distributorCount}
+              colors={colors}
+              onPress={() => handleRowPress(item.best)}
+            />
           )}
         />
       )}

@@ -18,6 +18,20 @@ export interface PriceDrop {
   droppedAt: string;
 }
 
+/**
+ * One row per product: the best distributor's drop, plus how many distributors
+ * contributed. The full per-distributor rows stay in `drops` for callers that
+ * need them.
+ */
+export interface DropGroup {
+  productId: string;
+  productName: string;
+  modelNumber: string;
+  best: PriceDrop;
+  distributorCount: number;
+  drops: PriceDrop[];
+}
+
 export type DropWindow = "24h" | "7d" | "30d";
 export type DropSortBy = "pct" | "abs";
 
@@ -29,12 +43,10 @@ function windowMs(window: DropWindow): number {
   }
 }
 
-export function computeLocalDrops(
+function collectLocalDrops(
   products: Product[],
   window: DropWindow,
   displayCurrency: string,
-  sortBy: DropSortBy = "pct",
-  limit = 20,
 ): PriceDrop[] {
   const cutoff = Date.now() - windowMs(window);
   const drops: PriceDrop[] = [];
@@ -90,12 +102,79 @@ export function computeLocalDrops(
       best.set(key, drop);
     }
   }
+  return [...best.values()];
+}
 
-  const sorted = [...best.values()].sort((a, b) =>
+function sortDrops(drops: PriceDrop[], sortBy: DropSortBy): PriceDrop[] {
+  return [...drops].sort((a, b) =>
     sortBy === "pct" ? b.dropPct - a.dropPct : b.dropAbs - a.dropAbs,
   );
+}
 
-  return sorted.slice(0, limit);
+export function computeLocalDrops(
+  products: Product[],
+  window: DropWindow,
+  displayCurrency: string,
+  sortBy: DropSortBy = "pct",
+  limit = 20,
+): PriceDrop[] {
+  return sortDrops(
+    collectLocalDrops(products, window, displayCurrency),
+    sortBy,
+  ).slice(0, limit);
+}
+
+/**
+ * Groups per-distributor rows by product. Groups keep the selected sort; each
+ * group's `best` is its highest-scoring row and `distributorCount` dedupes
+ * distributors that happen to have multiple rows.
+ */
+export function groupDropsByProduct(
+  drops: PriceDrop[],
+  sortBy: DropSortBy,
+): DropGroup[] {
+  const grouped = new Map<string, PriceDrop[]>();
+  for (const drop of drops) {
+    const rows = grouped.get(drop.productId);
+    if (rows) rows.push(drop);
+    else grouped.set(drop.productId, [drop]);
+  }
+
+  const groups = [...grouped.values()].map((rows) => {
+    const sorted = sortDrops(rows, sortBy);
+    const best = sorted[0]!;
+    return {
+      productId: best.productId,
+      productName: best.productName,
+      modelNumber: best.modelNumber,
+      best,
+      distributorCount: new Set(rows.map((row) => row.distributorId)).size,
+      drops: sorted,
+    } satisfies DropGroup;
+  });
+
+  return groups.sort((a, b) =>
+    sortBy === "pct"
+      ? b.best.dropPct - a.best.dropPct
+      : b.best.dropAbs - a.best.dropAbs,
+  );
+}
+
+/**
+ * Product-level local drops: group before applying the limit, so one product
+ * with several distributor drops cannot crowd other products out.
+ */
+export function computeLocalDropGroups(
+  products: Product[],
+  window: DropWindow,
+  displayCurrency: string,
+  sortBy: DropSortBy = "pct",
+  limit = 20,
+): DropGroup[] {
+  return groupDropsByProduct(
+    collectLocalDrops(products, window, displayCurrency),
+    sortBy,
+  ).slice(0, limit);
 }
 
 // Sub-1% drops rounded to whole percent rendered as a nonsensical "−0%".
@@ -113,10 +192,17 @@ export function buildDropShareText(
 ): string {
   const windowLabel = { "24h": "24h", "7d": "7d", "30d": "30d" }[window];
   const sortLabel = sortBy === "pct" ? "%" : "$";
-  const lines = drops.slice(0, 10).map((d, i) => {
-    const pct = formatDropPct(d.dropPct);
-    const abs = `\u2212${formatPrice(d.dropAbs, d.currency)}`;
-    return `${i + 1}. ${d.productName} (${d.distributorName}) \u2014 ${formatPrice(d.previousPrice, d.currency)} \u2192 ${formatPrice(d.currentPrice, d.currency)} (${pct}, ${abs})`;
-  });
+  const lines = groupDropsByProduct(drops, sortBy)
+    .slice(0, 10)
+    .map((group, i) => {
+      const d = group.best;
+      const pct = formatDropPct(d.dropPct);
+      const abs = `\u2212${formatPrice(d.dropAbs, d.currency)}`;
+      const more =
+        group.distributorCount > 1
+          ? ` +${group.distributorCount - 1} more`
+          : "";
+      return `${i + 1}. ${d.productName} (${d.distributorName}${more}) \u2014 ${formatPrice(d.previousPrice, d.currency)} \u2192 ${formatPrice(d.currentPrice, d.currency)} (${pct}, ${abs})`;
+    });
   return `\ud83d\udcc9 Price Drops (${windowLabel}, by ${sortLabel})\n${lines.join("\n")}\n\nvia OmniShop`;
 }

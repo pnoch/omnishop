@@ -15,24 +15,31 @@ function initials(name: string): string {
 
 export function DropRow({
   drop,
+  distributorCount = 1,
   colors,
   onPress,
 }: {
   drop: PriceDrop;
+  distributorCount?: number;
   colors: Colors;
   onPress: () => void;
 }) {
   const pctText = formatDropPct(drop.dropPct);
   const absText = `\u2212${formatPrice(drop.dropAbs, drop.currency)}`;
   const priceLine = `${formatPrice(drop.previousPrice, drop.currency)} \u2192 ${formatPrice(drop.currentPrice, drop.currency)}`;
-  const subtitle = drop.modelNumber
-    ? drop.modelNumber
-    : drop.distributorName;
+  const subtitle =
+    distributorCount > 1
+      ? `${distributorCount} distributors`
+      : drop.modelNumber || drop.distributorName;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${drop.productName} dropped ${pctText} at ${drop.distributorName}`}
+      accessibilityLabel={`${drop.productName} dropped ${pctText} at ${drop.distributorName}${
+        distributorCount > 1
+          ? ` and ${distributorCount - 1} more distributor${distributorCount - 1 === 1 ? "" : "s"}`
+          : ""
+      }`}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",

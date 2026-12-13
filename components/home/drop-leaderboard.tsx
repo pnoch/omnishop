@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Pressable, Platform } from "react-native"
 import * as Haptics from "expo-haptics";
 import { useRouter, useFocusEffect } from "expo-router";
 
-import { computeLocalDrops, type DropWindow, type DropSortBy, type PriceDrop } from "@/lib/price-leaderboard";
+import { computeLocalDropGroups, type DropWindow, type DropSortBy, type PriceDrop } from "@/lib/price-leaderboard";
 import { getWatchlist, getSettings } from "@/lib/storage";
 import { useColors } from "@/hooks/use-colors";
 import { formatPrice } from "@shared/currency";
@@ -22,10 +22,22 @@ const WINDOW_LABELS: Record<DropWindow, string> = {
   "30d": "30d",
 };
 
-function DropRow({ drop, onPress }: { drop: PriceDrop; onPress: () => void }) {
+function DropRow({
+  drop,
+  distributorCount = 1,
+  onPress,
+}: {
+  drop: PriceDrop;
+  distributorCount?: number;
+  onPress: () => void;
+}) {
   const colors = useColors();
   const pctText = `\u2212${drop.dropPct.toFixed(0)}%`;
   const absText = `\u2212${formatPrice(drop.dropAbs, drop.currency)}`;
+  const subtitle =
+    distributorCount > 1
+      ? `${distributorCount} distributors`
+      : drop.distributorName;
 
   return (
     <Pressable
@@ -55,7 +67,7 @@ function DropRow({ drop, onPress }: { drop: PriceDrop; onPress: () => void }) {
             numberOfLines={1}
             ellipsizeMode="tail"
           >
-            {drop.distributorName}
+            {subtitle}
           </Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
@@ -97,8 +109,8 @@ export const DropLeaderboard = memo(function DropLeaderboard() {
     }, []),
   );
 
-  const drops = useMemo(
-    () => computeLocalDrops(products, window, displayCurrency, sortBy, 5),
+  const groups = useMemo(
+    () => computeLocalDropGroups(products, window, displayCurrency, sortBy, 5),
     [products, window, displayCurrency, sortBy],
   );
 
@@ -180,7 +192,7 @@ export const DropLeaderboard = memo(function DropLeaderboard() {
       </View>
 
       {/* Drop rows or empty state */}
-      {drops.length === 0 ? (
+      {groups.length === 0 ? (
         <View
           style={{
             backgroundColor: colors.surface,
@@ -194,8 +206,13 @@ export const DropLeaderboard = memo(function DropLeaderboard() {
           <Text style={{ fontSize: 13, color: colors.muted }}>No drops this period</Text>
         </View>
       ) : (
-        drops.map((drop) => (
-          <DropRow key={`${drop.productId}:${drop.distributorId}`} drop={drop} onPress={() => handleProductPress(drop)} />
+        groups.map((group) => (
+          <DropRow
+            key={group.productId}
+            drop={group.best}
+            distributorCount={group.distributorCount}
+            onPress={() => handleProductPress(group.best)}
+          />
         ))
       )}
 

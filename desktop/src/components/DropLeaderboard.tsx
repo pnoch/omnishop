@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { TrendingDown } from "lucide-react";
 import { formatPrice } from "@shared/currency";
 import {
-  computeLocalDrops,
+  computeLocalDropGroups,
   formatDropPct,
   type DropSortBy,
   type DropWindow,
@@ -37,8 +37,8 @@ export function DropLeaderboard() {
     };
   }, []);
 
-  const drops = useMemo(
-    () => computeLocalDrops(products, window, displayCurrency, sortBy, 5),
+  const groups = useMemo(
+    () => computeLocalDropGroups(products, window, displayCurrency, sortBy, 5),
     [products, window, displayCurrency, sortBy],
   );
 
@@ -83,15 +83,17 @@ export function DropLeaderboard() {
           ))}
         </div>
       </div>
-      {drops.length === 0 ? (
+      {groups.length === 0 ? (
         <div className="p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-center">
           <p className="text-sm text-gray-500 dark:text-gray-400">No drops this period</p>
         </div>
       ) : (
         <div className="space-y-2">
-          {drops.map((drop, idx) => (
+          {groups.map((group, idx) => {
+            const drop = group.best;
+            return (
             <Link
-              key={`${drop.productId}:${drop.distributorId}`}
+              key={group.productId}
               to={`/product/${drop.productId}`}
               className="flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:shadow-sm transition-all duration-200 animate-fadeIn"
               style={{ animationDelay: `${idx * 80}ms` }}
@@ -101,6 +103,9 @@ export function DropLeaderboard() {
                 <p className="font-medium truncate">{drop.productName}</p>
                 <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
                   {drop.distributorName}
+                  {group.distributorCount > 1
+                    ? ` +${group.distributorCount - 1} more`
+                    : ""}
                 </p>
               </div>
               <div className="text-right shrink-0">
@@ -112,7 +117,8 @@ export function DropLeaderboard() {
                 </p>
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="flex justify-end mt-2">

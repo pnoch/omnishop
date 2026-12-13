@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   computeLocalDrops,
+  computeLocalDropGroups,
+  groupDropsByProduct,
   buildDropShareText,
   formatDropPct,
   type PriceDrop,
@@ -517,5 +519,135 @@ describe("buildDropShareText", () => {
     expect(buildDropShareText([], "24h", "pct")).toContain("24h");
     expect(buildDropShareText([], "7d", "pct")).toContain("7d");
     expect(buildDropShareText([], "30d", "pct")).toContain("30d");
+  });
+});
+function makeDrop(
+  productId: string,
+  distributorId: string,
+  dropPct: number,
+  dropAbs = dropPct,
+  overrides: Partial<PriceDrop> = {},
+): PriceDrop {
+  return {
+    productId,
+    productName: `Product ${productId}`,
+    modelNumber: `M-${productId}`,
+    distributorId,
+    distributorName: `Dist ${distributorId}`,
+    previousPrice: 100,
+    currentPrice: 100 - dropAbs,
+    currency: "USD",
+    dropPct,
+    dropAbs,
+    droppedAt: daysAgo(1),
+    ...overrides,
+  };
+}
+
+describe("groupDropsByProduct", () => {
+  it("keeps one group per product with the best row and a distributor count", () => {
+    const groups = groupDropsByProduct(
+      [
+        makeDrop("p1", "d1", 10),
+        makeDrop("p2", "d2", 20),
+        makeDrop("p1", "d3", 30),
+      ],
+      "pct",
+    );
+
+    expect(groups.map((group) => group.productId)).toEqual(["p1", "p2"]);
+    expect(groups[0]!.best.distributorId).toBe("d3");
+    expect(groups[0]!.distributorCount).toBe(2);
+    expect(groups[0]!.drops.map((drop) => drop.distributorId)).toEqual([
+      "d3",
+      "d1",
+    ]);
+  });
+
+  it("honours the absolute sort and dedupes repeated distributors", () => {
+    const groups = groupDropsByProduct(
+      [
+        makeDrop("p1", "d1", 50, 5),
+        makeDrop("p1", "d2", 10, 20),
+        makeDrop("p1", "d2", 15, 25),
+        makeDrop("p2", "d3", 1, 30),
+      ],
+      "abs",
+    );
+
+    expect(groups.map((group) => group.productId)).toEqual(["p2", "p1"]);
+    expect(groups[1]!.best.distributorId).toBe("d2");
+    expect(groups[1]!.best.dropAbs).toBe(25);
+    expect(groups[1]!.distributorCount).toBe(2);
+  });
+});
+
+describe("computeLocalDropGroups", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("limits products, not distributor rows", () => {
+    const p1 = makeProduct({
+      id: "p1",
+      listings: [
+        {
+          distributorId: "d1",
+          priceHistory: [
+            makePricePoint(daysAgo(5), 100),
+            makePricePoint(hoursAgo(1), 80),
+          ],
+        },
+        {
+          distributorId: "d2",
+          priceHistory: [
+            makePricePoint(daysAgo(5), 100),
+            makePricePoint(hoursAgo(1), 70),
+          ],
+        },
+      ],
+    } as any);
+    const p2 = makeProduct({
+      id: "p2",
+      listings: [
+        {
+          distributorId: "d3",
+          priceHistory: [
+            makePricePoint(daysAgo(5), 100),
+            makePricePoint(hoursAgo(1), 90),
+          ],
+        },
+      ],
+    } as any);
+
+    const groups = computeLocalDropGroups([p1, p2], "7d", "USD", "pct", 1);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.productId).toBe("p1");
+    expect(groups[0]!.distributorCount).toBe(2);
+  });
+});
+
+describe("buildDropShareText grouping", () => {
+  it("lists each product once with the extra distributor count", () => {
+    const text = buildDropShareText(
+      [
+        makeDrop("p1", "d1", 10),
+        makeDrop("p1", "d2", 20),
+        makeDrop("p2", "d3", 5),
+      ],
+      "7d",
+      "pct",
+    );
+
+    expect(text.match(/Product p1/g)).toHaveLength(1);
+    expect(text).toContain("Dist d2 +1 more");
+    expect(text.indexOf("Product p1")).toBeLessThan(
+      text.indexOf("Product p2"),
+    );
   });
 });
