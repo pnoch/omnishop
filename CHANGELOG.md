@@ -948,6 +948,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Rebranded the project from Product Stock Finder to OmniShop across the repo,
   npm package, Expo slug, URL scheme, native module names, cache directories,
   backup format, documentation, and release tooling.
+- Rebranded the app to **OmniShop** with a new icon, adaptive icon, monochrome
+  notification icon, splash art, and matching web/desktop icons. The package /
+  bundle id, slug, scheme, storage keys, and signing key are unchanged.
 - New store identities: Android `app.siamcreations.omnishop`, iOS
   `app.siamcreations.omnishop`, desktop `app.siamcreations.omnishop.desktop`.
   Android `versionCode` is now 4. Existing installs under the old bundle id do
@@ -958,24 +961,10 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Legacy backups (`product-stock-finder-backup`), the old OAuth scheme,
   `PSF_*` env vars, cookie jars, and desktop data directories are still
   accepted or migrated on first use.
-
-### Security
-
-- Cleared production audit advisories: `node-forge` 1.4.3, `qs` 6.16.1,
-  `decode-uri-component` 0.5.1, `glob` 14.0.2, `minimatch` 11.0.1. The
-  obsolete node-forge patch was removed; `deepmerge` remains a documented
-  no-fix ignore.
-
-## [Unreleased]
-
-### Security
-
-- Share invitations require a verified email. Both invite paths silently skip
-  unverified accounts, closing a pre-registration takeover of invite-only
-  shares (password login does not require verification).
-- Product-page hops extracted from scraped HTML are pinned to the search
-  origin, so a compromised result page cannot make the server fetch arbitrary
-  hosts (SSRF).
+- Fresh installs start with an empty watchlist. The demo seed
+  (`lib/launch-seed.ts`) is removed from the mobile and desktop launch paths;
+  `lib/sample-data.ts` still supplies preview/detail listings for CRS804/CRS326
+  when a user adds them.
 
 ### Fixed
 
@@ -994,15 +983,18 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Production starts by applying committed migrations; CI applies them and fails
   on schema drift instead of generating a migration on the fly.
 
-### Changed
+### Security
 
-- Rebranded the app to **OmniShop** with a new icon, adaptive icon, monochrome
-  notification icon, splash art, and matching web/desktop icons. The package /
-  bundle id, slug, scheme, storage keys, and signing key are unchanged.
-- Fresh installs start with an empty watchlist. The demo seed
-  (`lib/launch-seed.ts`) is removed from the mobile and desktop launch paths;
-  `lib/sample-data.ts` still supplies preview/detail listings for CRS804/CRS326
-  when a user adds them.
+- Share invitations require a verified email. Both invite paths silently skip
+  unverified accounts, closing a pre-registration takeover of invite-only
+  shares (password login does not require verification).
+- Product-page hops extracted from scraped HTML are pinned to the search
+  origin, so a compromised result page cannot make the server fetch arbitrary
+  hosts (SSRF).
+- Cleared production audit advisories: `node-forge` 1.4.3, `qs` 6.16.1,
+  `decode-uri-component` 0.5.1, `glob` 14.0.2, `minimatch` 11.0.1. The
+  obsolete node-forge patch was removed; `deepmerge` remains a documented
+  no-fix ignore.
 
 ## [5.28.2] - 2026-10-25
 
