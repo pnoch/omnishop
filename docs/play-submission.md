@@ -8,7 +8,11 @@ names below are stable even when the button labels are not.
 ## Before you start
 
 - [ ] Play Console account approved. Choose personal vs organization once;
-      switching later means a new developer account and listing.
+      switching later means a new developer account and listing. No legal
+      entity is registered yet, so only a **personal** account can be verified
+      today: organization accounts require a legal entity and D-U-N-S
+      verification, and a personal account publishes under the holder's legal
+      name.
 - [ ] Upload key backed up: `credentials/keystore.properties` and the keystore it
       points at. The AAB is signed by `CN=Product Stock Finder`
       (`3D:4B:56:…:9E:CC`); Play App Signing enrolls on first upload and losing

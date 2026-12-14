@@ -187,9 +187,9 @@ answer “No” unqualified. The audit document explains the distinction.
 3. **`docs/HANDOVER.md` is only a pointer** to this file; do not keep a second
    state snapshot there. `product_thumbnails` is covered directly by
    `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
-4. **License metadata is `UNLICENSED`; there is no `LICENSE` file.** Add a
-   `LICENSE` naming the copyright holder before making the repo public; a
-   private commercial app is all-rights-reserved by default.
+4. **License is proprietary.** `LICENSE` names Panoch Stitsart as the copyright
+   holder; both `package.json` files use `SEE LICENSE IN LICENSE`. If a company
+   is registered later, assign the IP and update the notice.
 5. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
    in-memory). Production refuses `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1.
    Scaling requires a shared Redis store and an async limiter.
