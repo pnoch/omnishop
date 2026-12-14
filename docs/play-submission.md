@@ -250,7 +250,9 @@ adb shell appops set app.siamcreations.omnishop SYSTEM_ALERT_WINDOW allow
 
 A personal developer account created after 13 November 2023 cannot publish to
 production until 12 testers have stayed opted in to a closed test for 14
-continuous days. Treat it as the launch gate, not an optional trial.
+continuous days. Treat it as the launch gate, not an optional trial. The
+tester roster, 14-day script and feedback template are in
+`docs/closed-testing.md`.
 
 1. Test and release → Testing → Closed testing → Create track.
 2. Add at least 12 testers (email list or Google Group). They must accept the

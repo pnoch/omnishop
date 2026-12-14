@@ -144,7 +144,8 @@ with its fix.
    **Decided 2026-12-14:** launch on a personal account — developer name
    `SiamCreations`, legal name Panoch Stitsart displayed. Company registration
    and the organization account are deferred until traction; new personal
-   accounts need closed testing with 12 testers for 14 days before production.
+   accounts need closed testing with 12 testers for 14 days before production
+   (run kit: `docs/closed-testing.md`).
 2. **Firebase + FCM** — `google-services.json` for
    `app.siamcreations.omnishop` in the repo root, the FCM V1 service account in
    the Expo project, then `pnpm check:push`, rebuild, and the killed-app push
