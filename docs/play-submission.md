@@ -29,6 +29,12 @@ names below are stable even when the button labels are not.
 - [ ] Read `play-data-safety-audit.md`; the Data safety table below reflects the
       2026-12-13 audit.
 
+**Decision (2026-12-14):** launch on a personal Play account under Panoch
+Stitsart with the developer name `SiamCreations`. Company registration and the
+organization account are deferred until there is traction; a new personal
+account must pass closed testing with 12 testers for 14 days before production
+access (§4).
+
 ## 1. Create the app
 
 Play Console → All apps → Create app.
@@ -239,6 +245,22 @@ For scripted runs, grant the overlay without the settings screen:
 ```bash
 adb shell appops set app.siamcreations.omnishop SYSTEM_ALERT_WINDOW allow
 ```
+
+### Closed testing (new personal accounts)
+
+A personal developer account created after 13 November 2023 cannot publish to
+production until 12 testers have stayed opted in to a closed test for 14
+continuous days. Treat it as the launch gate, not an optional trial.
+
+1. Test and release → Testing → Closed testing → Create track.
+2. Add at least 12 testers (email list or Google Group). They must accept the
+   opt-in link, install the build, and stay opted in for the full window.
+3. Roll out the same AAB, collect feedback and fix blockers.
+4. After the window, apply for production access in the closed-testing
+   dashboard and wait for Google's review.
+
+Organization accounts are exempt from the 12-tester rule; that is the main
+reason to revisit incorporation once the app has traction.
 
 ## 5. Production
 
