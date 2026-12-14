@@ -4,6 +4,75 @@ Notable changes to OmniShop. The version is kept in lockstep across
 `package.json`, `app.config.ts`, `desktop/package.json`,
 `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
 
+## [Unreleased]
+
+### Added
+
+- Desktop parity for Sourcing and Plan order, marketplace price updates from
+  the product page, and landed-cost preferences in Settings. The desktop app
+  now covers the same procurement loop as mobile.
+- Drops groups movers by product: one row per product with its best
+  distributor/drop and an `N distributors` count, instead of one row per
+  listing. Mobile, the Home leaderboard and desktop share the grouped model.
+- Phones (<600 px) show a compact Rates list — one row per currency with code,
+  per-USD rate, change and sparkline — while tablet/desktop keep the
+  12-currency grid.
+- `pnpm android:preflight` checks AAB/APK hashes, package and version identity,
+  targetSdk, ABIs, signing SHA-256, review-sensitive permissions and store
+  images; `pnpm store:assets` also emits the 512×512 Play icon.
+- `pnpm smoke:prod` and a six-hour workflow that opens one GitHub issue on
+  failure, comments on repeat failures and closes it on recovery.
+- Backups are restore-tested before publishing: the publish job imports every
+  dump into scratch MySQL, keeps a rolling release instead of expiring
+  artifacts, runs on every push to `main`, and can mirror verified dumps to a
+  second machine with `pnpm db:backup:pull`.
+- A desktop interaction E2E (`pnpm e2e:desktop`) drives navigation,
+  watchlist → product detail, alerts, Plan order, Sourcing, a persisted
+  currency change, search and Rates/Drops.
+
+### Changed
+
+- Production refuses `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1 at startup;
+  the in-process limiter (including paid-API caps) is now an enforced
+  single-replica invariant instead of a comment.
+- The OAuth server routes are split into email routes, provider routes, shared
+  helpers, state and tickets, leaving `server/_core/oauth.ts` as a small
+  registrar. Behaviour is unchanged; the source guards and 39 OAuth tests still
+  pass.
+- The Play data-safety answers and `app/privacy.tsx` now cover account IDs,
+  search queries, AI keys/prompts, marketplace cookies, imported files,
+  crash-report routing and backups that outlive deletion. Evidence lives in
+  `docs/play-data-safety-audit.md`.
+- Dependency set moved to Expo 58.1.3 and React Native 0.88.2; desktop to
+  TypeScript 6, Vite 8 and plugin-react 6, with Expo modules aliased to stubs in
+  the desktop graph.
+
+### Fixed
+
+- Sourcing edits the sell price in the currency the field displays, and the
+  Sourcing/Plan order flows land on the Ship to section.
+- Android survives a rejected foreground-service start, APK-only builds no
+  longer exit 1 after a successful build, and the diagnostics test push goes to
+  the device whose row was pressed.
+- Deleting an account clears its push rows, and the privacy copy discloses
+  crash-report routing.
+- App-wide UX pass from the screen review.
+
+### Security
+
+- Cleared the 14 production advisories published on 2026-12-04 and the
+  `css-what` advisories after the Expo patch set; `deepmerge` remains the only
+  documented no-fix ignore.
+
+### Maintenance
+
+- Hook coverage sweep plus direct tests for the auth data layer, the core API
+  client and every non-screen hook: statements 72.2% → 84.4%.
+- Docs: refreshed `design.md`, added the Play and App Store runbooks and the
+  fresh-session handover; docs counts are checked against the scraper registry
+  without a copied distributor list.
+- `preinstall`/`preverify` fail fast on a Node version below 22.13.
+
 ## [5.32.69] - 2026-11-29
 
 ### Maintenance
