@@ -1,9 +1,9 @@
 # Handover — OmniShop (continue in a new session)
 
-**Written:** 2026-12-12 · **Version:** `5.32.69` · **Android:** versionCode 80
-**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `41f6e9d1` + this
-handover commit (the only change after it), clean tree
-**CI:** green on `41f6e9d1` (check · docker · rust)
+**Written:** 2026-12-14 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `651895af` + this
+handover commit (docs only), clean tree
+**CI:** green on `651895af` (check · docker · rust)
 
 Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 (release history). If they disagree, `AGENTS.md` wins.
@@ -16,15 +16,20 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
   companion. Local-first when signed out; syncs when signed in.
 - **4,630 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
   against gates 70/66/71.5/71.
-- **Before every push: `pnpm verify`.** See §8 for why. CI adds the browser and
-  Expo gates.
+- **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
+  E2E gates. Docs are tested too.
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **The December Dependabot queue is cleared** (2026-12-11). The rule stands
-  for any future branch: never merge one whose lockfile predates the security
-  pins; apply the change on `main` and let CI prove it (§6).
+- **The current Android build is current** (rebuilt after the Drops/Rates UI):
+  AAB `dd6f0ed8…`, versionCode 80, preflight 12/12, device-checked on Android
+  14. It has **not** been uploaded to Play.
+- **Search/Discover are deliberately separate.** Discover already combines
+  search and browse; `/search` is the deep-link/desktop route. Do not merge
+  without tester evidence.
 - **Do not unify the three listing-merge rules.** They look alike and are not
   (`AGENTS.md`).
+- **Keep one server replica.** Rate limits are in-process; production refuses
+  `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1.
 
 ---
 
@@ -40,21 +45,22 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:rust` | desktop Tauri tests pass |
 | Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
-| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget 610/700 KB |
-| Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, 50–65 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
+| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
+| Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Backups | newest `omnishop-20261211-145716.sql.gz.enc` (25 tables, 0.31 MB); rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
+| Android | AAB `dd6f0ed8…`, APK `bc91b1d1…`; preflight 12/12; x86_64 device check PASS |
+| Backups | newest `omnishop-20261214-002836.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
 
 ## 2. Start here — pick one
 
-**A. Credentials arrived** (the only path to launch) → §5, in the order listed.
-The Play Console account has the longest lead time; start it first.
+**A. Credentials arrived** (the only path to launch) → §5, in order. The Play
+Console account has the longest lead time; start it first.
 
-**B. You want to improve code** → §6. The Dependabot queue is cleared
-(2026-12-11); what remains is judgement calls, docs and documented debt.
+**B. You want to improve code** → §6. The dependency and coverage work is
+done; what remains is one product call, docs, LICENSE and scaling debt.
 
 **C. Something is broken** → §8 lists every failure mode that cost time here,
 with its fix.
@@ -68,159 +74,43 @@ with its fix.
   Fixed disclosures for account IDs, search queries, AI keys/prompts,
   marketplace cookies, imported files, crash-report routing and backups that
   outlive deletion; `app/privacy.tsx` and the Play answers are updated.
-- **Production smoke alerting (2026-12-13).** The six-hour Production smoke
-  workflow now opens one GitHub issue on failure, comments on it for repeat
-  failures, and closes it on recovery. No more relying on someone noticing a
-  red Actions run.
+- **Production smoke alerting (2026-12-13).** The six-hour workflow opens one
+  GitHub issue on failure, comments on repeat failures and closes it on
+  recovery. The success path was verified with no issue noise.
 - **Android rebuilt for the UI changes (2026-12-13).** The Drops/Rates work
   landed after the previous AAB, so APK/AAB were rebuilt at versionCode 80:
   preflight 12/12 (including bundletool), signing identity preserved, and the
-  x86_64 device check passed on Android 14. `android-latest` and §10 hold the
-  new hashes.
-- **Rates compact list (2026-12-13).** Phones (<600 px) now show one compact
-  row per currency — code, per-USD rate, change and sparkline — while tablet
-  and desktop keep the 12-currency grid. Formatting/sparkline helpers are
-  shared with the card; list/grid tests, web layout/contrast and the desktop
-  E2E pass.
-- **Movers grouped by product (2026-12-13).** Drops now groups per-distributor
-  rows into one row per product: best distributor/drop, `N distributors`, and
-  grouped share text. `computeLocalDropGroups` limits products (not rows) and
-  the mobile Drops screen, Home leaderboard and desktop page/leaderboard all
-  use the shared `DropGroup` model. Browser layout/contrast, desktop audit and
-  the 9-step desktop E2E pass.
-- **Desktop E2E (2026-12-12).** `pnpm e2e:desktop` drives the built desktop
-  bundle in Chromium: sidebar navigation, seeded watchlist → product detail,
-  alerts, Plan order, Sourcing, a persisted currency change, the search modal
-  and Rates/Drops. 9/9 steps pass; CI runs it after `audit:desktop`.
+  x86_64 device check passed on Android 14. `android-latest` has the new hashes.
+- **Rates compact list (2026-12-13).** Phones (<600 px) show one compact row per
+  currency — code, per-USD rate, change and sparkline; tablet/desktop keep the
+  12-currency grid. Shared formatting/sparkline helpers; list/grid tests pass.
+- **Movers grouped by product (2026-12-13).** Drops groups per-distributor rows
+  into one row per product: best distributor/drop, `N distributors`, grouped
+  share text. `computeLocalDropGroups` limits products, not rows; mobile,
+  Home leaderboard and desktop use the shared `DropGroup` model.
+- **Desktop E2E (2026-12-12).** `pnpm e2e:desktop` drives the built Tauri web
+  bundle in Chromium: navigation, watchlist → product detail, alerts, Plan
+  order, Sourcing, a persisted currency change, search modal and Rates/Drops.
+  9/9 steps; CI runs it after `audit:desktop`.
 - **OAuth split complete (2026-12-12).** `server/_core/oauth.ts` is a 13-line
-  registrar (was 1,141). Email auth routes live in `oauth-email-routes.ts`
-  (481 lines), provider routes in `oauth-provider-routes.ts` (468), shared
-  rate-limit/response helpers in `oauth-common.ts` (63), and signed state /
-  single-use tickets in `oauth-state.ts` / `oauth-tickets.ts`. All 39 OAuth
-  tests pass and the source-scanning guards read the new modules.
-- **Auth data layer coverage (2026-12-12).** `hooks/auth-api.ts` moved from
-  23.2% to 92.0% with 18 tests: device headers, web/native user fetch,
-  login/register with native token persistence, forgot/reset/change password,
-  deletion with local wipe and resend. The auth path is now covered end to end.
-- **Core API client coverage (2026-12-12).** `lib/_core/api.ts` moved from
-  1.4% to 98.6% with 11 tests: native bearer vs web cookie auth, header merges,
-  URL joining, JSON/text/error mapping, `getMe`, logout, web session bootstrap
-  and OAuth ticket exchange.
-- **Play preflight (2026-12-12).** `pnpm android:preflight` checks AAB/APK
-  hashes, package, `versionName` vs `package.json`, `versionCode` vs
-  `app.config.ts`, targetSdk 36, both ABIs, the preserved signing SHA-256, the
-  review-sensitive permissions, store-image dimensions and (when
-  `BUNDLETOOL_JAR` is set) bundletool validate/build-apks. `pnpm store:assets`
-  now also emits the 512×512 Play icon.
-- **Hook coverage sweep complete (2026-12-12).** Final batch:
-  `use-watchlist-remove` (94.1%), `use-app-sync` (86.2%) and
-  `use-product-detail-data` (90.0%) — 25 direct tests for removal/undo and
-  notification restore, sync setup/foreground retry/revoked handlers, and
-  local-first detail loading with alternatives. Every non-screen hook now has
-  direct coverage (the four screen-composition hooks are excluded in
-  `vitest.config.ts`). Overall 72.2/68.0/72.9/73.6 → 83.1/75.5/83.3/85.4
-  across 13 hook suites.
-- **Hook coverage, batch five (2026-12-12).** `use-auth` (97.7%) and
-  `use-drops-data` (91.9%) now have 22 direct tests: shared-store auth,
-  cached-native boot, in-flight fetch dedup, TTL refresh, login/register,
-  recovery wrappers and resilient logout; drops focus loading, local/global
-  tabs, cache reuse, auth gating, navigation and share outcomes. Coverage
-  79.9/74.0/79.4/82.1 → 81.4/74.8/81.3/83.6.
-- **Hook coverage, batch four (2026-12-12).** `use-product-reminders` (79.4%)
-  and `use-account-section` (92.9%) now have 24 direct tests: any/distributor
-  watch scopes, permission-denied saves, removed-notification cleanup and
-  dated reminders with replaced-notification cancellation; provider discovery,
-  resend, password validation/change, deletion guards/success and native OAuth.
-  Coverage 78.4/72.9/78.2/80.3 → 79.9/74.0/79.4/82.1.
-- **Hook coverage, batch three (2026-12-12).** `use-connected-marketplaces`
-  (90.8%) and `use-login-modal` (90.5%) now have 25 direct tests: marketplace
-  plan resolution (listing/search/navigation), verification success,
-  unavailable, network and missing-context paths, listing readers and
-  disconnect outcomes; provider discovery, validation, login/register,
-  forgot-password API/callback and OAuth native cancel/success. Coverage
-  76.7/71.8/76.7/78.5 → 78.4/72.9/78.2/80.3.
-- **Hook coverage, batch two (2026-12-12).** `use-product-alerts` (85.1%) and
-  `use-watchlist-filters` (98.1%) now have 22 direct tests: percentage
-  baselines/presets, best-offer and duplicate/unsaved/error alerts; settings
-  hydration, live price range, persistence, tag counts, acquired filtering,
-  grouped sections and clear-all. Coverage 74.8/70.0/75.2/76.5 →
-  76.7/71.8/76.7/78.5.
-- **Expo 58.1.3 patch set (2026-12-12).** `check:expo` flagged
-  `expo@58.1.3`, `expo-file-system@58.0.18` and `expo-router@58.1.0`; the three
-  specs were updated directly (the Expo CLI's `pnpm add` needs `-w` at this
-  workspace root). Full verify, web layout/contrast, Android rebuild,
-  `bundletool validate`/`build-apks` and the API 34 device check pass. New
-  artifacts are on `android-latest` and hashed in §10.
-- **Direct hook coverage (2026-12-12).** `use-compare-screen` (80.1%) and
-  `use-alerts-data` (85.7%) were at 0% because screen tests mocked them. 24
-  direct tests now cover series selection and the 5-series cap, trends,
-  cross-alerts, CSV export and sharing; alerts load/error, toggle, delete,
-  snooze, edit, re-arm, reschedule success/failure and subscription cleanup.
-  Overall coverage 72.2/68.0/72.9/73.6 → 74.8/70.0/75.2/76.5.
-- **Production smoke is one command (2026-12-12).** `pnpm smoke:prod` checks
-  healthz, the DB-backed status, the superjson tRPC path, the Expo shell,
-  client-error intake and thumbnail validation; `-- --strict` also requires a
-  completed warmer tick. It has a local mock-server test (healthy, cold,
-  failing, JSON) and ran 6/6 against production. A scheduled
-  `Production smoke` workflow runs the same checks every six hours and can be
-  dispatched manually.
-- **Backups are restore-tested (2026-12-11).** `pnpm db:restore` now accepts
-  `.sql.gz.enc` directly and decrypts on the fly; a separate publish job in
-  the nightly workflow imports every new dump into a scratch MySQL and only
-  attaches it to the release if the import yields 20+ tables and readable
-  `users`/`price_cache` counts. A local drill restored 25 tables, 1 user and
-  1 price; the production publish job restored 25 tables, users=1,
-  price_cache=496. A wrong passphrase exits with `bad decrypt` and writes
-  nothing.
-- **Dependency queue cleared (2026-12-11).** Seven Dependabot PRs resolved on
-  `main` one at a time: the JS-only half of #28 (navigation, tRPC 11.36.8,
-  react-query, impit, jose, mysql2, prettier), superjson 2, dotenv 18,
-  jsdom 31, tailwind-merge 3, setup-node 7.2.0, and desktop TypeScript 6.
-  React and the seven Expo-native packages stay on the SDK 58 list until Expo
-  publishes matching versions; `tauri-action` v1 waits for the next desktop
-  release. jsdom 31 exposed RN style arrays in five DOM mocks — fixed with
-  `tests/flatten-style.ts`. Tailwind-merge 3 also ran the layout, contrast and
-  desktop audits. AAB/APK rebuilt and device-checked on Android 14.
-- **`pnpm android:check` — one-command device pass.** Installs the release APK,
-  dismisses onboarding and the notification prompt, grants the overlay with
-  `appops`, enables Background refresh and verifies the foreground service and
-  channel. Tested on an API 34 emulator; the ARM APK cannot run on an x86
-  emulator, so pass `--apk=` an x86_64 build there (§7). Parser tests: 4.
-- **App-wide UX pass** from a screen review: watchlist leads with the **basket
-  value** and shows the all-offers sum secondarily; “Watch for restock” is
-  hidden when in stock; Sourcing/Plan order deep-link to **Ship to** (split out
-  of Display); Available Now has a Connect action; tablet web content is centred
-  at 720 px; the primary Check label survives 320 px; switches have a 44 px hit
-  area (source-guarded); the 10 px floor is 11 px; Alerts/Stats/Drops/Rates/
-  Discover copy and hierarchy simplified.
-- **Android foreground service survives a rejected start.** Android 12+
-  background starts and Android 15's six-hour dataSync cap both throw from
-  `startForeground`; it is caught, logged, stopped, and `START_NOT_STICKY`
-  instead of killing the process. Play's declaration text is in
-  `docs/play-submission.md`.
-- **Desktop parity**: Plan order, Sourcing (buy/sell margins, inline editing),
-  marketplace manual prices, and the landed-cost preferences all exist on
-  desktop. Shared logic lives in `lib/build-order.ts`, `lib/reseller.ts` and
-  `lib/destination.ts` so mobile and desktop cannot drift.
-- **Submission runbooks**: `docs/play-submission.md` and `docs/ios-submission.md`
-  — app records, data-safety/App Privacy answers, deletion URLs, content
-  ratings, review notes, FGS/overlay justifications, bundletool checks and the
-  device drill.
-- **Dependency batch**: concurrently 10, web-push 4 (ESM-only — named imports
-  are mandatory), all nine CI action pins, Vite 8 + plugin-react 6 (desktop
-  entry 250 → 154 kB), the Rust majors (`scraper` 0.29, `playwright-rs` 0.21,
-  `reqwest` 0.13), `css-what` 8.1.0 (tested with cheerio + Metro), and
-  react-native 0.88.2. `check:expo` now gates the Expo native set.
-- **Account deletion** now clears `push_delivery_log`; the privacy policy and
-  Play data-safety answers declare crash diagnostics, retention and the public
-  deletion URL.
-- **Backups** also land on a rolling `db-backups` release (no expiry, newest
-  seven), and `pnpm db:backup:pull` mirrors them to another machine with digest
-  verification.
-- Recent releases: v5.32.69 dependabot split/Express-5 params · v5.32.68 route
-  boundary guard · v5.32.67 client crash reporting · v5.32.66 percentage-alert
-  E2E · v5.32.65 encrypted backups/reporter · v5.32.64 desktop drop rule.
-  Design records: `docs/superpowers/specs/`; notes: `CHANGELOG.md`.
+  registrar (was 1,141). Email routes (`oauth-email-routes.ts`), provider routes
+  (`oauth-provider-routes.ts`), shared helpers (`oauth-common.ts`), state
+  (`oauth-state.ts`) and tickets (`oauth-tickets.ts`) are separate; all 39
+  OAuth tests and source guards pass.
+- **Auth + API coverage (2026-12-12).** `hooks/auth-api.ts` 23.2% → 92.0%,
+  `lib/_core/api.ts` 1.4% → 98.6% with 29 tests covering device headers,
+  native/web auth, login/register, recovery, deletion, session bootstrap and
+  OAuth ticket exchange.
+- **Play preflight + 512 icon (2026-12-12).** `pnpm android:preflight` checks
+  AAB/APK hashes, package, versions vs source, targetSdk 36, ABIs, exact
+  signing SHA-256, review-sensitive permissions, store-image dimensions and
+  optional bundletool. `pnpm store:assets` now emits the 512×512 Play icon.
+- **Hook coverage sweep (2026-12-12).** 13 hooks covered by 142 new direct
+  tests; every non-screen hook now has direct coverage. Statements 72.2% →
+  84.4%.
+- **Restore-tested backups, production smoke, dependency queue** — the nightly
+  publish job imports each dump into scratch MySQL before publishing; the
+  Dependabot queue and the Expo 58.1.3 patch set are applied on `main`.
 
 ---
 
@@ -230,23 +120,27 @@ with its fix.
   source of truth signed out; `lib/sync.ts` syncs signed in (LWW + tombstones,
   three distinct merge rules — do not unify).
 - **Server** (`server/`) — Express + tRPC v11 + Drizzle/MySQL on Railway as a
-  Docker image; serves the web SPA same-origin (`server/spa.ts`).
+  Docker image; serves the web SPA same-origin (`server/spa.ts`). Auth routes
+  are split under `server/_core/oauth-*`; `_core/` is framework-level, hands off.
 - **Desktop** (`desktop/`) — Tauri + Vite + React, versioned in lockstep with
   the root. Shares `lib/`, `shared/`, storage. Expo imports are stubbed (§8).
 - **Images** — `images.get` returns a content-addressed thumbnail URL;
   `/api/thumb/<id>/<w>.webp?v=<hash>` encodes once into `product_thumbnails`,
   then serves immutable with ETag/304.
+- **Drops/Rates** — shared `DropGroup`/`computeLocalDropGroups`; FX formatting
+  and sparkline helpers are shared by the card grid and phone list.
 - **Auth** — email/password + Google/Apple OAuth; session cookie; devices bound
-  per account. `server/_core/` is framework-level: hands off.
+  per account. Provider state/tickets are single-use and device-bound.
 
 ---
 
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `0e9b0fb3…`), passes `bundletool validate` and
-   `build-apks`, targetSdk 36, arm64 + armv7. Click-path and all form answers:
-   `docs/play-submission.md`. Assets: `pnpm store:assets`.
+   (versionCode 80, `dd6f0ed8…`), passes preflight 12/12 including bundletool,
+   targetSdk 36, arm64 + armv7. Click-path and all form answers:
+   `docs/play-submission.md`; data-safety evidence:
+   `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
 2. **Firebase + FCM** — `google-services.json` for
    `app.siamcreations.omnishop` in the repo root, the FCM V1 service account in
    the Expo project, then `pnpm check:push`, rebuild, and the killed-app push
@@ -277,33 +171,35 @@ Two Play **review risks** are documented with justifications and fallbacks in
 Android 15) and the 1×1 `SYSTEM_ALERT_WINDOW` overlay used for background
 rendering. Internal testing first is the right call.
 
+One Data safety decision remains explicit: if Play treats a user-initiated
+AI/distributor request as “sharing”, mark the search/AI row as shared — do not
+answer “No” unqualified. The audit document explains the distinction.
+
 ---
 
 ## 6. Open engineering items (unblocked, not urgent)
 
-1. **Dependabot queue — cleared 2026-12-11.** #28's JS-only half, superjson
-   2, dotenv 18, jsdom 31, tailwind-merge 3, setup-node 7.2.0 and desktop
-   TypeScript 6 are on `main`, each verified with `pnpm verify` (tailwind-merge
-   also with the layout, contrast and desktop audits). Held: React and the
-   seven Expo-native packages until Expo lists matching versions, and
-   `tauri-action` v1 until the next desktop release. Any future Dependabot
-   change: apply it on `main`, never merge a branch whose lockfile predates the
-   security pins, and do not let one revert `css-what`, `web-push`, or the
-   Expo/React pins. `@types/node` stays 22 (runtime is Node 22).
-2. **Judgement call from the UX review, not a defect**: merging Search and
-   Discover into one browse/add surface.
-3. **`design.md` (root)** is the product/UI spec; refreshed 2026-12-11. Update
+1. **Search/Discover merge** — the only open product call. Recommendation:
+   keep separate. Discover is the browse + search surface; `/search` exists for
+   deep links and desktop. Revisit only with tester/analytics evidence.
+2. **`design.md` (root)** is the product/UI spec, refreshed 2026-12-13. Update
    it when screens change — there is no `docs/design.md`.
-4. **`docs/HANDOVER.md` is only a pointer** to the root handover; do not keep a
-   second state snapshot there. `product_thumbnails` is covered directly by
+3. **`docs/HANDOVER.md` is only a pointer** to this file; do not keep a second
+   state snapshot there. `product_thumbnails` is covered directly by
    `tests/thumbnails-db.test.ts` (row shape, replacement, purge).
-5. **No `LICENSE` file / `license` field.** Decide before making the repo
+4. **No `LICENSE` file / `license` field.** Decide before making the repo
    public; a private commercial app is all-rights-reserved by default.
-6. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
-   in-memory). Production startup now refuses `RATE_LIMIT_REPLICAS` or
-   `WEB_CONCURRENCY` > 1, because each replica would loosen every limit
-   (including paid-API caps). Scaling requires a shared store (Redis) and an
-   async limiter; until then keep one replica.
+5. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
+   in-memory). Production refuses `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1.
+   Scaling requires a shared Redis store and an async limiter.
+6. **Dependabot queue cleared 2026-12-11.** Apply future updates on `main`;
+   never merge a branch whose lockfile predates the security pins. Held: React
+   and the Expo-native set until Expo lists matching versions; `tauri-action`
+   v1 until the next desktop release. `@types/node` stays 22.
+7. **Component size debt**: `product-card.tsx` 531 lines,
+   `price-alert-modal.tsx` 452, `notifications-section.tsx` 441,
+   `settings.tsx` 440. Split only when touching them, not as a standalone
+   refactor.
 
 ---
 
@@ -322,6 +218,8 @@ pnpm build:desktop && pnpm audit:desktop && pnpm e2e:desktop
 pnpm budget:web
 pnpm smoke:prod                 # production; add -- --strict for the warmer
 pnpm android:preflight          # AAB/APK, signing, permissions, store images
+BUNDLETOOL_JAR=~/bundletool.jar pnpm android:preflight -- --require-bundletool
+pnpm store:assets               # Play screenshots, feature graphic, 512 icon
 pnpm android:check              # a connected phone; see below
 ```
 
@@ -346,6 +244,8 @@ RUN_DB_TESTS=1 TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3308/psf_test pnpm 
 `expo prebuild` regenerates `android/`, so a second script run deletes the
 artifact the first one built — run `all` once. If `:app:packageReleaseBundle`
 aborts with no text, rerun `cd android && ./gradlew :app:bundleRelease`.
+After any app-JS change, rebuild and re-run `pnpm android:preflight`; the AAB
+on disk is otherwise stale.
 
 **Device check on an emulator**: the ARM APK cannot run on x86. Build a
 temporary x86_64 APK with production URLs:
@@ -365,59 +265,57 @@ Gradle task.
 
 ## 8. Gotchas that cost time (all fixed — keep them fixed)
 
-- **Run `pnpm verify` before pushing.** A new test file once introduced an
-  unused variable that `lint` caught only after the push. Docs are tested too:
-  `tests/agents-doc-drift.test.ts` checks the distributor/parser/catalog counts
-  and registry pointers in `design.md`, AGENTS.md and the store listing, so a
-  docs-only commit can still fail the suite.
-- **Use Node 22 for every gate.** The default shell is Node 20.19.6, but the
-  repo needs >=22.13 and jsdom 31 needs ^22.22.2 — on Node 20 its worker dies
-  with `Cannot read properties of undefined (reading 'bind')` because
-  `zlib.createZstdDecompress` does not exist. Export
-  `/home/pnoch/.nvm/versions/node/v22.22.2/bin` first; a green run on Node 20
-  proves nothing about CI or production. `scripts/check-node.mjs` now runs on
-  preinstall and preverify, so `pnpm install` and `pnpm verify` fail fast with
-  the required version instead of a jsdom stack trace.
+- **Run `pnpm verify` before pushing.** Docs are tested too:
+  `tests/agents-doc-drift.test.ts` checks distributor/parser/catalog counts and
+  registry pointers in `design.md`, AGENTS.md and the store listing, so a
+  docs-only commit can still fail.
+- **Use Node 22 for every gate.** The default shell is Node 20.19.6; jsdom 31
+  needs ^22.22.2 and otherwise dies with `undefined (reading 'bind')`.
+  `scripts/check-node.mjs` runs on preinstall/preverify and fails fast.
 - **RN style arrays must not reach the DOM in tests.** jsdom 31's strict CSS
-  proxy throws `'set' on proxy: trap returned falsish for property '0'` when a
-  `react-native` mock passes `style={[a, b]}` straight to a div. Flatten with
-  `tests/flatten-style.ts`, exactly as react-native-web does.
-- **`check:expo` follows Expo's remote compatibility list.** When Expo ships a
-  patch, even a docs-only push fails until the listed packages are bumped. That
-  is the gate working. `npx expo install --check` names versions; bump, rebuild
-  Android, update the artifact hashes. This happened three times in December.
+  proxy throws `'set' on proxy: trap returned falsish for property '0'`; flatten
+  with `tests/flatten-style.ts`, as react-native-web does.
+- **`check:expo` follows Expo's remote compatibility list.** A patch can fail
+  even a docs-only push until the listed packages are bumped. `npx expo install
+  --check` names versions; bump, rebuild Android, update hashes. The Expo CLI's
+  `pnpm add` needs `-w` at this workspace root — set specs directly if needed.
+- **Artifacts go stale after app-JS changes.** Rebuild APK/AAB and re-run
+  preflight before upload; `android-latest` must match the bytes on disk.
+- **`pnpm android:preflight` needs store assets.** Run `pnpm store:assets`
+  first; the 512×512 icon is generated, not committed. Bundletool is skipped
+  unless `BUNDLETOOL_JAR` is set (use `--require-bundletool` for upload).
 - **Expo imports in the desktop graph must be aliased to stubs** (`expo-
   notifications`, `expo-secure-store` under `desktop/src/lib`, aliased in
-  `desktop/vite.config.ts`). Otherwise the bundler follows `expo` into
-  `expo-modules-core`'s type-only `.js` shims and fails with "No matching
-  export". Vite 8's optimizer honours `resolve.alias`; the Vite 6 esbuild mirror
-  was removed.
+  `desktop/vite.config.ts`); otherwise the bundler follows type-only `.js`
+  shims and fails. Vite 8 honours `resolve.alias`.
 - **Root and `desktop/` must pin the same React version.** A split copy sends
-  desktop-hook tests down a different React instance and fails with
-  `Cannot read properties of null (reading 'useState')`.
-- **Every switch needs `hitSlop`.** The layout gate measures buttons, not
-  switches; `tests/switch-hit-targets.test.ts` is the guard.
-- **Web settings live in IndexedDB**, not localStorage — E2E asserts via the UI.
-- **Chip selection is inline-styled** in react-native-web (no class, no
-  `aria-checked`); compare computed background colours.
+  desktop-hook tests down a different React instance (`useState` null).
+- **Every switch needs `hitSlop`.** `tests/switch-hit-targets.test.ts` guards
+  the 44 px target; the layout gate only measures buttons.
+- **Web settings live in IndexedDB**, not localStorage — E2E asserts via UI.
+- **Chip selection is inline-styled** in react-native-web; compare computed
+  background colours.
 - **Desktop toggle rows are `<label>` + hidden input** — click the label text,
   dismiss toasts first.
 - **A `RouteErrorBoundary` must stay cheap to import.** It reaches
   `lib/error-navigation.ts` specifically so it does not import `expo-router`.
 - **The Android migration history was missing 0023.** Production had the
-  `quietHours` column but no `__drizzle_migrations` row, so the next
-  `db:migrate` would have tried to add the column again and failed. Repaired
-  2026-12-11 by inserting the file's SHA-256; `db:migrate` is now a no-op and
-  37/37 files match. If you ever see a duplicate-column failure, compare the
-  SHA-256 of every `drizzle/*.sql` with `__drizzle_migrations` before touching
-  the schema.
-- **Backups: the GitHub scheduler is best effort.** The job runs hourly at :30
-  from 00:30–06:30 UTC *and on every push to main*, taking one dump per UTC
-  day. Do not expect a fixed 02:30 dump; a delayed slot recovers on the next.
+  `quietHours` column but no `__drizzle_migrations` row. Repaired 2026-12-11 by
+  inserting the file's SHA-256; `db:migrate` is now a no-op and 37/37 match.
+  If a duplicate-column failure appears, compare every `drizzle/*.sql` hash
+  with the table before touching the schema.
+- **Backups: the GitHub scheduler is best effort.** Hourly at :30 from
+  00:30–06:30 UTC plus every push to main; one dump per UTC day. A delayed slot
+  recovers on the next. The publish job restores into scratch MySQL before
+  attaching; a dump that will not import never reaches `db-backups`.
+- **Keep one replica.** Rate limits are in-process and include paid-API caps;
+  `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1 fails production startup.
 - **`contracts/credentials/` is gitignored and CI-guarded.** Never force-add.
-- **A comment is not a guard.** The watchlist card's own comment admitted the
-  value was not the basket; the screen still led with it. If a screen claims a
-  number or a rule, test that number at the boundary, not the wording.
+- **A comment is not a guard.** If a screen claims a number or a rule, test the
+  number at the boundary, not the wording.
+- **The desktop E2E seed runs once per context.** `addInitScript` runs on every
+  reload; the `__e2e_seeded` guard prevents the currency-persistence test from
+  re-seeding the fixture.
 
 ---
 
@@ -437,12 +335,12 @@ Gradle task.
    `:app:bundleRelease`; run `pnpm android:preflight` (with
    `BUNDLETOOL_JAR=... -- --require-bundletool` for the upload gate); upload
    APK + AAB + SHA-256 to `android-latest` and delete the previous version's
-   assets.
+   assets. **VersionCode 80 has not been uploaded** — keep it until the first
+   Play upload, then bump.
 7. Web: the deploy follows the Docker image; run `pnpm smoke:prod` (add
-   `-- --strict` once the warmer has ticked). It checks healthz, status,
-   the tRPC/superjson path, the SPA shell, client-error intake and thumbnail
-   validation.
-8. Play: `docs/play-submission.md`; iOS: `docs/ios-submission.md`.
+   `-- --strict` once the warmer has ticked).
+8. Play: `docs/play-submission.md` and `docs/play-data-safety-audit.md`; iOS:
+   `docs/ios-submission.md`.
 
 ---
 
@@ -459,10 +357,12 @@ Gradle task.
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
     grouped Drops and responsive Rates UI changes; preflight 12/12 and the
     x86_64 build passed the device check on Android 14.
-- **Backups:** release tag `db-backups` (prerelease, 7 assets);
-  newest `omnishop-20261211-145716.sql.gz.enc`; artifacts expire in 30 days,
-  release assets do not.
+- **Backups:** release tag `db-backups` (prerelease, 7 assets); newest
+  `omnishop-20261214-002836.sql.gz.enc` (restored 25 tables, users=1,
+  price_cache=496); artifacts expire in 30 days, release assets do not.
 - **Database:** `railway`, 37 migrations applied, 25 tables.
 - **`gh`** is authenticated as `pnoch`; use `--repo pnoch/omnishop`.
 - **Local Node:** 22.22.2 is installed at
   `/home/pnoch/.nvm/versions/node/v22.22.2/bin`; default shell Node is 20.
+- **Current code HEAD:** `651895af` on `main`; this handover is the docs
+  commit after it. CI green.
