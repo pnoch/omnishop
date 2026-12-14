@@ -1,6 +1,7 @@
 {
   "name": "desktop",
   "private": true,
+  "license": "UNLICENSED",
   "version": "5.32.69",
   "type": "module",
   "scripts": {

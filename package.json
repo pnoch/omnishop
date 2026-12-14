@@ -2,6 +2,7 @@
   "name": "omnishop",
   "version": "5.32.69",
   "private": true,
+  "license": "UNLICENSED",
   "main": "expo-router/entry",
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
