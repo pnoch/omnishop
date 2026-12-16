@@ -332,10 +332,12 @@ pnpm smoke:prod              # healthz, status, tRPC/superjson, SPA, error intak
 pnpm smoke:prod -- --strict  # also require a completed warmer tick
 ```
 
-The `Production smoke` workflow runs the same command on a six-hour schedule
-and supports manual dispatch, so a regression is visible between deploys.
-A failure opens one "Production smoke failing" GitHub issue (later failures
-comment on it instead of duplicating); a successful run closes it.
+The `Production smoke` workflow runs the same command hourly, on every push to
+`main`, and via manual dispatch, so a regression is visible between deploys.
+GitHub's scheduler is best effort (see Backups), so an external uptime monitor
+on `/api/healthz` is the independent alert path for a silent outage. A failure
+opens one "Production smoke failing" GitHub issue (later failures comment on it
+instead of duplicating); a successful run closes it.
 
 ### Error reporting
 
@@ -454,6 +456,28 @@ For a real recovery: stop the app service, confirm the dump is the one you
 want, restore into the real database with `--force`, run `pnpm db:migrate` if
 the backup predates a migration, start the service, and check
 `/api/healthz` and `/api/status`.
+
+### Rollback
+
+Match the response to what broke.
+
+1. **App regression, schema unchanged.** Railway → `app` service →
+   Deployments → open the last healthy deployment → Redeploy. Verify with
+   `pnpm smoke:prod -- --strict` and `/api/healthz`.
+2. **Bad or forward-incompatible migration.** Rolling back the image is not
+   enough: `scripts/start-production.sh` runs `pnpm db:migrate` before serving
+   and migrations are forward-only. Take a fresh dump if the database is still
+   reachable, then follow the real-recovery steps under Backups: stop the app
+   service, restore the newest restore-tested dump with `--force`, run
+   `pnpm db:migrate` if the dump predates a migration, start the service, and
+   check `/api/healthz`, `/api/status` and `pnpm smoke:prod`. Rehearse the
+   restore into a scratch database first when time allows.
+3. **Bad config change.** Revert the variable in Railway and redeploy. If the
+   new deployment fails its health check, redeploy the last healthy image after
+   fixing the value.
+4. **Data loss or corruption.** Stop the app service first so nothing writes
+   over the recovery, then restore as in step 2. Record the incident and the
+   data gap in `HANDOVER.md`.
 
 ### Custom domain (`web.omnishop.siamcreations.app`)
 

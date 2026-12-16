@@ -74,9 +74,9 @@ with its fix.
   Fixed disclosures for account IDs, search queries, AI keys/prompts,
   marketplace cookies, imported files, crash-report routing and backups that
   outlive deletion; `app/privacy.tsx` and the Play answers are updated.
-- **Production smoke alerting (2026-12-13).** The six-hour workflow opens one
-  GitHub issue on failure, comments on repeat failures and closes it on
-  recovery. The success path was verified with no issue noise.
+- **Production smoke alerting (2026-12-13).** The hourly + push-triggered
+  workflow opens one GitHub issue on failure, comments on repeat failures and
+  closes it on recovery. The success path was verified with no issue noise.
 - **Android rebuilt for the UI changes (2026-12-13).** The Drops/Rates work
   landed after the previous AAB, so APK/AAB were rebuilt at versionCode 80:
   preflight 12/12 (including bundletool), signing identity preserved, and the

@@ -20,8 +20,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - `pnpm android:preflight` checks AAB/APK hashes, package and version identity,
   targetSdk, ABIs, signing SHA-256, review-sensitive permissions and store
   images; `pnpm store:assets` also emits the 512×512 Play icon.
-- `pnpm smoke:prod` and a six-hour workflow that opens one GitHub issue on
-  failure, comments on repeat failures and closes it on recovery.
+- `pnpm smoke:prod` and an hourly, push-triggered workflow that opens one
+  GitHub issue on failure, comments on repeat failures and closes it on
+  recovery.
 - Backups are restore-tested before publishing: the publish job imports every
   dump into scratch MySQL, keeps a rolling release instead of expiring
   artifacts, runs on every push to `main`, and can mirror verified dumps to a
@@ -63,6 +64,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Cleared the 14 production advisories published on 2026-12-04 and the
   `css-what` advisories after the Expo patch set; `deepmerge` remains the only
   documented no-fix ignore.
+- Pinned `semver` to 6.3.2 to clear the moderate ReDoS advisory
+  (`GHSA-rfgr-cjwv-66j6`) pulled in through Expo CLI; `pnpm audit --prod` is
+  clean again.
 
 ### Maintenance
 
@@ -71,6 +75,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Docs: refreshed `design.md`, added the Play and App Store runbooks and the
   fresh-session handover; docs counts are checked against the scraper registry
   without a copied distributor list.
+- Added a rollback runbook to `docs/releasing.md`: image redeploy for app
+  regressions, restore path for incompatible migrations, config and data-loss
+  cases.
 - `preinstall`/`preverify` fail fast on a Node version below 22.13.
 
 ## [5.32.69] - 2026-11-29
