@@ -32,11 +32,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Fail on new production advisories. deepmerge is ignored in package.json
-      # (pnpm.auditConfig.ignoreGhsas) because it has no patched release; it is
-      # low-severity and build-time only. Parse the advisory list rather than
-      # the summary: pnpm keeps ignored findings in `metadata` but removes them
-      # from `advisories`, and the text summary is misleading.
+      # Fail on new production advisories. Ignored in package.json
+      # (pnpm.auditConfig.ignoreGhsas): deepmerge (no patched release,
+      # low-severity build-time) and seven cheerio-chain advisories (parse5 7 /
+      # domutils 3; the fixes require parse5 8 / domutils 4, which break
+      # cheerio 1.2.0's selector engine) until cheerio updates its ranges. Parse
+      # the advisory list rather than the summary: pnpm keeps ignored findings
+      # in `metadata` but removes them from `advisories`, and the text summary
+      # is misleading.
       - name: Audit production dependencies
         run: |
           pnpm audit --prod --json > audit.json || true

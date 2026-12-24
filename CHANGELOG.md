@@ -44,7 +44,8 @@ Notable changes to OmniShop. The version is kept in lockstep across
   search queries, AI keys/prompts, marketplace cookies, imported files,
   crash-report routing and backups that outlive deletion. Evidence lives in
   `docs/play-data-safety-audit.md`.
-- Dependency set moved to Expo 58.1.3 and React Native 0.88.2; desktop to
+- Dependency set moved to Expo 58.1.5 and React Native 0.88.2, plus minor and
+  patch updates across navigation, tRPC and desktop tooling; desktop to
   TypeScript 6, Vite 8 and plugin-react 6, with Expo modules aliased to stubs in
   the desktop graph.
 
@@ -61,12 +62,13 @@ Notable changes to OmniShop. The version is kept in lockstep across
 
 ### Security
 
-- Cleared the 14 production advisories published on 2026-12-04 and the
-  `css-what` advisories after the Expo patch set; `deepmerge` remains the only
-  documented no-fix ignore.
-- Pinned `semver` to 6.3.2 to clear the moderate ReDoS advisory
-  (`GHSA-rfgr-cjwv-66j6`) pulled in through Expo CLI; `pnpm audit --prod` is
-  clean again.
+- Cleared the 14 production advisories published on 2026-12-04, the
+  `css-what` advisories after the Expo patch set, a moderate `semver` ReDoS
+  (`GHSA-rfgr-cjwv-66j6`, pinned to 6.3.2) and a `postcss-selector-parser`
+  advisory (pinned to 7.2.1). Seven new cheerio-chain advisories (`parse5` 7,
+  `domutils` 3) are documented no-fix ignores until cheerio moves to parse5 8
+  and domutils 4 — overriding them breaks its selector engine. `deepmerge`
+  remains the other documented ignore.
 
 ### Maintenance
 
