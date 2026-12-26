@@ -36,8 +36,10 @@ export function WatchlistSectionList({
 }) {
   const { width } = useWindowDimensions();
   // Two columns only once each card still gets a desktop-width column; below
-  // that the product card's own compact breakpoints would truncate its name.
-  const columns = Platform.OS === "web" && width >= 1000 ? 2 : 1;
+  // that the product card's own compact breakpoints truncate the name. A
+  // 1024 px tablet leaves only ~360 px per card after the sidebar and padding,
+  // which is still phone-width, so the old 1000 px threshold clipped names.
+  const columns = Platform.OS === "web" && width >= 1200 ? 2 : 1;
 
   const sections = useMemo(() => {
     if (columns === 1) return sectionData;

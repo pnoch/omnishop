@@ -73,6 +73,15 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **App-wide UX review (2026-12-26).** Captured the production app at 390 and
+  1024 px with seeded data. Fixed tablet Watchlist cards truncating names
+  (two-column threshold 1000 → 1200) and the phone Watchlist button truncating
+  “Sourcing sheet” (visible label is now “Sourcing”; accessibility label keeps
+  the full name). Remaining candidates, not yet changed: Settings chip row hides
+  five of nine sections without an overflow cue; Rates shows a dash column and
+  repeated “per 1 USD” on a fresh install; the Alerts “+” adds a product rather
+  than an alert; the product hero leaves a lot of whitespace; Drops says
+  “N distributors” while showing only the best one.
 - **Dependency refresh + launch kit (2026-12-24/26).** Expo 58.1.5, tRPC
   11.37.2, Tauri 2.13.1, playwright-rs 0.22 and safe minor/patch updates are on
   `main`; the semver advisory is cleared, the rollback runbook is in

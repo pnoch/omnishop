@@ -174,7 +174,7 @@ export function WatchlistListHeader({
         style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}
         numberOfLines={1}
       >
-        Sourcing sheet
+        Sourcing
       </Text>
     </TouchableOpacity>
   </View>
