@@ -53,7 +53,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Android | AAB `9b29cee7…`, APK `39b06428…`; preflight 12/12; x86_64 device check PASS |
+| Android | AAB `dbd4a770…`, APK `d0139eca…`; preflight 12/12; x86_64 device check PASS |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -390,11 +390,11 @@ Gradle task.
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
 - **Current artifacts (2026-12-26):**
-  - AAB `9b29cee708c3a5acdafb2ca7cb0fef1edb69205ee15f788b7087466653d23d9c`
-  - APK `39b06428255febb713c7689a103260cda3595bf3498cbd44a7eb7d654b9b34f9`
+  - AAB `dbd4a7702f3c4d3095ae43b8b74cb1a07ba2a0ae4054500d25dc38af867ad795`
+  - APK `d0139ecae0dafee43ee175577107ed15e11396c31dbde52780ea28d20531bb10`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with Expo
-    58.1.5, the Dec 24–26 dependency set and the UX review fixes; preflight
-    12/12 and the x86_64 build passed the device check on Android 14.
+    58.1.5, the Dec 24–26 dependency set and the full UX review polish;
+    preflight 12/12 and the x86_64 build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets); newest
   `omnishop-20261226-022852.sql.gz.enc` (restored 25 tables, users=1,
   price_cache=496); artifacts expire in 30 days, release assets do not.
