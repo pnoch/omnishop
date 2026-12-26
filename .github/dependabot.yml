@@ -22,18 +22,24 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
-      # Expo SDK packages must move together via `expo install`, not one by one.
+      # Expo SDK packages move together via `expo install --check`, not
+      # Dependabot: `pnpm check:expo` fails on any version drift and the remote
+      # compatibility list changes independently (HANDOVER §8). Update the set
+      # manually with `npx expo install --check`; `pnpm audit --prod` in CI
+      # still gates on vulnerabilities.
       - dependency-name: "expo"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "expo-*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react-native"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "@expo/*"
       - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      # Expo SDK 58 pins async-storage 2.2.0; v3 needs a native SDK bump and a
-      # StorageAdapter migration. Revisit when Expo lists a compatible major.
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
       - dependency-name: "@react-native-async-storage/async-storage"
+      - dependency-name: "@react-native-community/datetimepicker"
+      # Patched by pnpm patchedDependencies; a bump would drop the patch.
+      - dependency-name: "@react-native-cookies/cookies"
+      # Runtime is Node 22; types must stay on the matching major.
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: "cargo"
     directory: "/desktop/src-tauri"
