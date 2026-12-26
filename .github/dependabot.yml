@@ -60,3 +60,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Held until the next desktop release (HANDOVER §6.6).
+      - dependency-name: "tauri-apps/tauri-action"
+        update-types: ["version-update:semver-major"]
