@@ -225,11 +225,12 @@ answer “No” unqualified. The audit document explains the distinction.
 5. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
    in-memory). Production refuses `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1.
    Scaling requires a shared Redis store and an async limiter.
-6. **Dependabot: safe updates applied; majors deferred.** Expo 58.1.5 and the
-   safe minor/patch updates are on `main`. Do not take #34 undici 8, #35
-   Express 5, #36 cookie 2 or #37 async-storage 3 before the first Play
-   release. Apply future updates on `main`; never merge a stale branch.
-   `@types/node` stays 22; `tauri-action` v1 waits for the next desktop release.
+6. **Dependabot: safe updates applied; undici 8 deferred.** Expo 58.1.5, Express
+   5, cookie 2 and the safe minor/patch updates are on `main`; #36/#37 are
+   closed and async-storage majors are ignored until Expo supports v3. Do not
+   take #34 undici 8 before the first Play release. Apply future updates on
+   `main`; never merge a stale branch. `@types/node` stays 22; `tauri-action`
+   v1 waits for the next desktop release.
 7. **Component size debt**: `product-card.tsx` 531 lines,
    `price-alert-modal.tsx` 452, `notifications-section.tsx` 441,
    `settings.tsx` 440. Split only when touching them, not as a standalone

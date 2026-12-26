@@ -51,6 +51,11 @@ Notable changes to OmniShop. The version is kept in lockstep across
   graph.
 - `cookie` 2 uses `parseCookie` (values are `string | undefined`); the local
   module shim and `@types/cookie` are removed.
+- Server moved to Express 5 (`express` 5.3.0, `@types/express` 5.0.6): the
+  storage proxy uses the named `/storage/*splat` wildcard, the desktop audit and
+  E2E SPA fallbacks use `/{*splat}`, and the register/login handlers tolerate
+  Express 5's undefined `req.body`. A storage-proxy route test covers the
+  wildcard key join and invalid-key rejection.
 
 ### Fixed
 

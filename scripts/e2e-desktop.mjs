@@ -68,7 +68,7 @@ const reminder = {
 
 const app = express();
 app.use(express.static(dist));
-app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
+app.get("/{*splat}", (_req, res) => res.sendFile(path.join(dist, "index.html")));
 const server = app.listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;

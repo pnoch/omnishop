@@ -92,7 +92,7 @@ export function registerOAuthEmailRoutes(app: Express) {
         res.status(429).json({ error: "Too many requests. Try again shortly." });
         return;
       }
-      const { email, password, name } = req.body;
+      const { email, password, name } = req.body ?? {};
       if (!email || !password) {
         res.status(400).json({ error: "email and password are required" });
         return;
@@ -136,7 +136,7 @@ export function registerOAuthEmailRoutes(app: Express) {
         res.status(429).json({ error: "Too many requests. Try again shortly." });
         return;
       }
-      const { email, password } = req.body;
+      const { email, password } = req.body ?? {};
       if (!email || !password) {
         res.status(400).json({ error: "email and password are required" });
         return;

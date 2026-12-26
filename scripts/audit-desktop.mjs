@@ -12,7 +12,7 @@ if (!existsSync(path.join(dist,'index.html'))) {
   console.error('audit:desktop: desktop/dist/index.html missing — run `pnpm build:desktop` first');
   process.exit(1);
 }
-const app=express(); app.use(express.static(dist)); app.get('*',(_q,res)=>res.sendFile(path.join(dist,'index.html')));
+const app=express(); app.use(express.static(dist)); app.get('/{*splat}',(_q,res)=>res.sendFile(path.join(dist,'index.html')));
 const server=app.listen(0); await new Promise(r=>server.once('listening',r)); const base=`http://127.0.0.1:${server.address().port}`;
 const now=Date.now(); const d=(n)=>new Date(now-n*86400000).toISOString();
 const product={id:'mikrotik-crs326-24s',name:'MikroTik CRS326-24S+2Q+RM',modelNumber:'CRS326-24S+2Q+RM',brand:'MikroTik',category:'Networking Switch',description:'x',addedAt:d(30),lastRefreshed:d(0),isWatched:true,tags:[],listings:[{distributorId:'server2u-my',productId:'mikrotik-crs326-24s',price:5568,currency:'MYR',stockStatus:'in_stock',url:'https://server2u.com/p',lastChecked:d(0),priceHistory:[{date:d(20),price:5900,currency:'MYR',stockStatus:'in_stock'},{date:d(0),price:5568,currency:'MYR',stockStatus:'in_stock'}]},{distributorId:'getic-gr',productId:'mikrotik-crs326-24s',price:394.25,currency:'EUR',stockStatus:'in_stock',url:'https://getic.com/p',lastChecked:d(0),priceHistory:[]}]};
