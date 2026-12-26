@@ -5,6 +5,7 @@ import {
   View,
   Animated,
   Image,
+  useWindowDimensions,
 } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { DistributorListing } from "@/lib/types";
@@ -42,6 +43,8 @@ export function ProductInfoCard({
   onEditDetails,
 }: ProductInfoCardProps) {
   const colors = useColors();
+  const { width: windowWidth } = useWindowDimensions();
+  const compactHero = windowWidth < 600;
   const [imageErrorFor, setImageErrorFor] = useState<string | null>(null);
   const [fallbackFor, setFallbackFor] = useState<string | null>(null);
   const usingFallback =
@@ -147,12 +150,20 @@ export function ProductInfoCard({
             source={{ uri: imageSrc! }}
             accessibilityLabel={`${product.name} image`}
             onError={handleImageError}
-            style={{
-              width: "100%",
-              aspectRatio: 16 / 9,
-              maxHeight: 360,
-              backgroundColor: colors.border + "33",
-            }}
+            style={
+              compactHero
+                ? {
+                    width: "100%",
+                    height: 180,
+                    backgroundColor: colors.border + "33",
+                  }
+                : {
+                    width: "100%",
+                    aspectRatio: 16 / 9,
+                    maxHeight: 360,
+                    backgroundColor: colors.border + "33",
+                  }
+            }
             resizeMode="contain"
           />
         </Animated.View>

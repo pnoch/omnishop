@@ -43,6 +43,8 @@ export function WatchlistHeader({
   const colors = useColors();
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
+  // On tablet/desktop there is room for visible labels; phones stay icon-only.
+  const showActionLabels = Platform.OS === "web" && width >= 720;
 
   if (mode === "selection") {
     return (
@@ -144,8 +146,11 @@ export function WatchlistHeader({
             style={{
               backgroundColor: colors.surface,
               borderRadius: 22,
-              width: 44,
+              width: showActionLabels ? undefined : 44,
+              paddingHorizontal: showActionLabels ? 12 : 0,
               minHeight: 44,
+              flexDirection: "row",
+              gap: showActionLabels ? 6 : 0,
               alignItems: "center",
               justifyContent: "center",
               borderWidth: 1,
@@ -160,13 +165,19 @@ export function WatchlistHeader({
             accessibilityRole="button"
           >
           <IconSymbol name="square.and.arrow.up" size={18} color={colors.primaryText} />
+          {showActionLabels && (
+            <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}>Share</Text>
+          )}
         </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.85}
             style={{
               backgroundColor: colors.surface,
               borderRadius: 22,
-              width: 44,
+              width: showActionLabels ? undefined : 44,
+              paddingHorizontal: showActionLabels ? 12 : 0,
               minHeight: 44,
+              flexDirection: "row",
+              gap: showActionLabels ? 6 : 0,
               alignItems: "center",
               justifyContent: "center",
               borderWidth: 1,
@@ -181,13 +192,19 @@ export function WatchlistHeader({
             accessibilityRole="button"
           >
           <IconSymbol name="square.and.arrow.down" size={18} color={colors.primaryText} />
+          {showActionLabels && (
+            <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}>Import</Text>
+          )}
         </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.85}
             style={{
               backgroundColor: colors.primary,
               borderRadius: 22,
-              width: 44,
+              width: showActionLabels ? undefined : 44,
+              paddingHorizontal: showActionLabels ? 12 : 0,
               minHeight: 44,
+              flexDirection: "row",
+              gap: showActionLabels ? 6 : 0,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -200,6 +217,9 @@ export function WatchlistHeader({
             accessibilityRole="button"
           >
           <IconSymbol name="plus" size={22} color="#fff" />
+          {showActionLabels && (
+            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>Add</Text>
+          )}
         </TouchableOpacity>
       </View>
       </View>
