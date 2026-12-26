@@ -95,7 +95,7 @@
     "expo-web-browser": "~58.1.0",
     "express": "^4.22.1",
     "fuse.js": "^7.5.0",
-    "impit": "0.14.10",
+    "impit": "0.14.11",
     "jose": "6.3.1",
     "mysql2": "^3.27.0",
     "nativewind": "^4.2.7",
