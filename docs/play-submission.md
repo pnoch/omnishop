@@ -194,7 +194,7 @@ java -jar bundletool.jar build-apks \
 unzip -l /tmp/app.apks        # universal.apk must be present
 ```
 
-The 2026-12-08 build passed both: package `app.siamcreations.omnishop`,
+The 2026-12-26 build passed both: package `app.siamcreations.omnishop`,
 versionCode 80, targetSdk 36, native code `arm64-v8a` + `armeabi-v7a`.
 `build-apks` re-signs with the local debug key (normal); Play re-signs with the
 app signing key.
