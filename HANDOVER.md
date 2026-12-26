@@ -1,9 +1,9 @@
 # Handover — OmniShop (continue in a new session)
 
-**Written:** 2026-12-14 · **Version:** `5.32.69` · **Android:** versionCode 80
-**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `651895af` + this
+**Written:** 2026-12-26 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `b406d544` + this
 handover commit (docs only), clean tree
-**CI:** green on `651895af` (check · docker · rust)
+**CI:** green on `b406d544` (check · docker · rust)
 
 Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 (release history). If they disagree, `AGENTS.md` wins.
@@ -14,15 +14,19 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,630 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
+- **4,630 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.7/83.9/86.8
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **The current Android build is current** (rebuilt after the Drops/Rates UI):
-  AAB `dd6f0ed8…`, versionCode 80, preflight 12/12, device-checked on Android
-  14. It has **not** been uploaded to Play.
+- **The current Android build is current** (rebuilt with Expo 58.1.5 and the
+  Dec 24–26 dependency set): AAB `486800b7…`, versionCode 80, preflight 12/12,
+  device-checked on Android 14. It has **not** been uploaded to Play.
+- **Play launch decision:** personal account under Panoch Stitsart, developer
+  name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
+  days of closed testing before production; the run kit is
+  `docs/closed-testing.md`.
 - **Search/Discover are deliberately separate.** Discover already combines
   search and browse; `/search` is the deep-link/desktop route. Do not merge
   without tester evidence.
@@ -43,14 +47,14 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.7% branch / 83.9% func / 86.8% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Android | AAB `dd6f0ed8…`, APK `bc91b1d1…`; preflight 12/12; x86_64 device check PASS |
-| Backups | newest `omnishop-20261214-002836.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
+| Android | AAB `486800b7…`, APK `4047fea6…`; preflight 12/12; x86_64 device check PASS |
+| Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
 
@@ -69,6 +73,15 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Dependency refresh + launch kit (2026-12-24/26).** Expo 58.1.5, tRPC
+  11.37.2, Tauri 2.13.1, playwright-rs 0.22 and safe minor/patch updates are on
+  `main`; the semver advisory is cleared, the rollback runbook is in
+  `docs/releasing.md`, and the smoke workflow retries transient failures. Added
+  `docs/closed-testing.md`, the personal-account Play decision and a
+  proprietary `LICENSE` under Panoch Stitsart.
+- **Android rebuilt after the dependency refresh (2026-12-26).** New AAB
+  `486800b7…` and APK `4047fea6…`; preflight 12/12 including bundletool and the
+  API 34 device check pass. `android-latest` holds the new hashes.
 - **Play data-safety audit (2026-12-13).** `docs/play-data-safety-audit.md`
   inventories every stored/transmitted data type against the Data safety form.
   Fixed disclosures for account IDs, search queries, AI keys/prompts,
@@ -109,8 +122,8 @@ with its fix.
   tests; every non-screen hook now has direct coverage. Statements 72.2% →
   84.4%.
 - **Restore-tested backups, production smoke, dependency queue** — the nightly
-  publish job imports each dump into scratch MySQL before publishing; the
-  Dependabot queue and the Expo 58.1.3 patch set are applied on `main`.
+  publish job imports each dump into scratch MySQL before publishing; the safe
+  dependency updates and the Expo 58.1.5 set are applied on `main`.
 
 ---
 
@@ -137,7 +150,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `dd6f0ed8…`), passes preflight 12/12 including bundletool,
+   (versionCode 80, `486800b7…`), passes preflight 12/12 including bundletool,
    targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`; data-safety evidence:
    `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
@@ -198,10 +211,11 @@ answer “No” unqualified. The audit document explains the distinction.
 5. **Rate limiting is single-replica by design** (`server/rate-limit.ts`,
    in-memory). Production refuses `RATE_LIMIT_REPLICAS`/`WEB_CONCURRENCY` > 1.
    Scaling requires a shared Redis store and an async limiter.
-6. **Dependabot queue cleared 2026-12-11.** Apply future updates on `main`;
-   never merge a branch whose lockfile predates the security pins. Held: React
-   and the Expo-native set until Expo lists matching versions; `tauri-action`
-   v1 until the next desktop release. `@types/node` stays 22.
+6. **Dependabot: safe updates applied; majors deferred.** Expo 58.1.5 and the
+   safe minor/patch updates are on `main`. Do not take #34 undici 8, #35
+   Express 5, #36 cookie 2 or #37 async-storage 3 before the first Play
+   release. Apply future updates on `main`; never merge a stale branch.
+   `@types/node` stays 22; `tauri-action` v1 waits for the next desktop release.
 7. **Component size debt**: `product-card.tsx` 531 lines,
    `price-alert-modal.tsx` 452, `notifications-section.tsx` 441,
    `settings.tsx` 440. Split only when touching them, not as a standalone
@@ -283,8 +297,13 @@ Gradle task.
   with `tests/flatten-style.ts`, as react-native-web does.
 - **`check:expo` follows Expo's remote compatibility list.** A patch can fail
   even a docs-only push until the listed packages are bumped. `npx expo install
-  --check` names versions; bump, rebuild Android, update hashes. The Expo CLI's
-  `pnpm add` needs `-w` at this workspace root — set specs directly if needed.
+  --check` names versions; bump, rebuild Android, update hashes. The current set
+  is Expo 58.1.5; the Expo CLI's `pnpm add` needs `-w` at this workspace root —
+  set specs directly if needed.
+- **The audit text summary is misleading.** `pnpm audit --prod` prints the
+  muted cheerio/parse5/domutils advisories as 7 vulnerabilities even though the
+  `advisories` object is empty. CI parses `audit.json.advisories` and the
+  documented `pnpm.auditConfig.ignoreGhsas` entries; keep that check.
 - **Artifacts go stale after app-JS changes.** Rebuild APK/AAB and re-run
   preflight before upload; `android-latest` must match the bytes on disk.
 - **`pnpm android:preflight` needs store assets.** Run `pnpm store:assets`
@@ -357,18 +376,18 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Current artifacts (2026-12-13):**
-  - AAB `dd6f0ed892a56e6c53362c617f8478fa5e9e888d4edfb937fd4e28b968bb15e2`
-  - APK `bc91b1d15160f3305faf7d85fa36d70414160f89b174177c7222c6ae67040ffc`
-  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt after the
-    grouped Drops and responsive Rates UI changes; preflight 12/12 and the
-    x86_64 build passed the device check on Android 14.
+- **Current artifacts (2026-12-26):**
+  - AAB `486800b7ff4fe0cd15136ee2c64cf201b57ac669bfeac6b4e1922f915c9e4520`
+  - APK `4047fea6a0b1981971857ce956f77ca24eec7e9351a8eb8119956b86c4896ad9`
+  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with Expo
+    58.1.5 and the Dec 24–26 dependency set; preflight 12/12 and the x86_64
+    build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets); newest
-  `omnishop-20261214-002836.sql.gz.enc` (restored 25 tables, users=1,
+  `omnishop-20261226-022852.sql.gz.enc` (restored 25 tables, users=1,
   price_cache=496); artifacts expire in 30 days, release assets do not.
 - **Database:** `railway`, 37 migrations applied, 25 tables.
 - **`gh`** is authenticated as `pnoch`; use `--repo pnoch/omnishop`.
 - **Local Node:** 22.22.2 is installed at
   `/home/pnoch/.nvm/versions/node/v22.22.2/bin`; default shell Node is 20.
-- **Current code HEAD:** `651895af` on `main`; this handover is the docs
+- **Current code HEAD:** `b406d544` on `main`; this handover is the docs
   commit after it. CI green.
