@@ -1,6 +1,6 @@
 import { COOKIE_NAME, SESSION_MS } from "../../shared/const.js";
 import type { Express, Request, Response } from "express";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie } from "cookie";
 import * as db from "../db";
 import { unrevokeDevice } from "../devices";
 import { fetchWithTimeout } from "../fetch-timeout";
@@ -229,7 +229,7 @@ export function registerOAuthProviderRoutes(app: Express) {
       // exempt an http(s) redirect, or an attacker can skip the nonce check.
       const isNativeFlow = nativeSchemeOf(state.redirectUri) !== null;
       if (!isNativeFlow) {
-        const cookies = parseCookieHeader(req.headers.cookie ?? "");
+        const cookies = parseCookie(req.headers.cookie ?? "");
         if (
           !constantTimeEqual(cookies[OAUTH_STATE_COOKIE] ?? "", state.nonce)
         ) {

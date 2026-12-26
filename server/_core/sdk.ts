@@ -4,7 +4,7 @@ import {
 } from "../../shared/const.js";
 import { ForbiddenError } from "../../shared/_core/errors.js";
 import bcrypt from "bcryptjs";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie } from "cookie";
 import { randomUUID } from "crypto";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
@@ -35,7 +35,7 @@ const SALT_ROUNDS = 10;
 class SDKServer {
   private parseCookies(cookieHeader: string | undefined) {
     if (!cookieHeader) return new Map<string, string>();
-    const parsed = parseCookieHeader(cookieHeader);
+    const parsed = parseCookie(cookieHeader);
     return new Map(Object.entries(parsed));
   }
 
