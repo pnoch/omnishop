@@ -47,7 +47,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -80,11 +80,11 @@ with its fix.
   the full name). Then added a 44 px “more sections” chevron in its own gutter
   for the Settings chip row, and hid the dead Rates change/sparkline column when
   there is no history (one explanation instead of twelve dashes). Remaining
-  candidates: the Alerts “+” adds a product rather than an alert; the product
-  hero leaves a lot of whitespace; Drops says “N distributors” while showing
-  only the best one; Settings copy duplicates “Signed out” and keeps a back
-  arrow on wide layouts; Watchlist header icons are unlabeled visually. Play
-  screenshots were regenerated against the deployed build.
+  candidates: the product hero leaves a lot of whitespace; Watchlist header
+  icons are unlabeled visually. The Alerts FAB is now a visible “Add product”
+  pill, Drops says “Best of N distributors”, and Settings drops the duplicate
+  “Signed out” sentence, adds the “Last checked:” colon and hides the back arrow
+  on wide layouts. Play screenshots were regenerated against the deployed build.
 - **Dependency refresh + launch kit (2026-12-24/26).** Expo 58.1.5, tRPC
   11.37.2, Tauri 2.13.1, playwright-rs 0.22 and safe minor/patch updates are on
   `main`; the semver advisory is cleared, the rollback runbook is in

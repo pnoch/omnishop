@@ -264,7 +264,7 @@ export function Drops() {
                   {drop.distributorName}
                   {group.distributorCount > 1 && (
                     <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">
-                      +{group.distributorCount - 1}
+                      +{group.distributorCount - 1} more
                     </span>
                   )}
                 </span>

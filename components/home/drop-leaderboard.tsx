@@ -36,7 +36,7 @@ function DropRow({
   const absText = `\u2212${formatPrice(drop.dropAbs, drop.currency)}`;
   const subtitle =
     distributorCount > 1
-      ? `${distributorCount} distributors`
+      ? `Best of ${distributorCount} distributors`
       : drop.distributorName;
 
   return (

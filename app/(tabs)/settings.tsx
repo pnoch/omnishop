@@ -10,6 +10,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -77,6 +78,8 @@ const SECTION_LINKS: SettingsSectionLink[] = [
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
+  const wide = Platform.OS === "web" && windowWidth >= 960;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { configured } = useServerConfig();
@@ -289,7 +292,10 @@ export default function SettingsScreen() {
 
   return (
     <ScreenContainer>
-      <PageHeader title="Settings" onBack={() => goBackOrHome(router)} />
+      <PageHeader
+        title="Settings"
+        onBack={wide ? undefined : () => goBackOrHome(router)}
+      />
       <SettingsNav
         links={SECTION_LINKS}
         active={activeSection}

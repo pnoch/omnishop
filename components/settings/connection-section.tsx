@@ -68,14 +68,14 @@ export function ConnectionSection() {
           {connection.status === "connected"
             ? "Live price checks are active."
             : connection.status === "signed-out"
-              ? "Signed out — sign in to sync prices, alerts and devices."
+              ? "Sign in to sync prices, alerts and devices."
               : connection.status === "local"
-                ? "Local only — prices are checked on this device. Add a server URL to enable sync, push and shared watchlists."
+                ? "Prices are checked on this device. Add a server URL to enable sync, push and shared watchlists."
                 : "Backend unreachable. Showing saved prices."}
         </Text>
         <Text style={{ color: colors.muted, fontSize: 12 }}>
           {connection.lastCheckedAt
-            ? `Last checked ${formatLastRefreshed(
+            ? `Last checked: ${formatLastRefreshed(
                 new Date(connection.lastCheckedAt).toISOString(),
               )}`
             : "Never checked"}

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Animated, Platform, TouchableOpacity } from "react-native";
+import { Animated, Platform, Text, TouchableOpacity } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
@@ -59,22 +59,28 @@ export function AlertsFab({
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         style={{
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: colors.primary,
+          height: 52,
+          minWidth: 56,
+          paddingHorizontal: 18,
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
+          gap: 8,
+          borderRadius: 26,
+          backgroundColor: colors.primary,
           shadowColor: colors.primary,
           shadowOpacity: 0.35,
           shadowRadius: 10,
           shadowOffset: { width: 0, height: 4 },
           elevation: 6,
         }}
-        accessibilityLabel="Add product"
+        accessibilityLabel="Add product to watchlist"
         accessibilityRole="button"
       >
-        <IconSymbol name="plus" size={26} color="#fff" />
+        <IconSymbol name="plus" size={20} color="#fff" />
+        <Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>
+          Add product
+        </Text>
       </TouchableOpacity>
     </Animated.View>
   );

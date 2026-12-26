@@ -29,7 +29,7 @@ export function DropRow({
   const priceLine = `${formatPrice(drop.previousPrice, drop.currency)} \u2192 ${formatPrice(drop.currentPrice, drop.currency)}`;
   const subtitle =
     distributorCount > 1
-      ? `${distributorCount} distributors`
+      ? `Best of ${distributorCount} distributors`
       : drop.modelNumber || drop.distributorName;
   return (
     <Pressable

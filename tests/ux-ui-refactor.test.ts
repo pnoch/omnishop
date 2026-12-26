@@ -50,7 +50,7 @@ describe("UX/UI Phase 1 guards", () => {
     const section = await read("components/settings/connection-section.tsx");
     expect(badge).toContain('"signed-out": { label: "Signed out"');
     expect(badge).toContain('local: { label: "Local only"');
-    expect(section).toContain("Signed out — sign in to sync");
+    expect(section).toContain("Sign in to sync prices, alerts and devices.");
     expect(section).not.toContain("Local only — sign in to sync");
   });
 
