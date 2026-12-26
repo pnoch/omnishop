@@ -62,6 +62,43 @@ describe("FxRateGrid responsive layout", () => {
     expect(screen.getAllByText("USD")).toHaveLength(1);
   });
 
+  it("hides the dead change column when there is no history", () => {
+    render(
+      <FxRateGrid currentRates={rates} history={{}} change={{}} />,
+    );
+
+    expect(screen.queryByText("—")).toBeNull();
+  });
+
+  it("explains missing changes when history exists but is too short", () => {
+    render(
+      <FxRateGrid
+        currentRates={rates}
+        history={{ EUR: [0.9] }}
+        change={{}}
+      />,
+    );
+
+    expect(
+      screen.getByText("Change history starts after the first hourly update."),
+    ).toBeTruthy();
+    expect(screen.queryByText("—")).toBeNull();
+  });
+
+  it("shows change values once history exists", () => {
+    state.width = 800;
+    render(
+      <FxRateGrid
+        currentRates={rates}
+        history={{ EUR: [0.9, 0.93] }}
+        change={{ EUR: 1.2 }}
+      />,
+    );
+
+    expect(screen.queryByText(/Change history starts/)).toBeNull();
+    expect(screen.getByText("+1.20%")).toBeTruthy();
+  });
+
   it("renders all twelve currencies in either layout", () => {
     render(
       <FxRateGrid currentRates={rates} history={{}} change={{}} />,

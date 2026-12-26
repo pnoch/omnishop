@@ -15,7 +15,8 @@ export function FxSparklineCard({
   rate,
   change,
   history,
-}: FxSparklineCardProps) {
+  showChange = true,
+}: FxSparklineCardProps & { showChange?: boolean }) {
   const colors = useColors();
   // `change === null` means the selected window holds fewer than two valid
   // points (getFxWindowChange). Rendering 0.00% there claimed measured
@@ -45,20 +46,24 @@ export function FxSparklineCard({
       <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "600", marginTop: 4 }}>
         {formatFxRate(rate)}
       </Text>
-      <Text style={{ color: changeColor, fontSize: 12, fontWeight: "600", marginTop: 2 }}>
-        {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
-      </Text>
-      {sparklinePoints ? (
-        <Svg width={60} height={24} style={{ marginTop: 6 }}>
-          <Polyline
-            points={sparklinePoints}
-            fill="none"
-            stroke={colors.primary}
-            strokeWidth={1.5}
-          />
-        </Svg>
-      ) : (
-        <View style={{ height: 24, marginTop: 6 }} />
+      {showChange && (
+        <>
+          <Text style={{ color: changeColor, fontSize: 12, fontWeight: "600", marginTop: 2 }}>
+            {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
+          </Text>
+          {sparklinePoints ? (
+            <Svg width={60} height={24} style={{ marginTop: 6 }}>
+              <Polyline
+                points={sparklinePoints}
+                fill="none"
+                stroke={colors.primary}
+                strokeWidth={1.5}
+              />
+            </Svg>
+          ) : (
+            <View style={{ height: 24, marginTop: 6 }} />
+          )}
+        </>
       )}
     </View>
   );

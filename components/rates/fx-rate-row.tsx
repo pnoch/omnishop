@@ -9,11 +9,13 @@ export function FxRateRow({
   rate,
   change,
   history,
+  showChange = true,
 }: {
   currency: string;
   rate: number;
   change: number | null;
   history: (number | null)[];
+  showChange?: boolean;
 }) {
   const colors = useColors();
   const changeColor =
@@ -28,10 +30,13 @@ export function FxRateRow({
   const changeText =
     change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`;
   const points = buildSparklinePoints(history, 48, 20);
+  const label = showChange
+    ? `${currency} ${rateText} per 1 USD, ${changeText}`
+    : `${currency} ${rateText} per 1 USD`;
 
   return (
     <View
-      accessibilityLabel={`${currency} ${rateText} per 1 USD, ${changeText}`}
+      accessibilityLabel={label}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -62,28 +67,32 @@ export function FxRateRow({
       >
         {rateText}
       </Text>
-      <Text
-        style={{
-          width: 64,
-          textAlign: "right",
-          color: changeColor,
-          fontSize: 12,
-          fontWeight: "600",
-        }}
-      >
-        {changeText}
-      </Text>
-      {points ? (
-        <Svg width={48} height={20}>
-          <Polyline
-            points={points}
-            fill="none"
-            stroke={colors.primary}
-            strokeWidth={1.5}
-          />
-        </Svg>
-      ) : (
-        <View style={{ width: 48, height: 20 }} />
+      {showChange && (
+        <>
+          <Text
+            style={{
+              width: 64,
+              textAlign: "right",
+              color: changeColor,
+              fontSize: 12,
+              fontWeight: "600",
+            }}
+          >
+            {changeText}
+          </Text>
+          {points ? (
+            <Svg width={48} height={20}>
+              <Polyline
+                points={points}
+                fill="none"
+                stroke={colors.primary}
+                strokeWidth={1.5}
+              />
+            </Svg>
+          ) : (
+            <View style={{ width: 48, height: 20 }} />
+          )}
+        </>
       )}
     </View>
   );

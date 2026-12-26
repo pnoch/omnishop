@@ -14,7 +14,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,630 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.7/83.9/86.8
+- **4,633 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
@@ -43,11 +43,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 635 files, **4,630 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 635 files, **4,633 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.7% branch / 83.9% func / 86.8% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -77,11 +77,13 @@ with its fix.
   1024 px with seeded data. Fixed tablet Watchlist cards truncating names
   (two-column threshold 1000 → 1200) and the phone Watchlist button truncating
   “Sourcing sheet” (visible label is now “Sourcing”; accessibility label keeps
-  the full name). Remaining candidates, not yet changed: Settings chip row hides
-  five of nine sections without an overflow cue; Rates shows a dash column and
-  repeated “per 1 USD” on a fresh install; the Alerts “+” adds a product rather
-  than an alert; the product hero leaves a lot of whitespace; Drops says
-  “N distributors” while showing only the best one.
+  the full name). Then added a 44 px “more sections” chevron in its own gutter
+  for the Settings chip row, and hid the dead Rates change/sparkline column when
+  there is no history (one explanation instead of twelve dashes). Remaining
+  candidates: the Alerts “+” adds a product rather than an alert; the product
+  hero leaves a lot of whitespace; Drops says “N distributors” while showing
+  only the best one; Settings copy duplicates “Signed out” and keeps a back
+  arrow on wide layouts; Watchlist header icons are unlabeled visually.
 - **Dependency refresh + launch kit (2026-12-24/26).** Expo 58.1.5, tRPC
   11.37.2, Tauri 2.13.1, playwright-rs 0.22 and safe minor/patch updates are on
   `main`; the semver advisory is cleared, the rollback runbook is in

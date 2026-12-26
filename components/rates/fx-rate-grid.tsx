@@ -1,5 +1,6 @@
-import { Platform, useWindowDimensions, View } from "react-native";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { EXCHANGE_RATES } from "@shared/currency";
+import { useColors } from "@/hooks/use-colors";
 import { FxRateRow } from "./fx-rate-row";
 import { FxSparklineCard } from "./fx-sparkline-card";
 
@@ -17,6 +18,15 @@ interface FxRateGridProps {
 export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
   const currencies = CURRENCIES;
   const { width } = useWindowDimensions();
+  const colors = useColors();
+  // Before the first two FX points, every row would show a dash and an empty
+  // sparkline column. Hide the whole column and explain it once instead. If
+  // there is no history at all, the screen already has a fuller explanation.
+  const showChange = currencies.some((code) => change[code] != null);
+  const hasAnyHistory = Object.values(history).some(
+    (points) => points.length > 0,
+  );
+  const showHistoryNote = !showChange && hasAnyHistory;
 
   // Phones get one compact row per currency; a 2-column card grid at 320–390px
   // squeezed both the rate and the sparkline and made 12 currencies a long,
@@ -24,6 +34,11 @@ export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
   if (width < 600) {
     return (
       <View accessibilityLabel="Exchange rates list" style={{ gap: 8 }}>
+        {showHistoryNote && (
+          <Text style={{ color: colors.muted, fontSize: 12, paddingHorizontal: 4 }}>
+            Change history starts after the first hourly update.
+          </Text>
+        )}
         {currencies.map((code) => (
           <FxRateRow
             key={code}
@@ -31,6 +46,7 @@ export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
             rate={currentRates[code] ?? EXCHANGE_RATES[code] ?? 1}
             change={change[code] ?? null}
             history={history[code] ?? []}
+            showChange={showChange}
           />
         ))}
       </View>
@@ -51,6 +67,11 @@ export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
 
   return (
     <View accessibilityLabel="Exchange rates grid" style={{ gap: 8 }}>
+      {showHistoryNote && (
+        <Text style={{ color: colors.muted, fontSize: 12, paddingHorizontal: 4 }}>
+          Change history starts after the first hourly update.
+        </Text>
+      )}
       {rows.map((row, ri) => (
         <View key={ri} style={{ flexDirection: "row", gap: 8 }}>
           {row.map((code) => (
@@ -63,6 +84,7 @@ export function FxRateGrid({ currentRates, history, change }: FxRateGridProps) {
               // measured stability where nothing was measured.
               change={change[code] ?? null}
               history={history[code] ?? []}
+              showChange={showChange}
             />
           ))}
         </View>

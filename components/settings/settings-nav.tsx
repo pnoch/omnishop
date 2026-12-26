@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 
 export type SettingsSectionKey =
   | "connection"
@@ -42,6 +43,15 @@ export function SettingsNav({
   const colors = useColors();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const offsets = useRef<Partial<Record<SettingsSectionKey, number>>>({});
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [scrollX, setScrollX] = useState(0);
+  // Only advertise the hidden chips while there is something to the right;
+  // the row has 9 sections but a phone shows four.
+  const canScrollRight =
+    viewportWidth > 0 &&
+    contentWidth > viewportWidth &&
+    scrollX + viewportWidth < contentWidth - 2;
 
   // A deep link can land on a section whose chip is off-screen (Ship to is the
   // sixth link); bring the selected chip into view.
@@ -58,19 +68,27 @@ export function SettingsNav({
         borderBottomWidth: 1,
         borderBottomColor: colors.border,
         backgroundColor: colors.background,
+        position: "relative",
       }}
     >
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingVertical: 8,
-          gap: 8,
-        }}
-        accessibilityLabel="Settings sections"
-      >
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          style={{ flex: 1 }}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onLayout={(event) => setViewportWidth(event.nativeEvent.layout.width)}
+          onContentSizeChange={(width) => setContentWidth(width)}
+          onScroll={(event) => setScrollX(event.nativeEvent.contentOffset.x)}
+          contentContainerStyle={{
+            paddingLeft: 16,
+            paddingRight: 8,
+            paddingVertical: 8,
+            gap: 8,
+          }}
+          accessibilityLabel="Settings sections"
+        >
         {links.map((link) => {
           const selected = link.key === active;
           return (
@@ -110,8 +128,39 @@ export function SettingsNav({
               </Text>
             </TouchableOpacity>
           );
-        })}
-      </ScrollView>
+          })}
+        </ScrollView>
+        {canScrollRight && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            accessibilityLabel="More settings sections"
+            accessibilityRole="button"
+            onPress={() =>
+              scrollRef.current?.scrollTo({
+                x: Math.min(
+                  contentWidth - viewportWidth,
+                  scrollX + viewportWidth * 0.8,
+                ),
+                animated: true,
+              })
+            }
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              marginLeft: 4,
+              marginRight: 8,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <IconSymbol name="chevron.right" size={18} color={colors.primaryText} />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
