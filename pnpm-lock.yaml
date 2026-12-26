@@ -84,14 +84,14 @@ importers:
         specifier: ^5.108.8
         version: 5.108.9(@types/react@19.3.4)(react@19.3.0)
       '@trpc/client':
-        specifier: 11.37.1
-        version: 11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/react-query':
-        specifier: 11.37.1
-        version: 11.37.1(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
       '@trpc/server':
-        specifier: 11.37.1
-        version: 11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -349,20 +349,20 @@ importers:
         specifier: 2.14.1
         version: 2.14.1
       '@trpc/client':
-        specifier: 11.37.1
-        version: 11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/react-query':
-        specifier: 11.37.1
-        version: 11.37.1(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
       '@trpc/server':
-        specifier: 11.37.1
-        version: 11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
+        specifier: 11.37.2
+        version: 11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       html-to-image:
         specifier: 1.11.13
         version: 1.11.13
       lucide-react:
-        specifier: ^0.400.0
-        version: 0.400.0(react@19.3.0)
+        specifier: ^1.94.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.0)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -728,7 +728,7 @@ packages:
     resolution: {integrity: sha512-biX//ow5MvNtYDTzmrn/CBkvCagj3sBCtYbvnz4ID1pjOh9jcH/M+j2ExNijIH0m8gMRrI+JZUVLLA8UHEj2iQ==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
-      '@babel/core': 7.29.6
+      '@babel/core': 7.29.7
 
   '@babel/plugin-transform-logical-assignment-operators@7.29.17':
     resolution: {integrity: sha512-XNVE+kwpsqhkyhiqQ4TIhuBD5z1sDpp0i9AlZwoeTJQjEgOjO/FsNZawlQ35Ohex3cLwNGog9T76a8pagdF5Ag==}
@@ -2424,24 +2424,24 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@trpc/client@11.37.1':
-    resolution: {integrity: sha512-MyyC+9agQtrqXXEMKf4mOwsamzWCFZ3drKYbscJi6isNY/swFxlerHO4kkIHPBmT0woj8FbSxxdAO2IdqOngdg==}
+  '@trpc/client@11.37.2':
+    resolution: {integrity: sha512-OjypqhC9UFWAKAkZ0uLHNlnNti7bsClL0rJJb6YAz6igwLY1hWFhCxA81Cf/YIpLjy7L1MlpuwtW164UDxhrnA==}
     peerDependencies:
-      '@trpc/server': 11.37.1
+      '@trpc/server': 11.37.2
       typescript: '>=5.7.2'
 
-  '@trpc/react-query@11.37.1':
-    resolution: {integrity: sha512-5BOtB53pa2mV9H5IcAgx+51SHGFyRlRt4aDTL9td8r+AHzzJcCzkOiwnwbEjjcnbP+ktdQEEvBILBSCH6roabg==}
+  '@trpc/react-query@11.37.2':
+    resolution: {integrity: sha512-Zfxp3fHN6xgbfKavPXN7wPnpT8sEbBUZaHpTCshlWp9Bu4vkUysOOMXtpMnMnfn/FDVhdgl3RL9oTPZ6JyWrCQ==}
     deprecated: '@trpc/react-query only gets bug fixes and will be removed in the next major version of tRPC. Use @trpc/tanstack-react-query instead: https://trpc.io/docs/client/tanstack-react-query/migrating'
     peerDependencies:
       '@tanstack/react-query': ^5.80.3
-      '@trpc/client': 11.37.1
-      '@trpc/server': 11.37.1
+      '@trpc/client': 11.37.2
+      '@trpc/server': 11.37.2
       react: '>=18.2.0'
       typescript: '>=5.7.2'
 
-  '@trpc/server@11.37.1':
-    resolution: {integrity: sha512-NbGpwdEl3DXhtZU51Eeliot6DgpGesuB5ZS62Hb0Jh99pUeFCL7hph1CBEtfl0gTjlCAIyX3Gz7zg+31/0oPwA==}
+  '@trpc/server@11.37.2':
+    resolution: {integrity: sha512-JiDQhI5lFWBf2x0uBEVFrKCLaaBGMSCBgM92SCOWH11SHcfw57Uh8GUpV9veYQ7r7y17lrIxOachtxE3kPZt5A==}
     peerDependencies:
       '@types/aws-lambda': '*'
       '@types/express': '*'
@@ -4867,10 +4867,14 @@ packages:
     resolution: {integrity: sha512-5J9ysMYUpYIg9RF2vJpy9SinEmSviFSe0GyPpCQ4L5QSkLAgeLXlTAOu2ZwWUU5m+0SBl6gUU1R1ZQB3aKypfA==}
     engines: {bun: '>=1.0.0', deno: '>=1.30.0', node: '>=8.0.0'}
 
-  lucide-react@0.400.0:
-    resolution: {integrity: sha512-rpp7pFHh3Xd93KHixNgB0SqThMHpYNzsGUu69UaQbSZ75Q/J3m5t6EhKyMT3m4w2WOxmJ2mY0tD3vebnXqQryQ==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
+      '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -8633,20 +8637,20 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@trpc/client@11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)':
+  '@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
-      '@trpc/server': 11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@trpc/react-query@11.37.1(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)':
+  '@trpc/react-query@11.37.2(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.0))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)':
     dependencies:
       '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.0)
-      '@trpc/client': 11.37.1(@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
+      '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3))(typescript@6.0.3)
+      '@trpc/server': 11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       react: 19.3.0
       typescript: 6.0.3
 
-  '@trpc/server@11.37.1(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)':
+  '@trpc/server@11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
     optionalDependencies:
@@ -11280,9 +11284,11 @@ snapshots:
 
   lru.min@1.1.5: {}
 
-  lucide-react@0.400.0(react@19.3.0):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.0):
     dependencies:
       react: 19.3.0
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   lz-string@1.5.0: {}
 

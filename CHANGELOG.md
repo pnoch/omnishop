@@ -44,10 +44,10 @@ Notable changes to OmniShop. The version is kept in lockstep across
   search queries, AI keys/prompts, marketplace cookies, imported files,
   crash-report routing and backups that outlive deletion. Evidence lives in
   `docs/play-data-safety-audit.md`.
-- Dependency set moved to Expo 58.1.5 and React Native 0.88.2, plus minor and
-  patch updates across navigation, tRPC and desktop tooling; desktop to
-  TypeScript 6, Vite 8 and plugin-react 6, with Expo modules aliased to stubs in
-  the desktop graph.
+- Dependency set moved to Expo 58.1.5 and React Native 0.88.2, with the remaining
+  safe minor/patch updates (tRPC 11.37.2, lucide-react 1.94, Tauri 2.13.1,
+  playwright-rs 0.22, setup-gradle 6.5); desktop to TypeScript 6, Vite 8 and
+  plugin-react 6, with Expo modules aliased to stubs in the desktop graph.
 
 ### Fixed
 
