@@ -23,7 +23,7 @@
     "@trpc/client": "11.37.2",
     "@trpc/react-query": "11.37.2",
     "@trpc/server": "11.37.2",
-    "html-to-image": "1.11.13",
+    "html-to-image": "2.3.3",
     "lucide-react": "^1.94.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

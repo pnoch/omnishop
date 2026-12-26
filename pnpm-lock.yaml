@@ -180,8 +180,8 @@ importers:
         specifier: ^7.5.0
         version: 7.5.0
       impit:
-        specifier: 0.14.10
-        version: 0.14.10
+        specifier: 0.14.11
+        version: 0.14.11
       jose:
         specifier: 6.3.1
         version: 6.3.1
@@ -355,8 +355,8 @@ importers:
         specifier: 11.37.2
         version: 11.37.2(@types/express@4.17.25)(@types/ws@7.4.7)(typescript@6.0.3)
       html-to-image:
-        specifier: 1.11.13
-        version: 1.11.13
+        specifier: 2.3.3
+        version: 2.3.3
       lucide-react:
         specifier: ^1.94.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.0)
@@ -725,7 +725,7 @@ packages:
     resolution: {integrity: sha512-biX//ow5MvNtYDTzmrn/CBkvCagj3sBCtYbvnz4ID1pjOh9jcH/M+j2ExNijIH0m8gMRrI+JZUVLLA8UHEj2iQ==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
-      '@babel/core': 7.29.6
+      '@babel/core': 7.29.7
 
   '@babel/plugin-transform-logical-assignment-operators@7.29.17':
     resolution: {integrity: sha512-XNVE+kwpsqhkyhiqQ4TIhuBD5z1sDpp0i9AlZwoeTJQjEgOjO/FsNZawlQ35Ohex3cLwNGog9T76a8pagdF5Ag==}
@@ -851,7 +851,7 @@ packages:
     resolution: {integrity: sha512-n6zjiDiKZwII0iqSv5o9qW92Yy4R+5+vryrkp3Rcx5AQbQWOi8XF4VDYzfBCDWf/lD7b1h7pGxDXR2ORiobBVg==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.6
 
   '@babel/plugin-transform-unicode-regex@7.29.17':
     resolution: {integrity: sha512-blvNpLZuO4qmj9oMakw/fDhiTxFUDmgR3kd07yRPIPDXR1cWBUdMeYs8amgAp5W4UUWgp5sJ0TODd71WNbAuHQ==}
@@ -4292,8 +4292,8 @@ packages:
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
 
-  html-to-image@1.11.13:
-    resolution: {integrity: sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==}
+  html-to-image@2.3.3:
+    resolution: {integrity: sha512-lTwzePx6/J7EKJpiWJzA2PFDt/qMr6qSczD1IYpzmJNcyNwWaaSy3fhxecXODAyl1GD/aal9Ar728MCCKLOpfQ==}
 
   htmlparser2@10.1.0:
     resolution: {integrity: sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ==}
@@ -4337,56 +4337,56 @@ packages:
     resolution: {integrity: sha512-Hs59xBNfUIunMFgWAbGX5cq6893IbWg4KnrjbYwX3tx0ztorVgTDA6B2sxf8ejHJ4wz8BqGUMYlnzNBer5NvGg==}
     engines: {node: '>= 4'}
 
-  impit-darwin-arm64@0.14.10:
-    resolution: {integrity: sha512-GiiicKOq0cYzAUTLgxvcfOt9WdQ5RH0FQUdQE99BjxqDFyBO9LIHHWDzZHxXsge/S24JZIGASXy54w7iDB40Cg==}
+  impit-darwin-arm64@0.14.11:
+    resolution: {integrity: sha512-WNDlWj9uOZ/EHjZI61cjKVv1368MROLS1Gb9tgkqoblLlnbVvcN9Bql1VjogbJkBArZ03/R7Am3XYNP3S7mKUg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  impit-darwin-x64@0.14.10:
-    resolution: {integrity: sha512-CreSnstF/ZUwcG8ZDxq5QzfCEIKy47KyQNVTFnOsaVUr9fdECOpheZbWa4R2f/U58hATWmR3XwPNqS67RwaRBQ==}
+  impit-darwin-x64@0.14.11:
+    resolution: {integrity: sha512-UNHEXKV5h4B0BJPjTqOwlbXIDDiHbfT+yq/o6dlZIp8t+LiFLnPhY4PuJGIOJr22QUjedsNBek62cpwwzwE3mQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  impit-linux-arm64-gnu@0.14.10:
-    resolution: {integrity: sha512-AUjwju9/DmuzdhINaptU74O7ED3GxxodnsJ1WZ/E0YIwoZDlDHERN7ulPoA1N88dPRpKaa3Jo1a9DK7K9l4ApQ==}
+  impit-linux-arm64-gnu@0.14.11:
+    resolution: {integrity: sha512-mN9DOztRUX80YEZrIgndrbCrIQbi06/LU7rgG7nwY69TxtBMtpnsyNFkWN+9M7/05ifoHxpC1aZ3OMh+WsPkQg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  impit-linux-arm64-musl@0.14.10:
-    resolution: {integrity: sha512-cN+S4bF3b/ava9aUjXTneT6M3zUcpiuojl2huLyy0viGxxiJPxCj8DOvZWPaHMcKddkoPE7c3K55Ti1amkqpKQ==}
+  impit-linux-arm64-musl@0.14.11:
+    resolution: {integrity: sha512-8YuziSU77V7GgBrUOQxPB6I0p0WUH0aDj+6W+nKYWJ40SaSFhBMZBXyac37pdV+20TuXHkKWefIenWwx3Z9SJQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  impit-linux-x64-gnu@0.14.10:
-    resolution: {integrity: sha512-QbV+rcRx/I0q08qi6pgKVhapiROjN1pDKM9XSOv12m/d0CXWHvYEp/j8xZ9JOto3hldB0Ure5Xuljc7QDxQl9A==}
+  impit-linux-x64-gnu@0.14.11:
+    resolution: {integrity: sha512-yS34W0VtlFmVfrMIZZOzMVFhzeeI1J39TSN3E5FjwVUl0zpQiKT6PzqpxL5rdPg6M+ThdTKiiWDorGeL5uHnHw==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  impit-linux-x64-musl@0.14.10:
-    resolution: {integrity: sha512-NODpMp7jbpwcx4jcgt985k94AThQhas0zFpVAwZILKoBqb5TIEy0fZoCOkR4FV0Q2svbcWMH40Y14lH/+Aw73A==}
+  impit-linux-x64-musl@0.14.11:
+    resolution: {integrity: sha512-Cme+YcNor8WHhJipnil5ouzmM1lj7H5XhobqkSNlhyzWbemo/4jdrB0Y1fVq82yyR/XD0w5EdiplJBakaY+9SQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  impit-win32-arm64-msvc@0.14.10:
-    resolution: {integrity: sha512-mwGb7BNWukJr3xA1/8UjuyTpvhEXGSKtowcOWElxR+l/UOS1NNxj+jxWEwRgB1W2qQgec0GZ3isdWlJ/bUKZhw==}
+  impit-win32-arm64-msvc@0.14.11:
+    resolution: {integrity: sha512-iWTCK5TnEJ7qVRx0YToTz8ayIa2bpFw6xVUfhrBAbVOl7HaoCVjv/7yuAtDLDxyZYkeJR+yXCeEWsralnA59LA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  impit-win32-x64-msvc@0.14.10:
-    resolution: {integrity: sha512-8YttCSpBcXzzyvZFTPJ6J3RaXgVLcAxl/qGSXN+ZZyaKjAo0ur8CPhdhwVlAtRTmnGBQkKdCjvVOWblHOtch2Q==}
+  impit-win32-x64-msvc@0.14.11:
+    resolution: {integrity: sha512-trbsiXPV2UkFRtQRQ2FnycaHCKl8BTPI7fge8UHyelFGB7ki+prW58/W/V2XjEGIUEiFfHcrMFrFjMfvSHlL1Q==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  impit@0.14.10:
-    resolution: {integrity: sha512-tQ/pJy8M1e0111+4F8tNgvlUjYTOAHzqF6hDnTJhoLPWBNFUXYo7a5gxhaJl3QuwiR0X3OmKXDZfhQyhPE9Fqg==}
+  impit@0.14.11:
+    resolution: {integrity: sha512-PSSLiIkHx78gkz66O2xtErvDlJsfDTB8UDNy/Cg8rioCYYCDWkXFp5HxgBmnkNLTk++8JelNyZnR8os3aorB7w==}
     engines: {node: '>= 20'}
 
   import-fresh@3.3.1:
@@ -10767,7 +10767,7 @@ snapshots:
 
   html-escaper@2.0.2: {}
 
-  html-to-image@1.11.13: {}
+  html-to-image@2.3.3: {}
 
   htmlparser2@10.1.0:
     dependencies:
@@ -10820,40 +10820,40 @@ snapshots:
 
   ignore@7.0.5: {}
 
-  impit-darwin-arm64@0.14.10:
+  impit-darwin-arm64@0.14.11:
     optional: true
 
-  impit-darwin-x64@0.14.10:
+  impit-darwin-x64@0.14.11:
     optional: true
 
-  impit-linux-arm64-gnu@0.14.10:
+  impit-linux-arm64-gnu@0.14.11:
     optional: true
 
-  impit-linux-arm64-musl@0.14.10:
+  impit-linux-arm64-musl@0.14.11:
     optional: true
 
-  impit-linux-x64-gnu@0.14.10:
+  impit-linux-x64-gnu@0.14.11:
     optional: true
 
-  impit-linux-x64-musl@0.14.10:
+  impit-linux-x64-musl@0.14.11:
     optional: true
 
-  impit-win32-arm64-msvc@0.14.10:
+  impit-win32-arm64-msvc@0.14.11:
     optional: true
 
-  impit-win32-x64-msvc@0.14.10:
+  impit-win32-x64-msvc@0.14.11:
     optional: true
 
-  impit@0.14.10:
+  impit@0.14.11:
     optionalDependencies:
-      impit-darwin-arm64: 0.14.10
-      impit-darwin-x64: 0.14.10
-      impit-linux-arm64-gnu: 0.14.10
-      impit-linux-arm64-musl: 0.14.10
-      impit-linux-x64-gnu: 0.14.10
-      impit-linux-x64-musl: 0.14.10
-      impit-win32-arm64-msvc: 0.14.10
-      impit-win32-x64-msvc: 0.14.10
+      impit-darwin-arm64: 0.14.11
+      impit-darwin-x64: 0.14.11
+      impit-linux-arm64-gnu: 0.14.11
+      impit-linux-arm64-musl: 0.14.11
+      impit-linux-x64-gnu: 0.14.11
+      impit-linux-x64-musl: 0.14.11
+      impit-win32-arm64-msvc: 0.14.11
+      impit-win32-x64-msvc: 0.14.11
 
   import-fresh@3.3.1:
     dependencies:
