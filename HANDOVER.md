@@ -47,13 +47,13 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Android | AAB `dbd4a770…`, APK `d0139eca…`; preflight 12/12; x86_64 device check PASS |
+| Android | AAB `d9959f7f…`, APK `d0395115…`; preflight 12/12; x86_64 device check PASS |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -80,11 +80,12 @@ with its fix.
   the full name). Then added a 44 px “more sections” chevron in its own gutter
   for the Settings chip row, and hid the dead Rates change/sparkline column when
   there is no history (one explanation instead of twelve dashes). Remaining
-  candidates: the product hero leaves a lot of whitespace; Watchlist header
-  icons are unlabeled visually. The Alerts FAB is now a visible “Add product”
-  pill, Drops says “Best of N distributors”, and Settings drops the duplicate
-  “Signed out” sentence, adds the “Last checked:” colon and hides the back arrow
-  on wide layouts. Play screenshots were regenerated against the deployed build.
+  The Alerts FAB is now a visible “Add product” pill, Drops says “Best of N
+  distributors”, and Settings drops the duplicate “Signed out” sentence, adds
+  the “Last checked:” colon and hides the back arrow on wide layouts. The
+  product hero keeps `resizeMode="contain"` (the source guard forbids cropping)
+  with a shorter 180 px frame on phones, and wide Watchlist header actions now
+  carry Share/Import/Add labels. No further UX findings from this review.
 - **Dependency refresh + launch kit (2026-12-24/26).** Expo 58.1.5, tRPC
   11.37.2, Tauri 2.13.1, playwright-rs 0.22 and safe minor/patch updates are on
   `main`; the semver advisory is cleared, the rollback runbook is in
@@ -390,8 +391,8 @@ Gradle task.
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
 - **Current artifacts (2026-12-26):**
-  - AAB `dbd4a7702f3c4d3095ae43b8b74cb1a07ba2a0ae4054500d25dc38af867ad795`
-  - APK `d0139ecae0dafee43ee175577107ed15e11396c31dbde52780ea28d20531bb10`
+  - AAB `d9959f7fde00a0659f985283ea6426c104a31835237493590484a6ec6c235e1b`
+  - APK `d0395115fc61c38399d1a33bcd6f9869b671201ad3974da1f26b711106dbd846`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with Expo
     58.1.5, the Dec 24–26 dependency set and the full UX review polish;
     preflight 12/12 and the x86_64 build passed the device check on Android 14.
