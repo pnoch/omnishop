@@ -1,9 +1,9 @@
 # Handover — OmniShop (continue in a new session)
 
 **Written:** 2026-12-26 · **Version:** `5.32.69` · **Android:** versionCode 80
-**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `75d7efab` + this
-handover commit (docs only), clean tree
-**CI:** green on `75d7efab` (check · docker · rust)
+**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `6eeba3df` + this
+commit, clean tree
+**CI:** green on `6eeba3df` (check · docker · rust)
 
 Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 (release history). If they disagree, `AGENTS.md` wins.
@@ -21,7 +21,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
 - **The current Android build is current** (rebuilt with Expo 58.1.5 and the
-  Dec 24–26 dependency set and UX review fixes): AAB `9b29cee7…`, versionCode 80, preflight 12/12,
+  Dec 24–26 dependency set and UX review fixes): AAB `d9959f7f…`, versionCode 80, preflight 12/12,
   device-checked on Android 14. It has **not** been uploaded to Play.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
   name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
@@ -93,7 +93,7 @@ with its fix.
   `docs/closed-testing.md`, the personal-account Play decision and a
   proprietary `LICENSE` under Panoch Stitsart.
 - **Android rebuilt after the dependency refresh and UX review (2026-12-26).**
-  Final AAB `9b29cee7…` and APK `39b06428…`; preflight 12/12 including
+  Final AAB `d9959f7f…` and APK `d0395115…`; preflight 12/12 including
   bundletool and the API 34 device check pass. `android-latest` holds the new
   hashes.
 - **Play data-safety audit (2026-12-13).** `docs/play-data-safety-audit.md`
@@ -164,7 +164,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `9b29cee7…`), passes preflight 12/12 including bundletool,
+   (versionCode 80, `d9959f7f…`), passes preflight 12/12 including bundletool,
    targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`; data-safety evidence:
    `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
