@@ -19,9 +19,10 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
   E2E gates. Docs are tested too.
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **The current Android build is current** (rebuilt with Expo 58.1.5 and the
-  Dec 24–26 dependency set and UX review fixes): AAB `d9959f7f…`, versionCode 80, preflight 12/12,
-  device-checked on Android 14. It has **not** been uploaded to Play.
+- **The current Android build is current** (rebuilt 2026-12-27 with the latest
+  app JS, Expo 58.1.5 and dependency fixes): AAB `0f3e9ea3…`, versionCode 80,
+  preflight 12/12, x86_64 device check passed on Android 14. It has **not**
+  been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
   name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
   days of closed testing before production; the run kit is
@@ -52,7 +53,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Android | AAB `d9959f7f…`, APK `d0395115…`; preflight 12/12; x86_64 device check PASS |
+| Android | AAB `0f3e9ea3…`, APK `0635597a…`; preflight 12/12; x86_64 device check PASS |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -72,6 +73,11 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Android rebuilt for launch (2026-12-27).** New signed AAB `0f3e9ea3…` and
+  APK `0635597a…` at versionCode 80 with the latest app JS. Preflight 12/12
+  including bundletool; the temporary x86_64 APK passed the Android 14 device
+  check and the foreground service was already running after launch
+  reconciliation. Remote push remains unconfigured.
 - **Pre-launch reliability audit (2026-12-27).** Fixed background refresh
   edge cases: the Android-only section is hidden on web/iOS, Manual check
   intervals block it, switching to Manual or clearing all local data stops the
@@ -170,7 +176,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `d9959f7f…`), passes preflight 12/12 including bundletool,
+   (versionCode 80, `0f3e9ea3…`), passes preflight 12/12 including bundletool,
    targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`; data-safety evidence:
    `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
@@ -399,12 +405,12 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Current artifacts (2026-12-26):**
-  - AAB `d9959f7fde00a0659f985283ea6426c104a31835237493590484a6ec6c235e1b`
-  - APK `d0395115fc61c38399d1a33bcd6f9869b671201ad3974da1f26b711106dbd846`
-  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with Expo
-    58.1.5, the Dec 24–26 dependency set and the full UX review polish;
-    preflight 12/12 and the x86_64 build passed the device check on Android 14.
+- **Current artifacts (2026-12-27):**
+  - AAB `0f3e9ea35312cbd183ca1f9604ba3b07a585a6c55f2bdaf186df0e1df44281fe`
+  - APK `0635597ae5606f42d2eb616dfa967782c59171215000f78e18a916f98cd38471`
+  - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with the
+    latest app JS and Expo 58.1.5; preflight 12/12 and the temporary x86_64
+    build passed the device check on Android 14.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets); newest
   `omnishop-20261226-022852.sql.gz.enc` (restored 25 tables, users=1,
   price_cache=496); artifacts expire in 30 days, release assets do not.
@@ -412,5 +418,5 @@ Gradle task.
 - **`gh`** is authenticated as `pnoch`; use `--repo pnoch/omnishop`.
 - **Local Node:** 22.22.2 is installed at
   `/home/pnoch/.nvm/versions/node/v22.22.2/bin`; default shell Node is 20.
-- **Current code HEAD:** `b406d544` on `main`; this handover is the docs
-  commit after it. CI green.
+- **Current code HEAD:** see `git log -1 --oneline` on `main`; CI is checked
+  after each push.
