@@ -240,8 +240,8 @@ importers:
         specifier: ^3.7.3
         version: 3.7.3
       undici:
-        specifier: 7.30.1
-        version: 7.30.1
+        specifier: 8.14.1
+        version: 8.14.1
       web-push:
         specifier: ^4.0.0
         version: 4.0.0
@@ -857,7 +857,7 @@ packages:
     resolution: {integrity: sha512-blvNpLZuO4qmj9oMakw/fDhiTxFUDmgR3kd07yRPIPDXR1cWBUdMeYs8amgAp5W4UUWgp5sJ0TODd71WNbAuHQ==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
-      '@babel/core': 7.29.6
+      '@babel/core': 7.29.7
 
   '@babel/preset-typescript@7.29.17':
     resolution: {integrity: sha512-ry3D6biT5YX41N65zAZshkDpuCY++34ueyVceTnqDL/x8Xt9byMsbDSkBgpTljS5HSsFx4TZmbTLq8xwCN1TBw==}

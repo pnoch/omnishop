@@ -46,9 +46,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
   `docs/play-data-safety-audit.md`.
 - Dependency set moved to Expo 58.1.5 and React Native 0.88.2, with the remaining
   safe minor/patch updates (tRPC 11.37.2, lucide-react 1.94, Tauri 2.13.1,
-  playwright-rs 0.22, setup-gradle 6.5, cookie 2.0.2); desktop to TypeScript 6,
-  Vite 8 and plugin-react 6, with Expo modules aliased to stubs in the desktop
-  graph.
+  playwright-rs 0.22, setup-gradle 6.5, cookie 2.0.2, undici 8.14.1); desktop to
+  TypeScript 6, Vite 8 and plugin-react 6, with Expo modules aliased to stubs in
+  the desktop graph.
 - `cookie` 2 uses `parseCookie` (values are `string | undefined`); the local
   module shim and `@types/cookie` are removed.
 - Server moved to Express 5 (`express` 5.3.0, `@types/express` 5.0.6): the
@@ -56,6 +56,9 @@ Notable changes to OmniShop. The version is kept in lockstep across
   E2E SPA fallbacks use `/{*splat}`, and the register/login handlers tolerate
   Express 5's undefined `req.body`. A storage-proxy route test covers the
   wildcard key join and invalid-key rejection.
+- `undici` 8.14.1: the DNS-pinned product fetch calls undici's own `fetch` with
+  the undici 8 `Agent` (an undici 8 Agent cannot dispatch through Node's
+  built-in fetch); the URL-model tests stub undici's fetch.
 
 ### Fixed
 

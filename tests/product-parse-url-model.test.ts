@@ -1,8 +1,17 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 
+const undiciFetchMock = vi.hoisted(() => vi.fn());
+
 vi.mock("node:dns/promises", () => ({
   lookup: vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]),
 }));
+
+// Pinned requests go through undici's fetch (an undici 8 Agent cannot dispatch
+// through Node's built-in fetch), so stub that module rather than globalThis.
+vi.mock("undici", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("undici")>();
+  return { ...actual, fetch: undiciFetchMock };
+});
 
 import { parseProductText } from "../server/product-parse";
 
@@ -20,10 +29,13 @@ const MIKROTIK_HTML = `<!doctype html><html><head>
 </head><body></body></html>`;
 
 describe("parseProductText URL model extraction", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    undiciFetchMock.mockReset();
+    vi.restoreAllMocks();
+  });
 
   it("keeps '+' in MikroTik part numbers instead of truncating at the first segment", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(htmlResponse(MIKROTIK_HTML));
+    undiciFetchMock.mockResolvedValue(htmlResponse(MIKROTIK_HTML));
     const llm = vi.fn().mockResolvedValue({ choices: [] });
 
     const result = await parseProductText(
@@ -38,7 +50,7 @@ describe("parseProductText URL model extraction", () => {
   });
 
   it("still extracts a plain alphanumeric model from the title", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    undiciFetchMock.mockResolvedValue(
       htmlResponse(
         `<!doctype html><html><head><title>RB5009UG+S+IN RouterBoard</title></head><body>${"x".repeat(250)}</body></html>`,
       ),

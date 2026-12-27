@@ -243,10 +243,16 @@ export async function fetchPinned(
   pinned: { address: string; family: number }[] | null,
 ): Promise<Response> {
   if (!pinned) return fetch(url, init);
-  const { Agent } = await import("undici");
+  // undici 8's Agent dispatches to undici 8's own fetch, not the Node-bundled
+  // dispatcher (mixing them throws UND_ERR_INVALID_ARG: invalid onRequestStart).
+  const { Agent, fetch: undiciFetch } = await import("undici");
   const agent = new Agent({ connect: { lookup: pinnedLookup(pinned) } });
   try {
-    return await fetch(url, { ...init, dispatcher: agent } as RequestInit);
+    const res = await undiciFetch(url, {
+      ...init,
+      dispatcher: agent,
+    } as unknown as Parameters<typeof undiciFetch>[1]);
+    return res as unknown as Response;
   } finally {
     // The connection is already established; the agent is not reused.
     void agent.close();
