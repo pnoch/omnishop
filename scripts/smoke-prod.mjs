@@ -86,6 +86,15 @@ async function main() {
     if (lastOk !== true) {
       if (strict) throw new Error("warmer has not completed a tick");
       record("status warmer", "warn", "cold (no completed tick yet)");
+    } else {
+      const finished = body.warmer.lastFinishedAt;
+      if (!Number.isSafeInteger(finished) || finished <= 0 || finished > Date.now() + 60_000) {
+        throw new Error("warmer invalid lastFinishedAt");
+      }
+      const age = Date.now() - finished;
+      if (age > 15 * 60_000) {
+        throw new Error(`warmer stale: last tick finished ${Math.floor(age / 60_000)} minutes ago`);
+      }
     }
     return `db ok · node ${body?.node ?? "?"} · warmer ${lastOk === true ? "ok" : "cold"}`;
   });

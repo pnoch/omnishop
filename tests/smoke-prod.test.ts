@@ -58,7 +58,7 @@ function run(
   });
 }
 
-function deployment(warm: boolean | null, fail = false): Handler {
+function deployment(warm: boolean | null, fail = false, lastFinishedAt: number | null = Date.now()): Handler {
   return (request, response) => {
     const url = request.url ?? "";
     if (fail) return json(response, 500, { ok: false });
@@ -70,7 +70,7 @@ function deployment(warm: boolean | null, fail = false): Handler {
         ok: true,
         db: "ok",
         node: "v22.22.2",
-        warmer: { lastOk: warm },
+        warmer: { lastOk: warm, lastFinishedAt: warm === null ? null : lastFinishedAt },
       });
     }
     if (url === "/api/trpc/fx.get") {
@@ -114,6 +114,21 @@ afterAll(async () => {
 });
 
 describe("production smoke", () => {
+  it.each([
+    [Date.now() - 16 * 60_000, "stale"],
+    [null, "invalid lastFinishedAt"],
+    [Date.now() + 60 * 60_000, "invalid lastFinishedAt"],
+  ] as const)("rejects a successful tick with timestamp %s", async (timestamp, reason) => {
+    const server = await start(deployment(true, false, timestamp));
+    try {
+      const result = await run(server.base, "--strict");
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(reason);
+    } finally {
+      await server.close();
+    }
+  });
+
   it("passes against a healthy deployment", async () => {
     const result = await run(healthyServer.base);
     expect(result.status, result.stdout + result.stderr).toBe(0);

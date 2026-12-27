@@ -76,10 +76,11 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Cleared the 14 production advisories published on 2026-12-04, the
   `css-what` advisories after the Expo patch set, a moderate `semver` ReDoS
   (`GHSA-rfgr-cjwv-66j6`, pinned to 6.3.2) and a `postcss-selector-parser`
-  advisory (pinned to 7.2.1). Seven new cheerio-chain advisories (`parse5` 7,
-  `domutils` 3) are documented no-fix ignores until cheerio moves to parse5 8
-  and domutils 4 — overriding them breaks its selector engine. `deepmerge`
-  remains the other documented ignore.
+  advisory (pinned to 7.2.1).
+- Updated Cheerio's dependencies to parse5 8.1.1 and domutils 4.1.2 to address
+  three high and four moderate advisories. A pnpm patch restores the `isTag`
+  export for existing selectors. Removed all audit exceptions, including the
+  obsolete `deepmerge` entry. CI now runs `pnpm audit --prod` directly.
 
 ### Maintenance
 
@@ -91,7 +92,10 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Added a rollback runbook to `docs/releasing.md`: image redeploy for app
   regressions, restore path for incompatible migrations, config and data-loss
   cases.
-- `preinstall`/`preverify` fail fast on a Node version below 22.13.
+- `preinstall` and `preverify` check the full Node version against jsdom 31's
+  supported ranges. Node 22 now requires at least 22.22.2.
+- Production smoke checks fail when the last completed warmer tick is over
+  15 minutes old. A loopback HTTP test covers Undici 8 DNS pinning.
 
 ## [5.32.69] - 2026-11-29
 

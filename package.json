@@ -147,7 +147,7 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "packageManager": "pnpm@9.12.0",
   "pnpm": {
@@ -192,21 +192,12 @@
       "postcss-selector-parser@<7.1.8": "7.2.1",
       "zod@<4.6.6": "4.6.6",
       "css-what@<8.1.0": "8.1.0",
-      "semver@<6.3.2": "6.3.2"
-    },
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-gcqx-w48m-w2h4",
-        "GHSA-wp8c-jm64-5g84",
-        "GHSA-42h4-gpjh-8xhf",
-        "GHSA-qx47-vpjg-465w",
-        "GHSA-f3vc-4w2g-4762",
-        "GHSA-5pwf-qwq7-cwxj",
-        "GHSA-pvqx-4ghw-x6gp",
-        "GHSA-67qx-9g9r-35qr"
-      ]
+      "semver@<6.3.2": "6.3.2",
+      "parse5@7": "8.1.1",
+      "domutils@3": "4.1.2"
     },
     "patchedDependencies": {
+      "domutils@4.1.2": "patches/domutils@4.1.2.patch",
       "@react-native-cookies/cookies@6.2.1": "patches/@react-native-cookies__cookies@6.2.1.patch"
     }
   }

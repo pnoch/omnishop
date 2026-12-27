@@ -15,8 +15,9 @@ Everything here runs from the repo root unless noted. `android/`, `ios/`,
 
 ### Node
 
-Expo SDK 58 requires Node **>= 22.13.0** (`package.json` → `engines`). CI and
-the release workflow use Node 22.
+Use Node 22.22.2 or later in the 22.x series to match CI and release builds.
+The full range in `package.json` also supports Node 24.15+ within 24.x and
+Node 26 or later. The test suite uses jsdom 31, which sets these limits.
 
 ### Android signing keystore
 
@@ -332,6 +333,12 @@ pnpm smoke:prod              # healthz, status, tRPC/superjson, SPA, error intak
 pnpm smoke:prod -- --strict  # also require a completed warmer tick
 ```
 
+The warmer starts a tick every five minutes. Both smoke modes fail if the last
+successful tick finished more than 15 minutes ago. They also reject a missing
+or invalid `lastFinishedAt` on a successful tick, allowing one minute of clock
+skew into the future. During startup, only strict mode fails before the first
+tick finishes. A failed tick always fails the check.
+
 The `Production smoke` workflow runs the same command hourly, on every push to
 `main`, and via manual dispatch, so a regression is visible between deploys.
 GitHub's scheduler is best effort (see Backups), so an external uptime monitor
@@ -452,32 +459,45 @@ a throwaway MySQL before attaching a dump to the release, and fails if fewer
 than 20 tables come back. A red backup run therefore means the dump could not
 be imported, not merely that it was encrypted incorrectly.
 
-For a real recovery: stop the app service, confirm the dump is the one you
-want, restore into the real database with `--force`, run `pnpm db:migrate` if
-the backup predates a migration, start the service, and check
-`/api/healthz` and `/api/status`.
+For a real recovery, keep the restored database and follow the rollback steps
+below. Preserve the original database for reconciliation.
 
 ### Rollback
 
 Match the response to what broke.
 
 1. **App regression, schema unchanged.** Railway → `app` service →
-   Deployments → open the last healthy deployment → Redeploy. Verify with
-   `pnpm smoke:prod -- --strict` and `/api/healthz`.
-2. **Bad or forward-incompatible migration.** Rolling back the image is not
-   enough: `scripts/start-production.sh` runs `pnpm db:migrate` before serving
-   and migrations are forward-only. Take a fresh dump if the database is still
-   reachable, then follow the real-recovery steps under Backups: stop the app
-   service, restore the newest restore-tested dump with `--force`, run
-   `pnpm db:migrate` if the dump predates a migration, start the service, and
-   check `/api/healthz`, `/api/status` and `pnpm smoke:prod`. Rehearse the
-   restore into a scratch database first when time allows.
+   Deployments → open the last healthy deployment → Redeploy.
+2. **Incompatible migration.** Follow the database recovery procedure below.
+   `scripts/start-production.sh` applies pending migrations at startup. Starting
+   the failed release against the restored database can repeat the incident.
 3. **Bad config change.** Revert the variable in Railway and redeploy. If the
    new deployment fails its health check, redeploy the last healthy image after
    fixing the value.
-4. **Data loss or corruption.** Stop the app service first so nothing writes
-   over the recovery, then restore as in step 2. Record the incident and the
-   data gap in `HANDOVER.md`.
+4. **Data loss or corruption.** Follow the same database recovery procedure.
+
+#### Recover the database
+
+1. Pause automatic deployments. Stop the app and all other writers. Record the
+   incident time, deployment SHA, and last successful migration. If possible,
+   take a fresh encrypted dump of the affected database for reconciliation.
+2. Choose a verified backup from before the incident and a compatible healthy
+   release. Compare the backup timestamp with the last writes. Get approval
+   for any data gap before switching databases.
+3. Restore into a new empty database using the command above. Omit `--force`.
+   Verify table and row counts, recent watchlists, and migration history.
+4. Point `DATABASE_URL` at the restored database while writers remain stopped.
+   Confirm the selected release and database target together. Start one replica
+   of that release so only its committed migrations run.
+
+#### Verify any rollback
+
+1. Check `/api/healthz` and `/api/status`. After the first warmer tick finishes,
+   run `pnpm smoke:prod -- --strict` and verify the affected user flow.
+2. If verification fails, stop writers and reassess the release and database pair.
+   Keep both databases. Reconcile missing writes before resuming normal traffic.
+3. Record the recovery time, release SHA, and any data gap in `HANDOVER.md`.
+   Resume automatic deployments only after the faulty change is fixed or reverted.
 
 ### Custom domain (`web.omnishop.siamcreations.app`)
 

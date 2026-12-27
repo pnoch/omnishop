@@ -24,7 +24,7 @@ Guidance for AI coding agents working in this repository. Read this before touch
 | Charts             | react-native-svg (hand-rolled SVG polylines — no chart library)                                                                         |
 | Scraping           | `lib/scrapers/` — typed parsers per distributor, `resilientFetch` (retry/backoff, plain→browser escalation, circuit breaker, blocked detection) |
 | Backend            | Express + tRPC v11 + Drizzle (MySQL) + email/password auth. See `server/README.md`. Routers: sync, prices, fx, insights, images, notifications, devices |
-| Runtime            | Node >= 22.13.0 (Expo SDK 58 requirement; CI and release use Node 22)                                                                  |
+| Runtime            | Node 22.22.2+ on 22.x for CI and releases. See `package.json` for other supported versions.                                             |
 | Package manager    | pnpm (via corepack; `packageManager: pnpm@9.12.0`). Node linker hoisted (`.npmrc`).                                                     |
 
 ## Commands

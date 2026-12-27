@@ -1,9 +1,8 @@
 # Handover — OmniShop (continue in a new session)
 
-**Written:** 2026-12-26 · **Version:** `5.32.69` · **Android:** versionCode 80
-**Repo:** `/home/pnoch/Development/omnishop` · `main` @ `6eeba3df` + this
-commit, clean tree
-**CI:** green on `6eeba3df` (check · docker · rust)
+**Updated:** 2026-12-27 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Repo:** `/home/pnoch/Development/omnishop` · `git status -sb` and `git log -1` show the current checkout.
+**CI baseline:** `aa035ec9` passed check, docker, and rust in [run 52038948144](https://github.com/pnoch/omnishop/actions/runs/52038948144).
 
 Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 (release history). If they disagree, `AGENTS.md` wins.
@@ -14,7 +13,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,633 tests** (635 files, 113 DB-gated skips); coverage 84.4/76.6/84.1/86.9
+- **4,647 tests** (639 files, 113 DB-gated skips); coverage 84.4/76.6/84.0/86.9
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
@@ -43,11 +42,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 635 files, **4,633 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 639 files, **4,647 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.6% branch / 84.1% func / 86.9% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
@@ -240,7 +239,7 @@ answer “No” unqualified. The audit document explains the distinction.
 ## 7. Local setup
 
 ```bash
-# The default shell Node is 20; this repo needs >=22.13.
+# The default shell Node is 20. Use Node 22.22.2 or newer on 22.x.
 export PATH=/home/pnoch/.nvm/versions/node/v22.22.2/bin:$PATH
 rustup update stable            # desktop needs Rust >=1.95
 pnpm install
@@ -314,10 +313,13 @@ Gradle task.
   --check` names versions; bump, rebuild Android, update hashes. The current set
   is Expo 58.1.5; the Expo CLI's `pnpm add` needs `-w` at this workspace root —
   set specs directly if needed.
-- **The audit text summary is misleading.** `pnpm audit --prod` prints the
-  muted cheerio/parse5/domutils advisories as 7 vulnerabilities even though the
-  `advisories` object is empty. CI parses `audit.json.advisories` and the
-  documented `pnpm.auditConfig.ignoreGhsas` entries; keep that check.
+- **Cheerio 1.2.0 compatibility.** pnpm overrides parse5 7 with 8.1.1 and
+  domutils 3 with 4.1.2. `patches/domutils@4.1.2.patch` re-exports `isTag`
+  from domhandler for css-select 5 and cheerio-select 2. Keep the patch with
+  the override until the selector packages support domutils 4. When upgrading,
+  check all dependency paths with `pnpm why parse5 domutils`, then run
+  `pnpm audit --prod` and `pnpm vitest run tests/scrapers`. CI has no audit
+  exclusions.
 - **Artifacts go stale after app-JS changes.** Rebuild APK/AAB and re-run
   preflight before upload; `android-latest` must match the bytes on disk.
 - **`pnpm android:preflight` needs store assets.** Run `pnpm store:assets`
