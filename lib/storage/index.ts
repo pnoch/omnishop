@@ -42,6 +42,8 @@ export function createStorage(
     // Cancels every scheduled OS notification. Called when a wipe removes all
     // reminders/watches, whose notifications would otherwise still fire.
     cancelAllNotifications?: () => Promise<void>;
+    // Stops the Android foreground service whose persisted setting is wiped.
+    stopBackgroundService?: () => Promise<void>;
   },
 ) {
   const ctx = createContext(adapter);
@@ -50,6 +52,8 @@ export function createStorage(
     opts?.cancelNotification ?? (async () => {});
   const cancelAllNotifications =
     opts?.cancelAllNotifications ?? (async () => {});
+  const stopBackgroundService =
+    opts?.stopBackgroundService ?? (async () => {});
 
   const watchlist = createWatchlistStorage(ctx);
   const alertsStorage = createAlertsStorage(ctx);
@@ -153,6 +157,7 @@ export function createStorage(
     // Cancel scheduled notifications for the reminders/watches being wiped, or
     // they still fire after the wipe.
     await cancelAllNotifications().catch(() => {});
+    await stopBackgroundService().catch(() => {});
     await ctx.adapter.multiRemove([
       STORAGE_KEYS.WATCHLIST,
       STORAGE_KEYS.ALERTS,
@@ -316,6 +321,10 @@ export const defaultStorage = createStorage(getDefaultAdapter(), {
   cancelAllNotifications: async () => {
     const { cancelAllNotifications } = await import("../notifications");
     await cancelAllNotifications();
+  },
+  stopBackgroundService: async () => {
+    const { disableBackgroundService } = await import("../background-service");
+    await disableBackgroundService();
   },
 });
 

@@ -1,6 +1,7 @@
 import { chromium } from "patchright";
+import { startSpa } from "./audit-shared";
 
-const BASE_URL = process.env.BASE_URL ?? "http://localhost:8081";
+const configuredBase = process.env.BASE_URL?.replace(/\/+$/, "");
 const ROUTES = [
   ["Home", "/"],
   ["Watchlist", "/watchlist"],
@@ -94,66 +95,75 @@ async function auditPage(page: any, route: string): Promise<PageAudit> {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.waitForTimeout(2_500);
+  let spa: Awaited<ReturnType<typeof startSpa>> | null = null;
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+  try {
+    if (!configuredBase) spa = await startSpa();
+    const baseUrl = configuredBase ?? spa!.baseUrl;
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.waitForTimeout(2_500);
 
-  // Fresh contexts land on the welcome screen. "Explore first" dismisses it
-  // and marks onboarding seen; older layouts use "Skip".
-  const explore = page.getByText("Explore first", { exact: true }).first();
-  if (await explore.count()) {
-    await explore.click();
-  } else {
-    const skip = page.getByText("Skip", { exact: true }).first();
-    if (await skip.count()) await skip.click();
-  }
-  await page.waitForTimeout(1_500);
-
-  async function runPass(suffix: string): Promise<PageAudit[]> {
-    const audits: PageAudit[] = [];
-    for (const [label, route] of ROUTES) {
-      await page.goto(new URL(route, BASE_URL).toString(), {
-        waitUntil: "domcontentloaded",
-        timeout: 120_000,
-      });
-      await page.waitForTimeout(1_800);
-      audits.push(await auditPage(page, `${label}${suffix}`));
+    // Fresh contexts land on the welcome screen. "Explore first" dismisses it
+    // and marks onboarding seen; older layouts use "Skip".
+    const explore = page.getByText("Explore first", { exact: true }).first();
+    if (await explore.count()) {
+      await explore.click();
+    } else {
+      const skip = page.getByText("Skip", { exact: true }).first();
+      if (await skip.count()) await skip.click();
     }
-    return audits;
-  }
+    await page.waitForTimeout(1_500);
 
-  // Desktop first, then the same screens at a phone viewport: mobile layouts
-  // can drop or duplicate headings even when the desktop page is correct.
-  const audits = await runPass("");
-  await page.setViewportSize({ width: 390, height: 844 });
-  audits.push(...(await runPass(" (mobile)")));
-  await browser.close();
+    async function runPass(suffix: string): Promise<PageAudit[]> {
+      const audits: PageAudit[] = [];
+      for (const [label, route] of ROUTES) {
+        await page.goto(new URL(route, baseUrl).toString(), {
+          waitUntil: "domcontentloaded",
+          timeout: 120_000,
+        });
+        await page.waitForTimeout(1_800);
+        audits.push(await auditPage(page, `${label}${suffix}`));
+      }
+      return audits;
+    }
 
-  let failed = false;
-  for (const audit of audits) {
-    const issues: string[] = [];
-    if (audit.h1 !== 1) issues.push(`expected 1 H1, found ${audit.h1}`);
-    if (audit.unnamedControls > 0)
-      issues.push(`${audit.unnamedControls} unnamed controls`);
-    if (audit.imagesMissingAlt > 0)
-      issues.push(`${audit.imagesMissingAlt} images missing alt`);
-    if (!audit.focusStyle) issues.push("focus styles not injected");
-    if (!audit.keyboardFocusMoves) issues.push("keyboard focus did not move");
-    if (issues.length) failed = true;
-    console.log(
-      `${issues.length ? "FAIL" : "ok  "} ${audit.route.padEnd(10)} ` +
-        `h1=${audit.h1} headings=${audit.headings} ` +
-        `unnamed=${audit.unnamedControls} imgNoAlt=${audit.imagesMissingAlt}` +
-        (issues.length ? ` — ${issues.join("; ")}` : ""),
-    );
-  }
+    // Desktop first, then the same screens at a phone viewport: mobile layouts
+    // can drop or duplicate headings even when the desktop page is correct.
+    const audits = await runPass("");
+    await page.setViewportSize({ width: 390, height: 844 });
+    audits.push(...(await runPass(" (mobile)")));
 
-  if (failed) {
-    console.error(`\nAccessibility smoke failed against ${BASE_URL}`);
-    process.exit(1);
+    let failed = false;
+    for (const audit of audits) {
+      const issues: string[] = [];
+      if (audit.h1 !== 1) issues.push(`expected 1 H1, found ${audit.h1}`);
+      if (audit.unnamedControls > 0)
+        issues.push(`${audit.unnamedControls} unnamed controls`);
+      if (audit.imagesMissingAlt > 0)
+        issues.push(`${audit.imagesMissingAlt} images missing alt`);
+      if (!audit.focusStyle) issues.push("focus styles not injected");
+      if (!audit.keyboardFocusMoves) issues.push("keyboard focus did not move");
+      if (issues.length) failed = true;
+      console.log(
+        `${issues.length ? "FAIL" : "ok  "} ${audit.route.padEnd(10)} ` +
+          `h1=${audit.h1} headings=${audit.headings} ` +
+          `unnamed=${audit.unnamedControls} imgNoAlt=${audit.imagesMissingAlt}` +
+          (issues.length ? ` — ${issues.join("; ")}` : ""),
+      );
+    }
+
+    if (failed) {
+      console.error(`\nAccessibility smoke failed against ${baseUrl}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`\nAccessibility smoke passed against ${baseUrl}`);
+  } finally {
+    await browser?.close();
+    spa?.close();
   }
-  console.log(`\nAccessibility smoke passed against ${BASE_URL}`);
 }
 
 main().catch((error) => {

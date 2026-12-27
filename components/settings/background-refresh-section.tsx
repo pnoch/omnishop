@@ -6,6 +6,7 @@ import { SettingRow } from "@/components/settings/setting-row";
 import { shouldEnforceFreeLimits } from "@/lib/pro-features";
 import {
   applyBackgroundServiceToggle,
+  backgroundRefreshBlock,
   resumeBackgroundServiceIfGranted,
 } from "@/lib/background-service-toggle";
 import { formatLastRefreshed } from "@/lib/last-refreshed";
@@ -31,13 +32,19 @@ export function BackgroundRefreshSection({
   onReenableMonitoring: () => void;
 }) {
   const colors = useColors();
-  const locked = shouldEnforceFreeLimits() && !isPro;
+  const block = backgroundRefreshBlock(settings.checkInterval, {
+    isPro,
+    enforceFreeLimits: shouldEnforceFreeLimits(),
+  });
+  const proOnly = block === "pro";
+  const manual = block === "manual";
+  const locked = block !== null;
   const [permissionRequired, setPermissionRequired] = useState(false);
   const [changing, setChanging] = useState(false);
   const resumingRef = useRef(false);
 
   useEffect(() => {
-    if (!permissionRequired) return;
+    if (!permissionRequired || locked) return;
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active" || resumingRef.current) return;
       resumingRef.current = true;
@@ -52,7 +59,7 @@ export function BackgroundRefreshSection({
       })();
     });
     return () => sub.remove();
-  }, [permissionRequired, updateSetting]);
+  }, [permissionRequired, locked, updateSetting]);
 
   return (
     <View
@@ -66,21 +73,25 @@ export function BackgroundRefreshSection({
       }}
     >
       <Pressable
-        onPress={locked ? openPaywall : undefined}
+        onPress={proOnly ? openPaywall : undefined}
         disabled={locked}
         accessibilityLabel={
-          locked
+          proOnly
             ? "Background refresh requires Pro. Tap to upgrade."
-            : "Background refresh"
+            : manual
+              ? "Background refresh requires an automatic check interval"
+              : "Background refresh"
         }
-        accessibilityRole={locked ? "button" : undefined}
+        accessibilityRole={proOnly ? "button" : undefined}
       >
         <SettingRow
           icon="arrow.clockwise"
           label="Background refresh"
           description={
-            "Keeps checking prices while the app is closed (shows a persistent notification)." +
-            (locked ? " (Pro)" : "")
+            manual
+              ? "Choose Hourly or Daily under Check Interval to enable background refresh."
+              : "Keeps checking prices while the app is closed (shows a persistent notification)." +
+                (proOnly ? " (Pro)" : "")
           }
           right={
             <Switch
@@ -115,12 +126,20 @@ export function BackgroundRefreshSection({
           }
         />
       </Pressable>
-      {permissionRequired && (
+      {manual && (
         <Text
           accessibilityLiveRegion="polite"
           style={{ color: colors.warningText, fontSize: 13, paddingHorizontal: 16, paddingBottom: 12 }}
         >
-          Allow display over other apps in Android settings, then turn background refresh on again.
+          Background refresh needs an automatic check interval.
+        </Text>
+      )}
+      {permissionRequired && !manual && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.warningText, fontSize: 13, paddingHorizontal: 16, paddingBottom: 12 }}
+        >
+          Allow display over other apps in Android settings. Background refresh will turn on when you return.
         </Text>
       )}
       {monitoring.status === "ok" && (

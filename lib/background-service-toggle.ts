@@ -1,11 +1,42 @@
 import { Platform } from "react-native";
 import { enableBackgroundService, disableBackgroundService } from "./background-service";
 import { isOverlayGranted, requestOverlay } from "@/modules/omnishop-webview-renderer";
+import type { AppSettings } from "./types";
 
 export type BackgroundServiceToggleResult =
   | "enabled"
   | "disabled"
   | "permission-required";
+
+export type BackgroundRefreshBlock = "pro" | "manual";
+
+export type BackgroundServiceReconcileResult =
+  | BackgroundServiceToggleResult
+  | "off";
+
+export function backgroundRefreshBlock(
+  checkInterval: AppSettings["checkInterval"],
+  opts: { isPro: boolean; enforceFreeLimits: boolean },
+): BackgroundRefreshBlock | null {
+  if (opts.enforceFreeLimits && !opts.isPro) return "pro";
+  if (checkInterval === "manual") return "manual";
+  return null;
+}
+
+export async function reconcileBackgroundService(
+  settings: Pick<AppSettings, "backgroundServiceEnabled" | "checkInterval">,
+  opts: { isPro: boolean; enforceFreeLimits: boolean },
+): Promise<BackgroundServiceReconcileResult> {
+  const blocked = backgroundRefreshBlock(settings.checkInterval, opts);
+  if (!settings.backgroundServiceEnabled || blocked) {
+    await disableBackgroundService();
+    return "disabled";
+  }
+  if (Platform.OS !== "android") return "off";
+  return (await resumeBackgroundServiceIfGranted())
+    ? "enabled"
+    : "permission-required";
+}
 
 // Keeps the native side in sync with the persisted toggle value. Only Android
 // renders through the overlay, so only Android needs the display-over-other-apps

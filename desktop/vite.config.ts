@@ -96,6 +96,15 @@ export default defineConfig(({ mode }) => ({
           "./src/lib/expo-notifications-stub.ts",
         ),
       },
+      {
+        // Native Expo helpers are Platform-gated; desktop never loads them,
+        // and the real package ships type-only JS shims that break Vite.
+        find: /^expo-modules-core$/,
+        replacement: path.resolve(
+          __dirname,
+          "./src/lib/expo-modules-core-stub.ts",
+        ),
+      },
     ],
   },
   clearScreen: false,

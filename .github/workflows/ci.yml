@@ -85,6 +85,7 @@ jobs:
       # light and dark mode across every route and phone/tablet/desktop width.
       - run: pnpm audit:layout
       - run: pnpm audit:contrast
+      - run: pnpm smoke:a11y
       - run: pnpm audit:desktop
       - run: pnpm e2e:desktop
       # Drives the real first-run journey (onboarding, add, alert, snooze,

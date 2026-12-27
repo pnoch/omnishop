@@ -14,6 +14,7 @@ import { syncServerNotifications } from "@/lib/server-notifications";
 import { registerPushToken } from "@/lib/push-token";
 import { notificationRouteFor } from "@/lib/notification-routing";
 import { shouldRequestNotificationPermission } from "@/lib/notification-permission-gate";
+import { reconcileStoredBackgroundService } from "@/lib/background-service-sync";
 
 export function useNotificationSetup({
   rootNavigationReadyRef,
@@ -26,8 +27,15 @@ export function useNotificationSetup({
 }) {
   useEffect(() => {
     if (Platform.OS !== "android") return;
+    const reconcile = () => {
+      void reconcileStoredBackgroundService().catch((e) =>
+        log.warn("[BackgroundService] reconcile failed", e),
+      );
+    };
+    reconcile();
     const sub = AppState.addEventListener("change", (state) => {
       setBackgroundAppState(state === "active" ? "foreground" : "background");
+      if (state === "active") reconcile();
     });
     return () => sub.remove();
   }, []);

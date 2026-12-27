@@ -37,6 +37,7 @@ import {
   syncBackgroundTasks,
 } from "@/lib/background-price-check";
 import { useMonitoringHealth } from "@/hooks/use-monitoring-health";
+import { disableBackgroundService } from "@/lib/background-service";
 
 import { ConnectionSection } from "@/components/settings/connection-section";
 import { AccountSection } from "@/components/settings/account-section";
@@ -159,6 +160,13 @@ export default function SettingsScreen() {
     async <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
       try {
         await saveSetting(key, value);
+        if (
+          key === "checkInterval" &&
+          (value as AppSettings["checkInterval"]) === "manual"
+        ) {
+          await saveSetting("backgroundServiceEnabled", false);
+          await disableBackgroundService();
+        }
         if (Platform.OS !== "web")
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } catch {
@@ -374,15 +382,19 @@ export default function SettingsScreen() {
         />
         </View>
 
-        <SectionHeader title="Background Refresh" />
-        <BackgroundRefreshSection
-          settings={settings}
-          updateSetting={updateSetting}
-          isPro={isPro}
-          openPaywall={openPaywall}
-          monitoring={monitoring}
-          onReenableMonitoring={handleReenableMonitoring}
-        />
+        {Platform.OS === "android" && (
+          <>
+            <SectionHeader title="Background Refresh" />
+            <BackgroundRefreshSection
+              settings={settings}
+              updateSetting={updateSetting}
+              isPro={isPro}
+              openPaywall={openPaywall}
+              monitoring={monitoring}
+              onReenableMonitoring={handleReenableMonitoring}
+            />
+          </>
+        )}
 
         <View onLayout={handleSectionLayout("display")}>
           <DisplaySection settings={settings} updateSetting={updateSetting} />

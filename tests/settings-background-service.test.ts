@@ -25,6 +25,8 @@ vi.mock("@/modules/omnishop-webview-renderer", () => ({
 
 import {
   applyBackgroundServiceToggle,
+  backgroundRefreshBlock,
+  reconcileBackgroundService,
   resumeBackgroundServiceIfGranted,
 } from "@/lib/background-service-toggle";
 
@@ -78,6 +80,89 @@ describe("applyBackgroundServiceToggle", () => {
     platform.os = "ios";
     isOverlayGranted.mockResolvedValue(true);
     expect(await resumeBackgroundServiceIfGranted()).toBe(false);
+    expect(enable).not.toHaveBeenCalled();
+  });
+});
+
+describe("backgroundRefreshBlock", () => {
+  it("blocks manual intervals and reports why", () => {
+    expect(
+      backgroundRefreshBlock("manual", {
+        isPro: true,
+        enforceFreeLimits: false,
+      }),
+    ).toBe("manual");
+    expect(
+      backgroundRefreshBlock("hourly", {
+        isPro: true,
+        enforceFreeLimits: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("blocks free users only when limits are enforced", () => {
+    expect(
+      backgroundRefreshBlock("daily", {
+        isPro: false,
+        enforceFreeLimits: true,
+      }),
+    ).toBe("pro");
+    expect(
+      backgroundRefreshBlock("daily", {
+        isPro: false,
+        enforceFreeLimits: false,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("reconcileBackgroundService", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    platform.os = "android";
+    isOverlayGranted.mockResolvedValue(true);
+  });
+
+  it("restarts a persisted automatic service when permission is granted", async () => {
+    expect(
+      await reconcileBackgroundService(
+        { backgroundServiceEnabled: true, checkInterval: "hourly" },
+        { isPro: true, enforceFreeLimits: false },
+      ),
+    ).toBe("enabled");
+    expect(enable).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a persisted service when the interval becomes manual", async () => {
+    expect(
+      await reconcileBackgroundService(
+        { backgroundServiceEnabled: true, checkInterval: "manual" },
+        { isPro: true, enforceFreeLimits: false },
+      ),
+    ).toBe("disabled");
+    expect(disable).toHaveBeenCalledTimes(1);
+    expect(enable).not.toHaveBeenCalled();
+  });
+
+  it("stops a persisted service on the enforced free tier", async () => {
+    expect(
+      await reconcileBackgroundService(
+        { backgroundServiceEnabled: true, checkInterval: "daily" },
+        { isPro: false, enforceFreeLimits: true },
+      ),
+    ).toBe("disabled");
+    expect(disable).toHaveBeenCalledTimes(1);
+    expect(enable).not.toHaveBeenCalled();
+  });
+
+  it("reports permission-required instead of starting without overlay access", async () => {
+    isOverlayGranted.mockResolvedValue(false);
+    expect(
+      await reconcileBackgroundService(
+        { backgroundServiceEnabled: true, checkInterval: "daily" },
+        { isPro: true, enforceFreeLimits: false },
+      ),
+    ).toBe("permission-required");
     expect(enable).not.toHaveBeenCalled();
   });
 });

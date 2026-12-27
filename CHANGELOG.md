@@ -70,6 +70,11 @@ Notable changes to OmniShop. The version is kept in lockstep across
 - Deleting an account clears its push rows, and the privacy copy discloses
   crash-report routing.
 - App-wide UX pass from the screen review.
+- Background refresh is now Android-only, disabled when the check interval is
+  Manual, stopped when the interval becomes Manual or all local data is cleared,
+  and reconciled on launch and foreground when it was previously enabled.
+- Accessibility smoke now serves the exported SPA itself instead of assuming a
+  dev server on port 8081, and runs in CI.
 
 ### Security
 
@@ -96,6 +101,8 @@ Notable changes to OmniShop. The version is kept in lockstep across
   supported ranges. Node 22 now requires at least 22.22.2.
 - Production smoke checks fail when the last completed warmer tick is over
   15 minutes old. A loopback HTTP test covers Undici 8 DNS pinning.
+- Pre-launch checks cover background-service reconciliation, the Manual check
+  interval gate, and stopping the foreground service when local data is cleared.
 
 ## [5.32.69] - 2026-11-29
 

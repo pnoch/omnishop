@@ -13,7 +13,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,647 tests** (639 files, 113 DB-gated skips); coverage 84.4/76.6/84.0/86.9
+- **4,655 tests** (641 files, 113 DB-gated skips); coverage 84.4/76.7/84.0/86.8
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
@@ -42,13 +42,13 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 639 files, **4,647 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 641 files, **4,655 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 84 files, 380 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.6% branch / 84.0% func / 86.9% lines (gates 70/66/71.5/71) |
+| Coverage | 84.4% stmts / 76.7% branch / 84.0% func / 86.8% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
-| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
+| Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · accessibility 11 routes × 2 viewports · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
@@ -72,6 +72,13 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Pre-launch reliability audit (2026-12-27).** Fixed background refresh
+  edge cases: the Android-only section is hidden on web/iOS, Manual check
+  intervals block it, switching to Manual or clearing all local data stops the
+  foreground service, and the service is reconciled on launch/foreground when
+  persisted enabled. Made `pnpm smoke:a11y` self-contained by serving the
+  exported SPA and added it to CI. Layout, contrast, desktop, E2E and smoke
+  gates pass.
 - **App-wide UX review (2026-12-26).** Captured the production app at 390 and
   1024 px with seeded data. Fixed tablet Watchlist cards truncating names
   (two-column threshold 1000 → 1200) and the phone Watchlist button truncating
@@ -245,7 +252,7 @@ rustup update stable            # desktop needs Rust >=1.95
 pnpm install
 
 pnpm verify                     # check + lint + check:expo + coverage + desktop + rust + Android JS
-pnpm build:web && pnpm audit:layout && pnpm audit:contrast
+pnpm build:web && pnpm audit:layout && pnpm audit:contrast && pnpm smoke:a11y
 pnpm e2e:smoke                  # shared-watchlist E2E is in CI; it needs DATABASE_URL
 pnpm build:desktop && pnpm audit:desktop && pnpm e2e:desktop
 pnpm budget:web
