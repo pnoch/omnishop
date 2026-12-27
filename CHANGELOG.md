@@ -101,6 +101,8 @@ Notable changes to OmniShop. The version is kept in lockstep across
   supported ranges. Node 22 now requires at least 22.22.2.
 - Production smoke checks fail when the last completed warmer tick is over
   15 minutes old. A loopback HTTP test covers Undici 8 DNS pinning.
+- Push-triggered production smoke runs tolerate a fresh deploy's cold warmer;
+  scheduled and manual runs stay strict, and failed or stale ticks still fail.
 - Pre-launch checks cover background-service reconciliation, the Manual check
   interval gate, and stopping the foreground service when local data is cleared.
 

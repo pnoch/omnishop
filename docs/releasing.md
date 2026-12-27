@@ -339,12 +339,16 @@ or invalid `lastFinishedAt` on a successful tick, allowing one minute of clock
 skew into the future. During startup, only strict mode fails before the first
 tick finishes. A failed tick always fails the check.
 
-The `Production smoke` workflow runs the same command hourly, on every push to
-`main`, and via manual dispatch, so a regression is visible between deploys.
-GitHub's scheduler is best effort (see Backups), so an external uptime monitor
-on `/api/healthz` is the independent alert path for a silent outage. A failure
-opens one "Production smoke failing" GitHub issue (later failures comment on it
-instead of duplicating); a successful run closes it.
+The `Production smoke` workflow runs hourly and via manual dispatch in strict
+mode, and on every push to `main` in non-strict mode. A push can arrive while
+Railway switches to a fresh instance whose first warmer tick is still running;
+the push run warns on that cold start instead of opening a false alert.
+Scheduled and manual runs still require a completed tick, and any failed or
+stale tick fails every mode. GitHub's scheduler is best effort (see Backups),
+so an external uptime monitor on `/api/healthz` is the independent alert path
+for a silent outage. A failure opens one "Production smoke failing" GitHub
+issue (later failures comment on it instead of duplicating); a successful run
+closes it.
 
 ### Error reporting
 

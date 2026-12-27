@@ -34,7 +34,15 @@ jobs:
       - name: Smoke production
         id: smoke
         continue-on-error: true
-        run: node scripts/smoke-prod.mjs --strict
+        run: |
+          # A push can land while Railway is switching to a fresh instance;
+          # its first warmer tick may still be running. Keep scheduled and
+          # manual runs strict, and let push runs warn on a cold warmer.
+          if [ "${{ github.event_name }}" = "push" ]; then
+            node scripts/smoke-prod.mjs
+          else
+            node scripts/smoke-prod.mjs --strict
+          fi
 
       # Deduplicate by title: a persistent outage updates one issue instead of
       # creating one per run.
