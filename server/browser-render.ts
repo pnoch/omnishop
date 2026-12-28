@@ -4,16 +4,19 @@ const RENDER_TIMEOUT_MS = 20_000;
 // patchright launch live there, including the OMNISHOP_BROWSER_HEADED gate — no
 // launch code is duplicated here). Patchright is lazy-imported so merely
 // importing this module never loads it.
-export async function renderWithBrowser(url: string): Promise<string> {
+export async function renderWithBrowser(
+  url: string,
+  timeoutMs = RENDER_TIMEOUT_MS,
+): Promise<string> {
   const { fetchWithBrowser } = await import("../lib/scrapers/browser");
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      fetchWithBrowser(url, { timeoutMs: RENDER_TIMEOUT_MS }),
+      fetchWithBrowser(url, { timeoutMs }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("browser render timed out")),
-          RENDER_TIMEOUT_MS,
+          timeoutMs,
         );
       }),
     ]);

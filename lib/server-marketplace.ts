@@ -50,7 +50,7 @@ export async function fetchRrrSearch(
           partNumber: trimmed,
           ...(options?.force ? { force: true } : {}),
         }),
-        45000,
+        60000,
       )) ?? { kind: "unavailable", reason: "network" }
     );
   } catch {

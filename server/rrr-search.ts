@@ -316,6 +316,7 @@ export function createRrrSearch(deps: {
 export const searchRrr = createRrrSearch({
   render: async (url) => {
     const { renderWithBrowser } = await import("./browser-render");
-    return renderWithBrowser(url);
+    // The first browser/Cloudflare setup after a cold deploy can exceed 20s.
+    return renderWithBrowser(url, 40_000);
   },
 });

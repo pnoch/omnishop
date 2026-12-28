@@ -152,11 +152,16 @@ function isMissingDisplayError(error: unknown): boolean {
 // anti-bot gates than bundled Chromium); fall back when Chrome isn't installed.
 async function launchWith(headless: boolean): Promise<Browser> {
   const opts = { headless, args: LAUNCH_ARGS };
-  try {
-    return await chromium.launch({ ...opts, channel: "chrome" });
-  } catch {
-    return await chromium.launch(opts);
+  // The production image ships only patchright's Chromium. Skip probing for a
+  // system Chrome there; keep preferring host Chrome for local scraping.
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
+    try {
+      return await chromium.launch({ ...opts, channel: "chrome" });
+    } catch {
+      // Fall back to bundled Chromium below.
+    }
   }
+  return chromium.launch(opts);
 }
 
 let warnedMissingDisplay = false;
