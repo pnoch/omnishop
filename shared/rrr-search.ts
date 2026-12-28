@@ -14,6 +14,8 @@ export interface RrrSearchListing {
   sellerCountryName: string | null;
   fitment: string | null;
   partNumber: string | null;
+  manufacturerNumber?: string | null;
+  visibleNumbers?: string[];
   warrantyDays: number | null;
   availability: "instant" | "check";
   partSearch?: string;
@@ -34,4 +36,34 @@ export type RrrSearchResult =
 
 export function rrrSearchUrl(partNumber: string): string {
   return `https://rrr.lt/en/search?q=${encodeURIComponent(partNumber.trim())}&exact=1`;
+}
+
+export function rrrCodes(item: RrrSearchListing) {
+  return (
+    [
+      item.manufacturerNumber && `Manufacturer: ${item.manufacturerNumber}`,
+      item.visibleNumbers?.length &&
+        `Visible: ${item.visibleNumbers.join(", ")}`,
+    ]
+      .filter(Boolean)
+      .join(" · ") || (item.partNumber ? `Part: ${item.partNumber}` : "")
+  );
+}
+
+export function compareRrrOffers(
+  items: RrrSearchListing[],
+  costs: Record<string, string>,
+  sort: boolean,
+) {
+  const offers = items.map((item) => {
+    const extra = costs[item.itemId]?.trim().replace(",", ".") ?? "";
+    const total =
+      item.currency === "EUR" && /^\d{1,8}(?:\.\d{1,2})?$/.test(extra)
+        ? (Math.round(item.price * 100) + Math.round(Number(extra) * 100)) / 100
+        : null;
+    return { item, total };
+  });
+  if (sort)
+    offers.sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
+  return offers;
 }

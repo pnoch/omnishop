@@ -4,12 +4,15 @@ import {
   Image,
   Linking,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { formatPrice } from "@shared/currency";
 import {
   rrrSearchUrl,
+  compareRrrOffers,
+  rrrCodes,
   type RrrSearchListing,
   type RrrSearchResult,
 } from "@/shared/rrr-search";
@@ -43,6 +46,8 @@ export function RrrResultsSection({
   const [result, setResult] = useState<RrrSearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [costs, setCosts] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState("USD");
   const trimmed = partNumber.trim();
   const eligible = trimmed.length >= 2 && trimmed.length <= 60;
@@ -65,6 +70,8 @@ export function RrrResultsSection({
     queueMicrotask(() => {
       if (!active) return;
       setResult(null);
+      setCosts({});
+      setSort(false);
       setLoading(true);
     });
     void fetchRrrSearch(trimmed, retry > 0 ? { force: true } : undefined)
@@ -153,77 +160,130 @@ export function RrrResultsSection({
               ? ` Showing ${result.listings.length} of ${result.totalCount} offers.`
               : ""}
           </Text>
-          {result.listings.map((item) => {
-            const converted =
-              item.currency !== displayCurrency
-                ? convertPrice(item.price, item.currency, displayCurrency)
-                : null;
-            const sellerCountry =
-              item.sellerCountryName ?? item.sellerCountry ?? "Europe";
-            return (
-              <View
-                key={item.itemId}
-                style={{
-                  flexDirection: "row",
-                  gap: 10,
-                  paddingVertical: 10,
-                  borderTopWidth: 1,
-                  borderColor: colors.border,
-                }}
-              >
-                <RrrThumbnail url={item.imageUrl} title={item.title} />
-                <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ color: colors.muted, fontSize: 12, paddingTop: 6 }}>
+            Enter shipping, forwarding and import charges together in EUR. Use 0
+            only if confirmed. Estimates apply to this search only.
+          </Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={{ minHeight: 44, justifyContent: "center" }}
+            onPress={() => setSort(!sort)}
+          >
+            <Text style={{ color: colors.primaryText }}>
+              {sort ? "Restore listing order" : "Sort by delivered estimate"}
+            </Text>
+          </TouchableOpacity>
+          {compareRrrOffers(result.listings, costs, sort).map(
+            ({ item, total }) => {
+              const converted =
+                item.currency !== displayCurrency
+                  ? convertPrice(item.price, item.currency, displayCurrency)
+                  : null;
+              const sellerCountry =
+                item.sellerCountryName ?? item.sellerCountry ?? "Europe";
+              return (
+                <View
+                  key={item.itemId}
+                  style={{
+                    flexDirection: "row",
+                    gap: 10,
+                    paddingVertical: 10,
+                    borderTopWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <RrrThumbnail url={item.imageUrl} title={item.title} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <TouchableOpacity
+                      accessibilityRole="link"
+                      accessibilityLabel={`Open RRR listing ${item.title}`}
+                      onPress={() => {
+                        void Linking.openURL(item.url).catch(() => {});
+                      }}
+                    >
+                      <Text
+                        style={{ color: colors.primaryText, fontWeight: "600" }}
+                      >
+                        {item.title}
+                      </Text>
+                    </TouchableOpacity>
+                    {item.fitment && (
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>
+                        Donor vehicle: {item.fitment}
+                      </Text>
+                    )}
+                    <Text style={{ color: colors.foreground, fontSize: 12 }}>
+                      {rrrCodes(item)}
+                    </Text>
+                    <Text style={{ color: colors.foreground, fontSize: 13 }}>
+                      {item.seller ?? "Check seller"} · {sellerCountry}
+                    </Text>
+                    <Text style={{ color: colors.muted, fontSize: 12 }}>
+                      {item.condition}
+                      {item.warrantyDays
+                        ? ` · ${item.warrantyDays}-day warranty`
+                        : ""}
+                      {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
+                    </Text>
+                    <Text
+                      style={{ color: colors.foreground, fontWeight: "700" }}
+                    >
+                      {formatPrice(item.price, item.currency)}
+                      {converted !== null
+                        ? ` · ≈ ${formatPrice(converted, displayCurrency)}`
+                        : ""}
+                    </Text>
+                    {item.currency === "EUR" && (
+                      <>
+                        <TextInput
+                          accessibilityLabel={`Extra costs in EUR for ${item.title}, ${item.seller ?? item.itemId}`}
+                          placeholder="Extra costs (EUR)"
+                          placeholderTextColor={colors.muted}
+                          keyboardType="decimal-pad"
+                          style={{
+                            minHeight: 44,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                            borderRadius: 8,
+                            paddingHorizontal: 6,
+                            color: colors.foreground,
+                          }}
+                          value={costs[item.itemId] ?? ""}
+                          onChangeText={(value) =>
+                            setCosts((prev) => ({
+                              ...prev,
+                              [item.itemId]: value,
+                            }))
+                          }
+                        />
+                        <Text
+                          style={{ color: colors.foreground, fontSize: 13 }}
+                        >
+                          {total !== null
+                            ? `Delivered estimate: ${formatPrice(total, "EUR")}`
+                            : costs[item.itemId]
+                              ? "Enter a valid amount with up to two decimals."
+                              : "Delivery cost unknown"}
+                        </Text>
+                      </>
+                    )}
+                  </View>
                   <TouchableOpacity
-                    accessibilityRole="link"
-                    accessibilityLabel={`Open RRR listing ${item.title}`}
-                    onPress={() => {
-                      void Linking.openURL(item.url).catch(() => {});
-                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Track RRR listing ${item.title}`}
+                    onPress={() => onTrack({ ...item, partSearch: trimmed })}
+                    style={{ alignSelf: "center", padding: 10 }}
                   >
                     <Text
-                      style={{ color: colors.primaryText, fontWeight: "600" }}
+                      style={{ color: colors.primaryText, fontWeight: "700" }}
                     >
-                      {item.title}
+                      Track
                     </Text>
                   </TouchableOpacity>
-                  {item.fitment && (
-                    <Text style={{ color: colors.muted, fontSize: 12 }}>
-                      Fits: {item.fitment}
-                    </Text>
-                  )}
-                  <Text style={{ color: colors.foreground, fontSize: 13 }}>
-                    {item.seller ?? "Check seller"} · {sellerCountry}
-                  </Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>
-                    {item.condition}
-                    {item.partNumber ? ` · Part ${item.partNumber}` : ""}
-                    {item.warrantyDays
-                      ? ` · ${item.warrantyDays}-day warranty`
-                      : ""}
-                    {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
-                  </Text>
-                  <Text style={{ color: colors.foreground, fontWeight: "700" }}>
-                    {formatPrice(item.price, item.currency)}
-                    {converted !== null
-                      ? ` · ≈ ${formatPrice(converted, displayCurrency)}`
-                      : ""}
-                  </Text>
                 </View>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={`Track RRR listing ${item.title}`}
-                  onPress={() => onTrack({ ...item, partSearch: trimmed })}
-                  style={{ alignSelf: "center", padding: 10 }}
-                >
-                  <Text
-                    style={{ color: colors.primaryText, fontWeight: "700" }}
-                  >
-                    Track
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
+              );
+            },
+          )}
         </>
       )}
       {!loading && result?.kind !== "results" && (

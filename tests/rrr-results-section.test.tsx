@@ -40,6 +40,11 @@ vi.mock("react-native", async () => {
       <span>{children}</span>
     ),
     Image: () => null,
+    TextInput: ({ value, onChangeText, accessibilityLabel }: {
+      value: string;
+      onChangeText: (value: string) => void;
+      accessibilityLabel: string;
+    }) => <input aria-label={accessibilityLabel} value={value} onChange={event => onChangeText(event.target.value)} />,
     ActivityIndicator: () => <span>loading</span>,
     Linking: {
       openURL: (url: string) => {
@@ -112,6 +117,9 @@ describe("RRR inline results", () => {
     expect(screen.getByText("Växjö Bildemontering AB · Sweden")).toBeTruthy();
     expect(screen.getByText(/€949\.08/)).toBeTruthy();
     expect(screen.getByText(/Showing 1 of 77 offers/)).toBeTruthy();
+    expect(screen.getByText(`Donor vehicle: ${listing.fitment}`)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {target:{value:"10"}});
+    expect(screen.getByText("Delivered estimate: €959.08")).toBeTruthy();
     fireEvent.click(
       screen.getByLabelText(`Track RRR listing ${listing.title}`),
     );

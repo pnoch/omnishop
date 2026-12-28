@@ -239,6 +239,19 @@ describe("warmer", () => {
     });
   });
 
+  it("shares the first wave across sellers even with a backlog of old rows", () => {
+    const entries = ["a", "a", "a", "b", "b", "c"].map(
+      (distributorId, fetchedAt) => ({
+        distributorId,
+        fetchedAt,
+        modelNumber: String(fetchedAt),
+      }),
+    );
+    expect(
+      orderNearExpiryEntries(entries, new Map()).map((e) => e.modelNumber),
+    ).toEqual(["0", "3", "5", "1", "4", "2"]);
+  });
+
   it("sends recently attempted pairs behind fresher ones", () => {
     const entries = [
       { distributorId: "a", modelNumber: "1", fetchedAt: 90_000 },

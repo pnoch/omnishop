@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { compareRrrOffers } from "../shared/rrr-search";
 import {
   createRrrSearch,
   parseRrrSearchPage,
@@ -29,7 +30,10 @@ const volvo = {
     },
   ],
   price: { amount: "949.0800", currency: { currencyCode: "EUR" } },
-  partNumbers: [{ number: "36011534", __typename: "ManufacturerPartNumber" }],
+  partNumbers: [
+    { number: "36011534", __typename: "ManufacturerPartNumber" },
+    { number: "36011726", __typename: "VisiblePartNumber" },
+  ],
   vehicle: {
     description: "Volvo XC90<br> 2018, 235kw, 1969cm3 B4204T35",
     model: { name: "XC90", series: { manufacturer: { name: "Volvo" } } },
@@ -52,6 +56,33 @@ function pageWith(edges: unknown[], totalCount = edges.length) {
 }
 
 describe("RRR used-parts search", () => {
+  it("ranks only complete EUR estimates and keeps incomplete listings visible", () => {
+    const result = parseRrrSearchPage(pageWith([volvo]));
+    if (result.kind !== "results") throw new Error("missing fixture");
+    const offers = ["", "50,92", "0", "-1", "1e4", "1.234"].map((extra, i) => ({
+      ...result.listings[0]!,
+      itemId: String(i),
+      extra,
+    }));
+    const costs = Object.fromEntries(offers.map((o) => [o.itemId, o.extra]));
+    expect(
+      compareRrrOffers(offers, costs, true).map((o) => [
+        o.item.itemId,
+        o.total,
+      ]),
+    ).toEqual([
+      ["2", 949.08],
+      ["1", 1000],
+      ["0", null],
+      ["3", null],
+      ["4", null],
+      ["5", null],
+    ]);
+    expect(
+      compareRrrOffers([{ ...offers[2]!, currency: "USD" }], costs, false)[0]
+        ?.total,
+    ).toBeNull();
+  });
   it("maps used listings from the embedded page data and excludes other qualities", () => {
     const html = pageWith(
       [
@@ -79,6 +110,8 @@ describe("RRR used-parts search", () => {
     expect(result.listings).toEqual([
       expect.objectContaining({
         itemId: volvo.slug,
+        manufacturerNumber: "36011534",
+        visibleNumbers: ["36011726"],
         title: "Volvo XC90 · Voltage converter inverter · 36011534",
         url: volvo.url,
         imageUrl:

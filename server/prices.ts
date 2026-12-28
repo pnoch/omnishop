@@ -233,7 +233,15 @@ export function orderNearExpiryEntries<
       entry.fetchedAt ?? 0,
       attempts.get(cacheKey(entry.distributorId, entry.modelNumber))?.at ?? 0,
     );
-  return [...entries].sort((a, b) => rank(a) - rank(b));
+  // Interleave sellers so a backlog at one site cannot consume every wave.
+  const rounds: T[][] = [];
+  const counts = new Map<string, number>();
+  for (const entry of [...entries].sort((a, b) => rank(a) - rank(b))) {
+    const index = counts.get(entry.distributorId) ?? 0;
+    (rounds[index] ??= []).push(entry);
+    counts.set(entry.distributorId, index + 1);
+  }
+  return rounds.flat();
 }
 
 function rememberNearExpiryAttempt(

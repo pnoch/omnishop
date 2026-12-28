@@ -12,6 +12,8 @@ import {
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import {
   rrrSearchUrl,
+  compareRrrOffers,
+  rrrCodes,
   type RrrSearchListing,
   type RrrSearchResult,
 } from "../../../../shared/rrr-search";
@@ -33,6 +35,8 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
   const [rrrResult, setRrrResult] = useState<RrrSearchResult>();
   const [rrrReview, setRrrReview] = useState<RrrSearchListing>();
   const [rrrMessage, setRrrMessage] = useState("");
+  const [costs, setCosts] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState(false);
   const [message, setMessage] = useState("");
   const { query, error } = partQuery(mode, values);
   const reset = () => {
@@ -40,6 +44,8 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
     setResult(undefined);
     setReview(undefined);
     setRrrResult(undefined);
+    setCosts({});
+    setSort(false);
     setRrrReview(undefined);
     setRrrMessage("");
     setMessage("");
@@ -232,81 +238,124 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
                     ? "RRR search unavailable. Try the RRR link."
                     : "")}
           </p>
-          {rrrResult?.kind === "results" &&
-            rrrResult.listings.map((item) => (
-              <article
-                key={item.itemId}
-                className="rounded-lg border p-3 space-y-2"
+          {rrrResult?.kind === "results" && (
+            <>
+              <p className="text-xs">
+                Enter shipping, forwarding and import charges together in EUR.
+                Use 0 only if confirmed. Estimates apply to this search only.
+              </p>
+              <button
+                className={button}
+                type="button"
+                onClick={() => setSort(!sort)}
               >
-                <a
-                  className="underline"
-                  href={item.url}
-                  onClick={externalLinkHandler(item.url)}
+                {sort ? "Restore listing order" : "Sort by delivered estimate"}
+              </button>
+            </>
+          )}
+          {rrrResult?.kind === "results" &&
+            compareRrrOffers(rrrResult.listings, costs, sort).map(
+              ({ item, total }) => (
+                <article
+                  key={item.itemId}
+                  className="rounded-lg border p-3 space-y-2"
                 >
-                  {item.title}
-                </a>
-                {item.fitment && (
-                  <p className="text-xs">Fits: {item.fitment}</p>
-                )}
-                <p>
-                  {item.condition} · {item.seller ?? "Check seller"} ·{" "}
-                  {item.sellerCountryName ?? item.sellerCountry ?? "Europe"} ·{" "}
-                  {formatPrice(item.price, item.currency)}
-                </p>
-                <p className="text-xs">
-                  {item.partNumber ? `Part ${item.partNumber}` : ""}
-                  {item.warrantyDays
-                    ? ` · ${item.warrantyDays}-day warranty`
-                    : ""}
-                  {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
-                </p>
-                {rrrReview === item ? (
-                  <form
-                    className="flex flex-wrap gap-2 items-end"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void saveRrr(new FormData(e.currentTarget));
-                    }}
+                  <a
+                    className="underline"
+                    href={item.url}
+                    onClick={externalLinkHandler(item.url)}
                   >
-                    <label>
-                      Seller
-                      <input
-                        className={field}
-                        required
-                        aria-label="RRR seller"
-                        name="seller"
-                        defaultValue={item.seller ?? ""}
-                      />
-                    </label>
-                    <label>
-                      Confirm price (EUR)
-                      <input
-                        className={field}
-                        required
-                        aria-label="Confirm RRR price (EUR)"
-                        name="price"
-                        defaultValue={item.price}
-                      />
-                    </label>
-                    <button disabled={busy} className={button} type="submit">
-                      Add to watchlist
+                    {item.title}
+                  </a>
+                  {item.fitment && (
+                    <p className="text-xs">Donor vehicle: {item.fitment}</p>
+                  )}
+                  <p>
+                    {item.condition} · {item.seller ?? "Check seller"} ·{" "}
+                    {item.sellerCountryName ?? item.sellerCountry ?? "Europe"} ·{" "}
+                    {formatPrice(item.price, item.currency)}
+                  </p>
+                  <p className="text-xs">
+                    {rrrCodes(item)}
+                    {item.warrantyDays
+                      ? ` · ${item.warrantyDays}-day warranty`
+                      : ""}
+                    {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
+                  </p>
+                  {item.currency === "EUR" && (
+                    <>
+                      <label className="block text-sm">
+                        Extra costs in EUR
+                        <input
+                          className={field}
+                          inputMode="decimal"
+                          aria-label={`Extra costs in EUR for ${item.title}, ${item.seller ?? item.itemId}`}
+                          value={costs[item.itemId] ?? ""}
+                          onChange={(event) =>
+                            setCosts({
+                              ...costs,
+                              [item.itemId]: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <p>
+                        {total !== null
+                          ? `Delivered estimate: ${formatPrice(total, "EUR")}`
+                          : costs[item.itemId]
+                            ? "Enter a valid amount with up to two decimals."
+                            : "Delivery cost unknown"}
+                      </p>
+                    </>
+                  )}
+                  {rrrReview === item ? (
+                    <form
+                      className="flex flex-wrap gap-2 items-end"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void saveRrr(new FormData(e.currentTarget));
+                      }}
+                    >
+                      <label>
+                        Seller
+                        <input
+                          className={field}
+                          required
+                          aria-label="RRR seller"
+                          name="seller"
+                          defaultValue={item.seller ?? ""}
+                        />
+                      </label>
+                      <label>
+                        Confirm price (EUR)
+                        <input
+                          className={field}
+                          required
+                          aria-label="Confirm RRR price (EUR)"
+                          name="price"
+                          defaultValue={item.price}
+                        />
+                      </label>
+                      <button disabled={busy} className={button} type="submit">
+                        Add to watchlist
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={busy}
+                      onClick={() => {
+                        setRrrMessage("");
+                        setRrrReview(item);
+                      }}
+                    >
+                      Review RRR listing
                     </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() => {
-                      setRrrMessage("");
-                      setRrrReview(item);
-                    }}
-                  >
-                    Review RRR listing
-                  </button>
-                )}
-              </article>
-            ))}
+                  )}
+                </article>
+              ),
+            )}
         </div>
       )}
       {result?.kind === "results" &&

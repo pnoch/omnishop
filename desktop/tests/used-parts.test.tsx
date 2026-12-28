@@ -36,6 +36,8 @@ const { add, query, rrrQuery } = vi.hoisted(() => ({
         url: "https://rrr.lt/en/used-part/bdl122724-36011534-volvo-xc90-voltage-converter-inverter",
         fitment: "Volvo XC90 2018",
         partNumber: "36011534",
+        manufacturerNumber: "36011534",
+        visibleNumbers: ["36011726"],
         warrantyDays: 365,
         availability: "instant",
         imageUrl: null,
@@ -78,7 +80,17 @@ it("reviews an RRR offer and saves it with the EUR manual price", async () => {
     target: { value: "36011726" },
   });
   fireEvent.click(screen.getByText("Search used parts"));
-  fireEvent.click(await screen.findByText("Review RRR listing"));
+  expect(
+    await screen.findByText("Donor vehicle: Volvo XC90 2018"),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/Manufacturer: 36011534 · Visible: 36011726/),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {
+    target: { value: "50,92" },
+  });
+  expect(screen.getByText(/Delivered estimate: .*1,?000/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Review RRR listing"));
   expect(add).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Add to watchlist"));
   await waitFor(() =>

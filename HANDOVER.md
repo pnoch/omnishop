@@ -1,6 +1,6 @@
 # Handover — OmniShop (continue in a new session)
 
-**Updated:** 2026-12-28 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Updated:** 2026-12-29 · **Version:** `5.32.69` · **Android:** versionCode 80
 **Repo:** `/home/pnoch/Development/omnishop` · `git status -sb` and `git log -1` show the current checkout.
 **CI baseline:** `aa035ec9` passed check, docker, and rust in [run 52038948144](https://github.com/pnoch/omnishop/actions/runs/52038948144).
 
@@ -17,11 +17,11 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
-- **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
+- **Outstanding:** coordinate production credential rotation with the backup job, Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **Local Android build** (rebuilt 2026-12-28 with the app-wide fixes):
-  AAB `b83084d6…`, versionCode 80,
-  preflight 12/12, forwarding tested on Android 15. It has **not**
+- **Local Android build** (rebuilt 2026-12-29 with RRR donor details and delivered estimates):
+  AAB `0ee2f789…`, versionCode 80,
+  preflight 12/12. The previous build passed Android 15 forwarding checks. The new build has **not**
   been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
   name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
@@ -53,7 +53,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Local Android | AAB `b83084d6…`, APK `8dff85be…`; preflight 12/12; Android 15 emulator check passed |
+| Local Android | AAB `0ee2f789…`, APK `52f5ac9f…`; preflight 12/12 |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -176,7 +176,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `b83084d6…`), passes preflight 12/12 including bundletool,
+   (versionCode 80, `0ee2f789…`), passes preflight 12/12 including bundletool,
    targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`; data-safety evidence:
    `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
@@ -405,9 +405,9 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Local artifacts (2026-12-28, unpublished):**
-  - AAB `b83084d6da8eb29b2e1deaed3ba05b103cfceb8ccfbb0d19bef83bf876b4b1d8`
-  - APK `8dff85beaaa7a74809cee0d4a08983e191043c8dbd39321ffb52b988da61217f`
+- **Local artifacts (2026-12-29, unpublished):**
+  - AAB `0ee2f789ee3858b45e4d225f9c69b20f494b2c912dd9e2e38aca7c9548979bc4`
+  - APK `52f5ac9fb0186672567ee720cd0ab45cd780dcb1a108844cf7ecdbd4507aea72`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with the
     latest app JS and Expo 58.1.5; preflight 12/12. The previous x86_64
     build passed the device check on Android 15 and 16. An accelerated Android 15

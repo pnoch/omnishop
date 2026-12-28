@@ -244,6 +244,9 @@ importers:
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3
+      tough-cookie:
+        specifier: 6.1.1
+        version: 6.1.1
       undici:
         specifier: 8.14.1
         version: 8.14.1

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createPlainFetch } from "../lib/scrapers/plain-fetch";
+import { createRrrCookieJar } from "./rrr-cookies";
 import {
   RRR_SEARCH_MAX,
   rrrSearchUrl,
@@ -191,12 +193,21 @@ function mapNode(raw: unknown): RrrSearchListing | null {
     }
   }
 
-  const partNumber =
+  const manufacturerNumber =
     node.partNumbers?.find(
       (part) => part.__typename === "ManufacturerPartNumber",
-    )?.number ??
-    node.partNumbers?.find((part) => part.__typename === "VisiblePartNumber")
-      ?.number ??
+    )?.number ?? null;
+  const visibleNumbers = [
+    ...new Set(
+      node.partNumbers
+        ?.filter((part) => part.__typename === "VisiblePartNumber")
+        .map((part) => part.number.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const partNumber =
+    manufacturerNumber ??
+    visibleNumbers[0] ??
     node.partNumbers?.[0]?.number ??
     null;
   const vehicle = node.vehicle;
@@ -227,6 +238,8 @@ function mapNode(raw: unknown): RrrSearchListing | null {
       country?.IsoAlpha2?.toUpperCase().match(/^[A-Z]{2}$/)?.[0] ?? null,
     sellerCountryName: country?.name?.trim() || null,
     fitment,
+    manufacturerNumber,
+    visibleNumbers,
     partNumber,
     warrantyDays: node.warranty?.numberOfDays ?? null,
     availability: node.availability === "INSTANT" ? "instant" : "check",
@@ -313,8 +326,8 @@ export function createRrrSearch(deps: {
   };
 }
 
+const plainFetch = createPlainFetch(createRrrCookieJar());
 async function fetchRrrHtml(url: string): Promise<string> {
-  const { plainFetch } = await import("../lib/scrapers/plain-fetch");
   const response = await plainFetch(url, {
     headers: {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
