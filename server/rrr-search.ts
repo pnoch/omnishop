@@ -313,10 +313,26 @@ export function createRrrSearch(deps: {
   };
 }
 
-export const searchRrr = createRrrSearch({
-  render: async (url) => {
+async function fetchRrrHtml(url: string): Promise<string> {
+  const { plainFetch } = await import("../lib/scrapers/plain-fetch");
+  const response = await plainFetch(url, {
+    headers: {
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-GB,en;q=0.9",
+    },
+  });
+  const html = await response.text();
+  if (
+    response.status === 403 ||
+    response.status === 429 ||
+    /<title>\s*Just a moment/i.test(html)
+  ) {
     const { renderWithBrowser } = await import("./browser-render");
-    // The first browser/Cloudflare setup after a cold deploy can exceed 20s.
+    // Cold browser/Cloudflare setup can exceed the default 20s.
     return renderWithBrowser(url, 40_000);
-  },
-});
+  }
+  if (!response.ok) throw new Error(`RRR HTTP ${response.status}`);
+  return html;
+}
+
+export const searchRrr = createRrrSearch({ render: fetchRrrHtml });
