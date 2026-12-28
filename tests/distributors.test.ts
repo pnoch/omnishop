@@ -1,13 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { DISTRIBUTORS, getDistributorById } from "@shared/distributors";
+import {
+  DISTRIBUTORS,
+  getDistributorById,
+  retailerSearchLinks,
+} from "@shared/distributors";
 
 describe("DISTRIBUTORS", () => {
+  it("encodes product queries and keeps pasted URLs out of retailer searches", () => {
+    const links = retailerSearchLinks("AX & USB+C");
+    expect(links.find((l) => l.name === "Best Buy US")?.url).toBe(
+      "https://www.bestbuy.com/site/searchpage.jsp?st=AX%20%26%20USB%2BC",
+    );
+    expect(retailerSearchLinks("https://example.com/item")).toEqual([]);
+  });
   it("has 33 entries", () => {
     expect(DISTRIBUTORS).toHaveLength(33);
   });
 
   it("includes distributors referenced by sample listings", () => {
-    for (const id of ["newegg-us", "apple-us", "pimoroni-uk", "allasch-uk", "valve-us"]) {
+    for (const id of [
+      "newegg-us",
+      "apple-us",
+      "pimoroni-uk",
+      "allasch-uk",
+      "valve-us",
+    ]) {
       expect(getDistributorById(id)?.id).toBe(id);
     }
   });

@@ -1,5 +1,7 @@
-import { Pressable, Switch, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, ScrollView, Switch, Text, TouchableOpacity, View } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { ForwardingCountries } from "@/components/forwarding-countries";
+import type { Forwarder } from "@/lib/types";
 import { getCountry } from "@shared/countries";
 import type { useColors } from "@/hooks/use-colors";
 
@@ -8,6 +10,8 @@ type Colors = ReturnType<typeof useColors>;
 export function ConciergeStepRegion({
   colors,
   country,
+  forwarders,
+  onForwardersChange,
   onOpenPicker,
   taxExempt,
   onTaxExemptChange,
@@ -16,6 +20,8 @@ export function ConciergeStepRegion({
 }: {
   colors: Colors;
   country: string | null;
+  forwarders?: Forwarder[];
+  onForwardersChange: (next: Forwarder[]) => void;
   onOpenPicker: () => void;
   taxExempt: boolean;
   onTaxExemptChange: (value: boolean) => void;
@@ -24,6 +30,7 @@ export function ConciergeStepRegion({
 }) {
   return (
     <View style={{ flex: 1, width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 32 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
       <Text
         accessibilityRole="header"
         style={{
@@ -45,8 +52,7 @@ export function ConciergeStepRegion({
           lineHeight: 22,
         }}
       >
-        We use this to estimate landed cost and show prices in your local
-        currency.
+        Choose your final destination for prices and taxes. You can then add forwarding countries.
       </Text>
 
       <Pressable
@@ -66,10 +72,11 @@ export function ConciergeStepRegion({
         accessibilityLabel="Choose shipping country"
         accessibilityRole="button"
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <IconSymbol name="globe" size={20} color={colors.primaryText} />
           <Text
             style={{
+              flexShrink: 1,
               color: country ? colors.foreground : colors.muted,
               fontSize: 16,
               fontWeight: "600",
@@ -80,6 +87,7 @@ export function ConciergeStepRegion({
         </View>
         <IconSymbol name="chevron.right" size={16} color={colors.muted} />
       </Pressable>
+      {country && <ForwardingCountries key={country} home={country} currency={getCountry(country)?.currency ?? "USD"} value={forwarders} onSave={onForwardersChange} />}
 
       <View
         style={{
@@ -111,7 +119,7 @@ export function ConciergeStepRegion({
         />
       </View>
 
-      <View style={{ flex: 1 }} />
+      </ScrollView>
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 32 }}>
         <TouchableOpacity
           activeOpacity={0.7}

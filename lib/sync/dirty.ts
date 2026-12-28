@@ -43,8 +43,7 @@ export async function collectDirty(
           collection: "settings",
           id: SETTINGS_ID,
           data: stripDeviceLocalSettings(local.settings),
-          updatedAt:
-            entry && !isRetry ? entry.updatedAt : freshServerNow,
+          updatedAt: entry?.updatedAt ?? freshServerNow,
           deletedAt: null,
         });
       }
@@ -63,10 +62,7 @@ export async function collectDirty(
           collection,
           id: item.id,
           data: serializeItem(collection, item),
-          updatedAt:
-            entry && !entry.deleted && !isRetry
-              ? entry.updatedAt
-              : freshServerNow,
+          updatedAt: entry && !entry.deleted ? entry.updatedAt : freshServerNow,
           deletedAt: null,
         });
         if (entry?.deleted) {
@@ -84,7 +80,7 @@ export async function collectDirty(
       const key = keyOf(collection, id);
       if (applied.has(key) || skipKeys.has(key)) continue;
       if (localItems.some((item) => item.id === id)) continue;
-      if (entry.updatedAt > oldCursor) {
+      if (entry.updatedAt > oldCursor || retryKeys.has(key)) {
         dirty.push({
           collection,
           id,
@@ -164,4 +160,3 @@ export async function markDirty(
   if (!known) return;
   await storage.markItemDeleted(collection, id, now);
 }
-

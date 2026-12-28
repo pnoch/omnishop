@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 import { log } from "@shared/log";
+import { alertsForUndo } from "@/lib/alert-state";
 import {
   addAlert,
   addBackOrderReminder,
@@ -47,7 +48,7 @@ export function useWatchlistRemove({
       watches: BackOrderReminder[] = [],
     ) => {
       if (undoTimer.current) clearTimeout(undoTimer.current);
-      undoAlertsRef.current = alerts;
+      undoAlertsRef.current = alertsForUndo(alerts);
       undoRemindersRef.current = reminders;
       undoWatchesRef.current = watches;
       setUndoProduct(product);

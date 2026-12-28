@@ -162,11 +162,12 @@ export function useLiveProduct(
 
   const lastUpdatedAt = useMemo(() => {
     let max = 0;
-    for (const r of results) {
-      if (r.data != null && r.dataUpdatedAt > max) max = r.dataUpdatedAt;
+    for (const listing of listings) {
+      const checkedAt = Date.parse(listing.lastChecked);
+      if (checkedAt > max) max = checkedAt;
     }
     return max || null;
-  }, [results]);
+  }, [listings]);
 
   return {
     product,

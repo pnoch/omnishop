@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import {usedOffers,usedPartsCategory,usedPartsCondition} from "../shared/ebay-search";
 import { z } from "zod";
 import { EBAY_SEARCH_LIMIT, type EbaySearchListing, type EbaySearchResult } from "../shared/ebay-search";
 
@@ -161,13 +162,17 @@ export function createEbaySearch(deps: Dependencies) {
 
   async function run(
     query: string,
-    options: { force?: boolean } = {},
+    options: { force?: boolean; usedParts?: boolean } = {},
   ): Promise<EbaySearchResult> {
     const environment = deps.environment ?? "production";
     if (deps.clientId && deps.clientSecret) {
       try {
         const bearer = await accessToken();
         const params = new URLSearchParams({ q: query, limit: String(EBAY_SEARCH_LIMIT) });
+        if(options.usedParts){
+          params.set("category_ids",usedPartsCategory);
+          params.set("filter",`conditionIds:{${usedPartsCondition}}`);
+        }
         const res = await deps.fetch(`${apiHost}/buy/browse/v1/item_summary/search?${params}`, {
           redirect: "error", signal: AbortSignal.timeout(15000),
           headers: { Authorization: `Bearer ${bearer}`, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" },
@@ -212,6 +217,10 @@ export function createEbaySearch(deps: Dependencies) {
     }
     try {
       const params = new URLSearchParams({ _nkw: query, _ipg: "25" });
+      if(options.usedParts){
+        params.set("_sacat",usedPartsCategory);
+        params.set("LH_ItemCondition",usedPartsCondition);
+      }
       const result = parseEbaySearchPage(
         await deps.render(`https://www.ebay.com/sch/i.html?${params}`),
       );
@@ -224,17 +233,18 @@ export function createEbaySearch(deps: Dependencies) {
 
   return async (
     rawQuery: string,
-    options: { force?: boolean } = {},
+    options: { force?: boolean; usedParts?: boolean } = {},
   ): Promise<EbaySearchResult> => {
     const query = rawQuery.trim();
-    const key = query.toLowerCase();
+    const key = JSON.stringify([!!options.usedParts,query.toLowerCase()]);
     const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.result;
     const existing = pending.get(key);
     if (existing) return existing;
     if (active >= 2) return { kind: "unavailable", reason: "busy" };
     active++;
-    const operation = run(query, options).then((result) => {
+    const operation = run(query, options).then((response) => {
+      const result=options.usedParts ? usedOffers(response) : response;
       if (result.kind !== "unavailable") {
         if (cache.size >= 100) cache.delete(cache.keys().next().value ?? "");
         cache.set(key, { result, until: Date.now() + 300000 });

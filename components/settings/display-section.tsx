@@ -5,6 +5,7 @@ import { getCountry } from "@shared/countries";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { CountryPicker } from "@/components/ui/country-picker";
+import { ForwardingCountries } from "@/components/forwarding-countries";
 import { PillPicker } from "@/components/settings/pill-picker";
 import { SettingRow } from "@/components/settings/setting-row";
 import { SectionHeader } from "@/components/settings/section-header";
@@ -51,6 +52,7 @@ export function DisplaySection({ settings, updateSetting }: Props) {
  * currency grid.
  */
 export function LocationSection({ settings, updateSetting }: Props) {
+  const home = settings.shipToCountry;
   const colors = useColors();
   const [countryPickerVisible, setCountryPickerVisible] = useState(false);
 
@@ -109,6 +111,10 @@ export function LocationSection({ settings, updateSetting }: Props) {
           </View>
           <IconSymbol name="chevron.right" size={16} color={colors.muted} />
         </Pressable>
+        {home && <View style={{paddingHorizontal:16}}>
+          <ForwardingCountries key={home} home={home} currency={settings.displayCurrency} value={settings.forwardersByDestination?.[home]}
+            onSave={next=>updateSetting("forwardersByDestination", {...settings.forwardersByDestination,[home]:next})}/>
+        </View>}
         <SettingRow
           icon="dollarsign.circle.fill"
           label="I'm tax-exempt (VAT/EORI)"

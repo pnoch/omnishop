@@ -89,6 +89,7 @@ import {
 import { purgeOldHistory } from "../server/price-history";
 import {
   getNearExpiryStatus,
+  getWarmerStatus,
   orderNearExpiryEntries,
   refreshNearExpiry,
   startWarmer,
@@ -167,6 +168,52 @@ describe("warmer", () => {
     await refreshNearExpiry(Date.now());
     await refreshNearExpiry(Date.now());
     expect(mockedFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("warns after three all-failed nonempty ticks and clears on partial recovery", async () => {
+    const entries = ["first", "second"].map((modelNumber) => ({
+      distributorId: "warning",
+      modelNumber,
+      fetchedAt: 0,
+    }));
+    mockedListNearExpiry.mockResolvedValue(entries);
+    await runWarmerTick();
+    parser.parsePrice = () => null;
+    await runWarmerTick();
+    await runWarmerTick();
+    expect(getWarmerStatus().nearExpiry).toMatchObject({
+      successRate: 0,
+      consecutiveFailedTicks: 2,
+      degraded: false,
+    });
+    mockedListNearExpiry.mockResolvedValueOnce([]);
+    await runWarmerTick();
+    expect(getNearExpiryStatus()).toMatchObject({
+      successRate: null,
+      consecutiveFailedTicks: 2,
+    });
+    await runWarmerTick();
+    expect(getWarmerStatus()).toMatchObject({
+      lastOk: true,
+      failedSteps: 0,
+      nearExpiry: { successRate: 0, consecutiveFailedTicks: 3, degraded: true },
+    });
+    await runWarmerTick();
+    expect(getNearExpiryStatus()).toMatchObject({
+      backedOff: 2,
+      consecutiveFailedTicks: 3,
+      degraded: true,
+    });
+    mockedListNearExpiry.mockResolvedValue(
+      entries.map((entry) => ({ ...entry, distributorId: "recovery" })),
+    );
+    parser.parsePrice = (_, model) => (model === "first" ? scrapeResult : null);
+    await runWarmerTick();
+    expect(getNearExpiryStatus()).toMatchObject({
+      successRate: 0.5,
+      consecutiveFailedTicks: 0,
+      degraded: false,
+    });
   });
 
   it("backs off a pair after three failed refreshes", async () => {

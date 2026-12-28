@@ -21,6 +21,7 @@ import { PriceSparkline } from "@/components/price-sparkline";
 import { openListingUrl } from "@/lib/listing-utils";
 
 interface DistributorListingCardProps {
+  deliveryLabel?: string;
   listing: DistributorListing;
   displayCurrency?: string;
   stockWatches: Record<string, boolean>;
@@ -32,6 +33,7 @@ interface DistributorListingCardProps {
 }
 
 export const DistributorListingCard = memo(function DistributorListingCard({
+  deliveryLabel,
   listing,
   displayCurrency,
   stockWatches,
@@ -223,6 +225,7 @@ export const DistributorListingCard = memo(function DistributorListingCard({
           </Pressable>
         </View>
       </View>
+      {deliveryLabel && <Text style={{color:colors.muted,fontSize:13,marginTop:8}}>{deliveryLabel}</Text>}
       {distributor?.paymentMethods && (
         <Text
           style={{

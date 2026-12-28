@@ -38,6 +38,22 @@ function byId(alerts: PriceAlert[], id: string): PriceAlert | undefined {
 }
 
 describe("alert CRUD", () => {
+  it("deduplicates within distributor scope and treats omitted direction as drop", async () => {
+    const { storage } = makeStorage();
+    await storage.addAlert(alert("all"));
+    expect(await storage.addAlert(alert("one", { distributorId: "x" }))).toBe(true);
+    expect(await storage.addAlert(alert("two", { distributorId: "y" }))).toBe(true);
+    expect(await storage.addAlert(alert("three", { distributorId: "x", direction: "drop" }))).toBe(false);
+  });
+
+  it("restores paused and triggered rows alongside a matching live alert, once per id", async () => {
+    const { storage } = makeStorage();
+    const rows = [alert("live"), alert("paused", { isActive: false }),
+      alert("past", { isActive: false, triggeredAt: "2026-08-10", triggeredPrice: 490 })];
+    for (const row of rows) expect(await storage.addAlert(row)).toBe(true);
+    for (const row of rows) expect(await storage.addAlert(row)).toBe(false);
+    expect(await storage.getAlerts()).toEqual(rows.reverse());
+  });
   it("unshifts new alerts (newest first) and notifies", async () => {
     const { storage, notify } = makeStorage();
     await storage.addAlert(alert("a1", { targetPrice: 500 }));
@@ -182,6 +198,11 @@ describe("rearmAlert", () => {
 });
 
 describe("deactivateAlert", () => {
+  it("rejects an event from inside a snooze even after expiry", async () => {
+    const { storage } = makeStorage();
+    await storage.addAlert(alert("a1", { createdAt: "2020-01-01", snoozedUntil: "2021-01-01" }));
+    expect(await storage.deactivateAlert("a1", 480, Date.parse("2020-12-31"))).toBe(false);
+  });
   beforeEach(() => {
     vi.useRealTimers();
   });

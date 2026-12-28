@@ -19,19 +19,33 @@ export const EMPTY_DRAFT: Draft = {
 
 export function marketplaceSummary(marketplace: MarketplaceIdentity): string {
   switch (marketplace.platform) {
-    case "lazada": return `Lazada TH · item ${marketplace.itemId} · sku ${marketplace.skuId}`;
-    case "shopee": return `Shopee TH · shop ${marketplace.shopId} · item ${marketplace.itemId}`;
-    case "ebay": return `eBay · item ${marketplace.itemId}`;
-    default: return `Facebook Marketplace · item ${marketplace.itemId}`;
+    case "lazada":
+      return `Lazada TH · item ${marketplace.itemId} · sku ${marketplace.skuId}`;
+    case "shopee":
+      return `Shopee TH · shop ${marketplace.shopId} · item ${marketplace.itemId}`;
+    case "ebay":
+      return `eBay · item ${marketplace.itemId}`;
+    case "rrr":
+      return `RRR · listing ${marketplace.itemId}`;
+    default:
+      return `Facebook Marketplace · item ${marketplace.itemId}`;
   }
 }
 
-export function marketplaceConfirmNote(marketplace: MarketplaceIdentity): string {
+export function marketplaceConfirmNote(
+  marketplace: MarketplaceIdentity,
+): string {
   switch (marketplace.platform) {
-    case "facebook": return "Confirm the seller. The variant field is optional. Prices are manual; Facebook may require login for a price check. No automatic price or stock alerts.";
-    case "shopee": return "Confirm the selected variant and seller. Prices are manual; Shopee may require login. No automatic price or stock alerts.";
-    case "ebay": return "Confirm the seller. The variant field is optional. Prices are manual; eBay may require login for a price check. No automatic price or stock alerts.";
-    default: return "Confirm the selected variant and seller. Prices are manual. No automatic price or stock alerts.";
+    case "facebook":
+      return "Confirm the seller. The variant field is optional. Prices are manual; Facebook may require login for a price check. No automatic price or stock alerts.";
+    case "shopee":
+      return "Confirm the selected variant and seller. Prices are manual; Shopee may require login. No automatic price or stock alerts.";
+    case "ebay":
+      return "Confirm the seller. The variant field is optional. Prices are manual; eBay may require login for a price check. No automatic price or stock alerts.";
+    case "rrr":
+      return "Confirm the seller, part number and listed price. Prices are manual; confirm VAT, shipping and fitment on RRR. No automatic price or stock alerts.";
+    default:
+      return "Confirm the selected variant and seller. Prices are manual. No automatic price or stock alerts.";
   }
 }
 

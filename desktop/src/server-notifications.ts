@@ -11,6 +11,7 @@ import {
 } from "../../shared/const";
 import { isMarketplaceKey } from "../../shared/marketplace-url";
 import { isAcquired } from "../../lib/acquired";
+import { canTriggerAlert } from "../../lib/alert-state";
 
 const TIMEOUT_MS = 4000;
 
@@ -255,12 +256,17 @@ async function runSyncDesktopNotifications(): Promise<void> {
         const stalePriceEvent =
           (event.type === "price_drop" || event.type === "price_rise") &&
           event.alertId &&
-          !activeAlertIds.has(event.alertId);
+          (!activeAlertIds.has(event.alertId) ||
+            !canTriggerAlert(
+              (await storage.getAlerts()).find((a) => a.id === event.alertId),
+              event.createdAt,
+            ));
+        if (stalePriceEvent) continue;
         const staleRestock =
           event.type === "restock" &&
           Boolean(event.watchId) &&
           !currentWatchIds.has(event.watchId!);
-        if (!stalePriceEvent && !staleRestock && !displayedIds.has(event.id)) {
+        if (!staleRestock && !displayedIds.has(event.id)) {
           const route = resolveEventRoute(event, activeAlerts, stockWatches, dateReminders);
           // Only mark displayed when something was actually shown; otherwise the
           // event would be dropped forever even after permissions are granted.

@@ -8,6 +8,7 @@ import {
 } from "./landed-cost";
 
 export interface SourcingLine {
+  via?: string;
   productId: string;
   productName: string;
   quantity: number;
@@ -34,10 +35,15 @@ export function computeSourcing(
 ): SourcingSummary {
   const currency = destination.currency;
   const lines: SourcingLine[] = watchlist.map((product) => {
-    const ranked = rankByLandedCost(product.listings ?? [], destination, {
-      ...options,
-      category: product.category,
-    });
+    const ranked = rankByLandedCost(
+      product.listings ?? [],
+      destination,
+      {
+        ...options,
+        category: product.category,
+      },
+      product.id,
+    );
     const buyUnit = ranked.length > 0 ? ranked[0]!.total : null;
     // Spread is over IN-STOCK listings only (an out-of-stock/back-order price is
     // not a live arbitrage signal). rankByLandedCost also admits back_order, so
@@ -46,6 +52,7 @@ export function computeSourcing(
       (product.listings ?? []).filter((l) => l.stockStatus === "in_stock"),
       destination,
       { ...options, category: product.category },
+      product.id,
     );
     const spreadMin =
       inStockRanked.length > 0
@@ -56,7 +63,8 @@ export function computeSourcing(
         ? Math.max(...inStockRanked.map((r) => r.total))
         : null;
     const sellUnit =
-      product.targetSellPrice != null && Number.isFinite(product.targetSellPrice)
+      product.targetSellPrice != null &&
+      Number.isFinite(product.targetSellPrice)
         ? convertPrice(
             product.targetSellPrice,
             product.sellCurrency ?? currency,
@@ -69,10 +77,12 @@ export function computeSourcing(
       product.quantity > 0
         ? Math.floor(product.quantity)
         : 1;
-    const marginUnit = sellUnit != null && buyUnit != null ? sellUnit - buyUnit : null;
+    const marginUnit =
+      sellUnit != null && buyUnit != null ? sellUnit - buyUnit : null;
     const marginTotal = marginUnit != null ? marginUnit * quantity : null;
     return {
       productId: product.id,
+      via: ranked[0]?.via,
       productName: product.name,
       quantity,
       buyUnit,

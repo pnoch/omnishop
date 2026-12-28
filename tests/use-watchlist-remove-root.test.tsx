@@ -162,6 +162,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("useWatchlistRemove", () => {
+  it("separates legacy trigger history sharing the replacement's id on undo", async () => {
+    const { result } = setup();
+    const past = { ...alert, isActive: false, triggeredAt: "2026-02-01", triggeredPrice: 90 };
+    act(() => result.current.showUndoBar(product, [alert, past]));
+    await act(async () => { await result.current.handleUndo(); });
+    expect(mocks.addAlert).toHaveBeenCalledWith(alert);
+    expect(mocks.addAlert).toHaveBeenCalledWith({ ...past, id: expect.not.stringMatching(/^a1$/) });
+  });
   it("removes a product and shows the undo bar with its cascade", async () => {
     const { result, reload, reloadAlerts } = setup();
 

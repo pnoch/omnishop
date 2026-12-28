@@ -1,4 +1,5 @@
 import type { PriceAlert } from "../types";
+import { canTriggerAlert, sameAlertTarget } from "../alert-state";
 import type { StorageContext } from "./context";
 
 export function createAlertsStorage(ctx: StorageContext) {
@@ -29,19 +30,15 @@ export function createAlertsStorage(ctx: StorageContext) {
     });
   }
 
-  // Returns false when an identical active alert already exists. A double-tap
-  // (or the button plus onSubmitEditing) mints a new id but the same
-  // product/target/currency/direction, which previously left duplicate alerts.
+  // Undo also inserts historical rows. Only live targets compete for a scope.
   async function addAlert(alert: PriceAlert): Promise<boolean> {
     const added = await enqueue(KEYS.ALERTS, async () => {
       const alerts = await getAlerts();
       const duplicate = alerts.some(
         (a) =>
-          a.isActive &&
-          a.productId === alert.productId &&
-          a.targetPrice === alert.targetPrice &&
-          a.currency === alert.currency &&
-          a.direction === alert.direction,
+          a.id === alert.id ||
+          (alert.isActive && !alert.triggeredAt && a.isActive && !a.triggeredAt &&
+            sameAlertTarget(a, alert)),
       );
       if (duplicate) return false;
       alerts.unshift(alert);
@@ -68,7 +65,12 @@ export function createAlertsStorage(ctx: StorageContext) {
         const isActive = !a.isActive;
         // Turning an alert back on must also lift an active snooze, or the
         // switch reads ON while `isAlertActive()` keeps skipping it.
-        return { ...a, isActive, snoozedUntil: isActive ? undefined : a.snoozedUntil };
+        return {
+          ...a,
+          isActive,
+          createdAt: isActive ? new Date().toISOString() : a.createdAt,
+          snoozedUntil: isActive ? undefined : a.snoozedUntil,
+        };
       });
       await persistAlerts(updated);
       notify("alerts", alertId);
@@ -82,6 +84,7 @@ export function createAlertsStorage(ctx: StorageContext) {
         a.id === alertId
           ? {
               ...a,
+              createdAt: days <= 0 && a.snoozedUntil ? new Date().toISOString() : a.createdAt,
               snoozedUntil:
                 days > 0
                   ? new Date(Date.now() + days * 86400000).toISOString()
@@ -163,6 +166,7 @@ export function createAlertsStorage(ctx: StorageContext) {
     // Optional event time: a server event older than the alert's current
     // activation must not deactivate a freshly re-armed alert.
     eventAt?: number,
+    evaluated?: PriceAlert,
   ): Promise<boolean> {
     let transitioned = false;
     await enqueue(KEYS.ALERTS, async () => {
@@ -172,13 +176,8 @@ export function createAlertsStorage(ctx: StorageContext) {
       // alert transitions it. Concurrent runners (foreground check vs
       // background task, separate isolates) see triggeredAt set and skip
       // their notification instead of double-firing.
-      if (!target || target.triggeredAt) return;
-      // Stale-event guard: if the alert was re-armed after this event fired,
-      // ignore the event rather than immediately re-triggering it.
-      if (eventAt != null && target.createdAt) {
-        const activatedAt = Date.parse(target.createdAt);
-        if (Number.isFinite(activatedAt) && eventAt < activatedAt) return;
-      }
+      if (!target || !canTriggerAlert(target, eventAt)) return;
+      if (evaluated && (target.createdAt !== evaluated.createdAt || !sameAlertTarget(target, evaluated))) return;
       const updated = alerts.map((a) =>
         a.id === alertId
           ? {

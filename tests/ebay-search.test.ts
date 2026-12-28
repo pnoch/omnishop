@@ -49,6 +49,27 @@ describe("eBay search normalization", () => {
 });
 
 describe("eBay provider", () => {
+  it("isolates car parts from normal searches and drops new, unknown and broken offers",async()=>{
+    const render=vi.fn(async (_url:string)=>[card("123","New light"),card("124","Used light").replace("Brand New","Used"),card("125","Damaged").replace("Brand New","For parts or not working"),card("126","Unknown").replace("Brand New","")].join(""));
+    const search=createEbaySearch({fetch,render});
+    await search("light");
+    const result=await search("light",{usedParts:true});
+    expect(render).toHaveBeenCalledTimes(2);
+    const url=new URL(render.mock.calls[1][0]);
+    expect(url.searchParams.get("_sacat")).toBe("6030");
+    expect(url.searchParams.get("LH_ItemCondition")).toBe("3000");
+    expect(result).toMatchObject({kind:"results",listings:[{title:"Used light"}]});
+  });
+  it("limits API requests to used car and truck parts",async()=>{
+    const urls:string[]=[];
+    const search=createEbaySearch({clientId:"test",clientSecret:"test",render:async()=>"",fetch:async input=>{
+      urls.push(String(input)); return Response.json(urls.length===1?{access_token:"test",expires_in:7200}:apiResult);
+    }});
+    expect(await search("headlamp",{usedParts:true})).toMatchObject({kind:"empty"});
+    const params=new URL(urls[1]).searchParams;
+    expect(params.get("filter")).toBe("conditionIds:{3000}");
+    expect(params.get("category_ids")).toBe("6030");
+  });
   it("uses browser fallback without credentials, coalesces requests, and caches results", async () => {
     const render = vi.fn(async (_url: string) => page);
     const fetcher = vi.fn();

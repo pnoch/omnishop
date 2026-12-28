@@ -8,6 +8,12 @@ Notable changes to OmniShop. The version is kept in lockstep across
 
 ### Added
 
+- Search used car parts by OEM part number or vehicle year, make, model and part name. eBay used offers run in both modes; RRR European dismantler listings appear for exact OEM codes. RRR offers open for review before saving as manual EUR watchlist items; confirm VAT, shipping and fitment with the seller.
+- Choose forwarding countries in onboarding or Settings → Ship to. Product details compare direct delivery with warehouse routes using a flat fee, a rate per billed kilogram, or a manual quote.
+- Product pages show all discovered stores by default. Filter by direct or forwarded delivery and save parcel estimates for Best Deal, Sourcing and Plan order. Unknown shipping costs keep the store visible but exclude incomplete routes from price rankings.
+- Enter a seller shipping quote for each product and delivery address country. Plan order allocates shared shipping by item value when estimating import charges. Apple US now uses its US-only shipping policy.
+- Search Best Buy US, Micro Center US, Amazon Japan and Amazon Singapore through external links. These links do not provide automatic price tracking.
+- Enter box dimensions in centimeters and a carrier divisor (default 5,000) to compare actual and volumetric weight. Save a delivered price target on a tracked product for local price checks. The check uses complete in-stock estimates for the current destination and currency, with the configured tax settings. Clear the target and save to disable it.
 - Desktop parity for Sourcing and Plan order, marketplace price updates from
   the product page, and landed-cost preferences in Settings. The desktop app
   now covers the same procurement loop as mobile.
@@ -62,6 +68,22 @@ Notable changes to OmniShop. The version is kept in lockstep across
 
 ### Fixed
 
+- Onboarding rows fit within the search margins. On short screens the content scrolls while navigation stays visible, and resizing for the keyboard preserves search focus.
+- Cached prices retain their original check time in discovery, price history and product details.
+- Catalog watches can alert before the first product is added. Android background refresh handles service timeouts and no longer returns an unsupported value to Expo.
+- Sign-out clears credential fields in open settings screens. A failed data
+  wipe no longer blocks every subsequent storage write.
+- Sync checks for local edits after a pull, retries unconfirmed deletions and
+  keeps the original edit time until the server accepts or rejects the change.
+- Price checks respect edits, pauses and snoozes. Alerts can share a target
+  across distributors, and undo restores previously triggered alerts.
+- Desktop basket and watchlist-drop alerts work with digests turned off.
+- Backup import schedules future reminders on the receiving device and reports
+  any it could not schedule.
+- Find Prices retries a completed search and resumes a partial one. Catalog
+  previews explain how to add a product before searching.
+- Production smoke warns after three consecutive nonempty refresh cycles in
+  which every near-expiry price refresh failed.
 - Sourcing edits the sell price in the currency the field displays, and the
   Sourcing/Plan order flows land on the Ship to section.
 - Android survives a rejected foreground-service start, APK-only builds no

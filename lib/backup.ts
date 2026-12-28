@@ -124,7 +124,9 @@ function asReminderArray(value: unknown): BackOrderReminder[] {
         item.productId.length > 0 &&
         typeof item.reminderDate === "string" &&
         item.reminderDate.length > 0,
-    ) as unknown as BackOrderReminder[];
+    )
+    // Notification handles belong to the exporting device.
+    .map(({ notificationId: _notificationId, ...item }) => item) as unknown as BackOrderReminder[];
 }
 
 export function parseBackup(json: string): BackupData | null {

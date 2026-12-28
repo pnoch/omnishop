@@ -7,9 +7,12 @@ import { formatLastRefreshed, getLastRefreshedColor } from "../../../../lib/last
 import { convertPrice } from "@/lib/currency";
 import { externalLinkHandler } from "../../lib/open-external";
 import { PriceSparkline } from "../PriceSparkline";
+import type { Destination } from "../../../../lib/landed-cost";
+import { deliveryInfo } from "../../../../lib/delivery-routes";
 import { StockBadge } from "../StockBadge";
 
 export function DistributorTableRow({
+  destination,
   listing,
   bestListing,
   displayCurrency,
@@ -21,6 +24,7 @@ export function DistributorTableRow({
   onSetReminder,
 }: {
   listing: DistributorListing;
+  destination?: Destination | null;
   bestListing: DistributorListing | null;
   displayCurrency: string;
   stockWatches: Record<string, boolean>;
@@ -57,6 +61,7 @@ export function DistributorTableRow({
             {dist?.country}
             {dist?.region ? ` · ${dist.region}` : ""} {dist?.countryCode}
           </p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">{destination ? deliveryInfo(dist,destination,productId).label : "Check shipping"}</p>
           {dist?.paymentMethods && dist.paymentMethods.length > 0 && (
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate" title={dist.paymentMethods.join(" · ")}>
               {dist.paymentMethods.join(" · ")}

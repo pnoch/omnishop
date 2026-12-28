@@ -20,7 +20,10 @@ import { createFxHistoryStorage } from "./fx-history";
 import { RECENT_SEARCHES_KEY } from "../recent-searches";
 import { createSyncMetaStorage } from "./sync-meta";
 import { createNotificationsStorage } from "./notifications";
-import { createDiscoveryStorage, createBackgroundTaskStorage } from "./discovery";
+import {
+  createDiscoveryStorage,
+  createBackgroundTaskStorage,
+} from "./discovery";
 import { bumpSyncGeneration } from "@/lib/sync-gate";
 import { clearExpiredAccount } from "../expired-account";
 import {
@@ -48,12 +51,10 @@ export function createStorage(
 ) {
   const ctx = createContext(adapter);
   ctx.setOnChange(opts?.onChange ?? null);
-  const cancelNotification =
-    opts?.cancelNotification ?? (async () => {});
+  const cancelNotification = opts?.cancelNotification ?? (async () => {});
   const cancelAllNotifications =
     opts?.cancelAllNotifications ?? (async () => {});
-  const stopBackgroundService =
-    opts?.stopBackgroundService ?? (async () => {});
+  const stopBackgroundService = opts?.stopBackgroundService ?? (async () => {});
 
   const watchlist = createWatchlistStorage(ctx);
   const alertsStorage = createAlertsStorage(ctx);
@@ -62,65 +63,72 @@ export function createStorage(
 
   // ─── Clear All Data ─────────────────────────────────────────────────────────
 
-  // Sign-out variant: clears the previous account's synced collections and
-  // cursor but keeps device-local preferences (onboarding, theme, currency,
-  // notification toggles) so signing back in doesn't reset the app.
-  async function clearAccountData(): Promise<void> {
-    // Invalidate any sync already in flight before touching the store, so it
-    // cannot re-apply the previous account's rows or recreate sync_meta after
-    // the wipe (see lib/sync-gate.ts).
+  async function removeCollections(scope: "account" | "all"): Promise<void> {
     bumpSyncGeneration();
-    // Drop writes enqueued while the wipe runs: one that commits after
-    // multiRemove would resurrect the collection (the sync gate only covers
-    // syncNow, not queued storage writes).
+    // Drain existing writes and block new ones until removal settles, even
+    // when the adapter fails partway through a wipe.
     ctx.setClearing(true);
-    await ctx.drainQueues();
-    // Cancel scheduled notifications for the reminders/watches being wiped, or
-    // they still fire after sign-out.
-    await cancelAllNotifications().catch(() => {});
-    await ctx.adapter.multiRemove([
-      STORAGE_KEYS.WATCHLIST,
-      STORAGE_KEYS.ALERTS,
-      STORAGE_KEYS.REMINDERS,
-      STORAGE_KEYS.STOCK_WATCHES,
-      STORAGE_KEYS.CRITERION_WATCHES,
-      STORAGE_KEYS.SYNC_META,
-      STORAGE_KEYS.DISPLAYED_EVENT_IDS,
-      STORAGE_KEYS.NOTIFICATION_HISTORY,
-      STORAGE_KEYS.PENDING_HEALTH_EVENTS,
-      STORAGE_KEYS.DISCOVERED_PRODUCTS,
-      STORAGE_KEYS.DISCOVERED_DISTRIBUTORS,
-      "distributor_health",
-      "distributor_health_history",
-      "recently_viewed",
-      // Search terms are user activity like recently_viewed; leaving them meant
-      // the next account on the device still saw the previous one's queries.
-      RECENT_SEARCHES_KEY,
-      // Legacy error-boundary breadcrumbs: older builds wrote these (never
-      // read) and they embed user data, so keep removing pre-existing copies.
-      "last_error",
-      "last_route_error",
-      "distributor_watches",
-      "triggered_alert_history",
-      "product_notes",
-      "price_digest_snapshot",
-      DISTRIBUTOR_BREAKER_KEY,
-      // Quarantined corrupt payloads hold raw user data and must not outlive the
-      // account on a shared device.
-      ...(await ctx.listQuarantinedKeys()),
-      QUARANTINE_INDEX_KEY,
-    ]);
-    // The BYO-LLM key lives in the OS keychain on native, outside the adapter
-    // keys above, so a full wipe has to remove it explicitly.
-    await clearSecureLlmKey();
-    ctx.setClearing(false);
-    await clearExpiredAccount();
+    try {
+      await ctx.drainQueues();
+      await cancelAllNotifications().catch(() => {});
+      if (scope === "all") await stopBackgroundService().catch(() => {});
+      await clearSecureLlmKey();
+      await ctx.adapter.multiRemove([
+        STORAGE_KEYS.WATCHLIST,
+        STORAGE_KEYS.ALERTS,
+        STORAGE_KEYS.REMINDERS,
+        STORAGE_KEYS.STOCK_WATCHES,
+        STORAGE_KEYS.CRITERION_WATCHES,
+        STORAGE_KEYS.SYNC_META,
+        STORAGE_KEYS.DISPLAYED_EVENT_IDS,
+        STORAGE_KEYS.NOTIFICATION_HISTORY,
+        STORAGE_KEYS.PENDING_HEALTH_EVENTS,
+        STORAGE_KEYS.DISCOVERED_PRODUCTS,
+        STORAGE_KEYS.DISCOVERED_DISTRIBUTORS,
+        "distributor_health",
+        "distributor_health_history",
+        "recently_viewed",
+        // Search terms are user activity like recently_viewed; leaving them meant
+        // the next account on the device still saw the previous one's queries.
+        RECENT_SEARCHES_KEY,
+        // Legacy error-boundary breadcrumbs: older builds wrote these (never
+        // read) and they embed user data, so keep removing pre-existing copies.
+        "last_error",
+        "last_route_error",
+        "distributor_watches",
+        "triggered_alert_history",
+        "product_notes",
+        "price_digest_snapshot",
+        DISTRIBUTOR_BREAKER_KEY,
+        // Quarantined corrupt payloads hold raw user data and must not outlive the
+        // account on a shared device.
+        ...(await ctx.listQuarantinedKeys()),
+        QUARANTINE_INDEX_KEY,
+        ...(scope === "all"
+          ? [
+              STORAGE_KEYS.SETTINGS,
+              STORAGE_KEYS.FX_RATES,
+              STORAGE_KEYS.FX_RATE_HISTORY,
+              "has_seen_onboarding",
+              STORAGE_KEYS.BACKGROUND_TASK_INTERVAL,
+              STORAGE_KEYS.LAST_BACKGROUND_RUN,
+              STORAGE_KEYS.LAST_SEEN_AT,
+              MARKETPLACE_CONNECTIONS_KEY,
+              FACEBOOK_SEARCH_PREFERENCES_KEY,
+            ]
+          : []),
+      ]);
+    } finally {
+      ctx.setClearing(false);
+    }
+  }
+
+  async function scrubCredentials(): Promise<void> {
     // Settings are preserved as device preferences, but account credentials are
     // not preferences: left in place, the next account on this shared device
     // could reveal the BYO-LLM key (billing the previous user's provider) or
     // post to the previous user's Discord/Slack webhook. Reset the device-scoped
-    // LLM config and the webhook URL so the next user starts clean. Both are
-    // restored from the server on the next sign-in.
+    // LLM config and the webhook URL so the next user starts clean.
     const settingsStorage = createSettingsStorage(ctx, watchlist);
     const preserved = await settingsStorage.getSettings();
     let cleaned: AppSettings | null = null;
@@ -144,64 +152,24 @@ export function createStorage(
     if (cleaned) await settingsStorage.saveSettings(cleaned, { silent: true });
   }
 
+  async function clearAccountData(): Promise<void> {
+    try {
+      await removeCollections("account");
+    } finally {
+      try {
+        await scrubCredentials();
+      } catch (error) {
+        ctx.notifyLocal("settings", "reset-failed");
+        throw error;
+      }
+      ctx.notifyLocal("settings", "reset");
+    }
+    await clearExpiredAccount();
+  }
+
   async function clearAllData(): Promise<void> {
-    // Invalidate any sync already in flight before touching the store, so it
-    // cannot re-apply the previous account's rows or recreate sync_meta after
-    // the wipe (see lib/sync-gate.ts).
-    bumpSyncGeneration();
-    // Drain queued writes first: otherwise an in-flight save started before
-    // the clear would land afterwards and resurrect deleted data. The clearing
-    // flag stops writes enqueued *during* the drain from doing the same.
-    ctx.setClearing(true);
-    await ctx.drainQueues();
-    // Cancel scheduled notifications for the reminders/watches being wiped, or
-    // they still fire after the wipe.
-    await cancelAllNotifications().catch(() => {});
-    await stopBackgroundService().catch(() => {});
-    await ctx.adapter.multiRemove([
-      STORAGE_KEYS.WATCHLIST,
-      STORAGE_KEYS.ALERTS,
-      STORAGE_KEYS.SETTINGS,
-      STORAGE_KEYS.REMINDERS,
-      STORAGE_KEYS.STOCK_WATCHES,
-      STORAGE_KEYS.CRITERION_WATCHES,
-      STORAGE_KEYS.SYNC_META,
-      STORAGE_KEYS.DISPLAYED_EVENT_IDS,
-      STORAGE_KEYS.NOTIFICATION_HISTORY,
-      STORAGE_KEYS.FX_RATES,
-      STORAGE_KEYS.FX_RATE_HISTORY,
-      STORAGE_KEYS.PENDING_HEALTH_EVENTS,
-      STORAGE_KEYS.DISCOVERED_PRODUCTS,
-      STORAGE_KEYS.DISCOVERED_DISTRIBUTORS,
-      // Distributor health telemetry lives under its own keys (not in
-      // STORAGE_KEYS); omitting them left health data behind after a wipe.
-      "distributor_health",
-      "distributor_health_history",
-      "recently_viewed",
-      RECENT_SEARCHES_KEY,
-      "last_error",
-      "last_route_error",
-      "distributor_watches",
-      "triggered_alert_history",
-      "product_notes",
-      "has_seen_onboarding",
-      "price_digest_snapshot",
-      DISTRIBUTOR_BREAKER_KEY,
-      // Background-task interval marker: leaving it behind made a wiped app
-      // skip a needed re-registration.
-      STORAGE_KEYS.BACKGROUND_TASK_INTERVAL,
-      STORAGE_KEYS.LAST_BACKGROUND_RUN,
-      STORAGE_KEYS.LAST_SEEN_AT,
-      // Device-local marketplace connection metadata and Facebook search
-      // preferences. Added only here (not to clearAccountData): signing out is
-      // not a marketplace disconnect, so these survive an account sign-out.
-      MARKETPLACE_CONNECTIONS_KEY,
-      FACEBOOK_SEARCH_PREFERENCES_KEY,
-      // Quarantined corrupt payloads hold raw user data.
-      ...(await ctx.listQuarantinedKeys()),
-      QUARANTINE_INDEX_KEY,
-    ]);
-    ctx.setClearing(false);
+    await removeCollections("all");
+    ctx.notifyLocal("settings", "reset");
     await clearExpiredAccount();
   }
 

@@ -10,12 +10,14 @@ interface CatalogSearchBarProps {
   onSearchSubmit?: (query: string) => void;
   /** Discover browses the catalog; Add Product looks for a specific part. */
   placeholder?: string;
+  inset?: number;
 }
 
 export function CatalogSearchBar({
   query,
   onQueryChange,
   onSearchSubmit,
+  inset = 16,
   placeholder = "Search by model number or brand...",
 }: CatalogSearchBarProps) {
   const colors = useColors();
@@ -43,7 +45,7 @@ export function CatalogSearchBar({
   return (
     <Animated.View
       style={{
-        marginHorizontal: 16,
+        marginHorizontal: inset,
         marginBottom: 16,
         flexDirection: "row",
         alignItems: "center",

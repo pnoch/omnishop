@@ -133,6 +133,20 @@ describe("checkHealth", () => {
 });
 
 describe("applyServerPrice", () => {
+  it("keeps a cached quote on its fetch day when reopened after midnight", () => {
+    vi.useFakeTimers();
+    try {
+      const date = "2026-12-27T23:45:00.000Z";
+      vi.setSystemTime(new Date(date));
+      const cached = serverResult({ history: [point(date, 90)] });
+      vi.setSystemTime(new Date("2026-12-28T00:15:00Z"));
+      const result = applyServerPrice(listing(), cached);
+      expect(result).toMatchObject({ lastChecked: date, priceHistory: [point(date, 90)] });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns the listing unchanged when serverResult is null", () => {
     const l = listing();
     expect(applyServerPrice(l, null)).toBe(l);

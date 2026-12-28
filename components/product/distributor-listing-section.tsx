@@ -10,6 +10,8 @@ import type { Destination } from "@/lib/landed-cost";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { SkeletonBox } from "@/components/ui/skeleton";
 import { getCountry } from "@shared/countries";
+import { getDistributorById } from "@shared/distributors";
+import { deliveryInfo } from "@/lib/delivery-routes";
 import { DistributorListingCard } from "./distributor-listing-card";
 import { DistributorListingEmpty } from "./distributor-listing-empty";
 import { ShippingOptionsCard } from "./shipping-options-card";
@@ -39,11 +41,13 @@ interface DistributorListingSectionProps {
   onToggleTaxExempt: (value: boolean) => void;
   onToggleImportEstimate: (value: boolean) => void;
   onSetRegionFilter: (region: string) => void;
+  onResetDelivery?: () => void;
   onSetBestAlert: (listing: DistributorListing, targetPrice: number) => void;
   onOpenCustomAlert?: (distributorId: string) => void;
   onToggleStockWatch: (listing: DistributorListing) => void;
   onOpenChart: (listing: DistributorListing) => void;
   onRemind?: (listing: DistributorListing) => void;
+  isTracked: boolean;
   onFindPrices?: () => void;
   findingPrices?: boolean;
   findingProgress?: { done: number; total: number } | null;
@@ -127,11 +131,13 @@ export function DistributorListingSection({
   onToggleTaxExempt,
   onToggleImportEstimate,
   onSetRegionFilter,
+  onResetDelivery,
   onSetBestAlert,
   onOpenCustomAlert,
   onToggleStockWatch,
   onOpenChart,
   onRemind,
+  isTracked,
   onFindPrices,
   findingPrices,
   findingProgress,
@@ -147,7 +153,7 @@ export function DistributorListingSection({
   // screen already computed; otherwise take the cheapest in-stock/back-order
   // listing, and render no card at all when nothing is orderable.
   const globalBestInStockListing = bestInStockListing ?? (() => {
-    const orderable = sortedListings.filter(
+    const orderable = visibleListings.filter(
       (l) => l.stockStatus === "in_stock" || l.stockStatus === "back_order",
     );
     if (orderable.length === 0) return null;
@@ -182,13 +188,17 @@ export function DistributorListingSection({
         <DistributorListingEmpty
           colors={colors}
           hasListings={sortedListings.length > 0}
-          regionFilter={regionFilter}
+          regionFilter={destination?.deliveryFilter && destination.deliveryFilter !== "all" ? "this delivery filter" : regionFilter}
           findingPrices={findingPrices ?? false}
           findingProgress={findingProgress}
           watchingAny={watchingAny ?? false}
-          onFindPrices={onFindPrices}
-          onWatchAny={onWatchAny}
-          onShowAll={() => onSetRegionFilter("all")}
+          isTracked={isTracked}
+          onFindPrices={isTracked ? onFindPrices : undefined}
+          onWatchAny={isTracked ? onWatchAny : undefined}
+          onShowAll={() => {
+            onSetRegionFilter("all");
+            onResetDelivery?.();
+          }}
         />
       ) : (
         <>
@@ -257,6 +267,7 @@ export function DistributorListingSection({
           {visibleListings.map((listing) => (
             <DistributorListingCard
               key={listing.distributorId}
+              deliveryLabel={destination ? deliveryInfo(getDistributorById(listing.distributorId),destination,product.id).label : "Check shipping"}
               listing={listing}
               displayCurrency={displayCurrency}
               stockWatches={stockWatches}
@@ -267,7 +278,7 @@ export function DistributorListingSection({
               hasDestination={destination != null}
             />
           ))}
-          {hasIncompleteDiscovery && onFindPrices && (
+          {isTracked && hasIncompleteDiscovery && onFindPrices && (
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={onFindPrices}

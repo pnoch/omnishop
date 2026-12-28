@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   clearUserInfo: vi.fn(),
   unregisterPushToken: vi.fn(),
   clearAccountData: vi.fn(),
+  rememberExpiredAccount: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({
@@ -59,6 +60,7 @@ vi.mock("@/lib/push-token", () => ({
 vi.mock("@/lib/storage", () => ({
   clearAccountData: mocks.clearAccountData,
 }));
+vi.mock("@/lib/expired-account", () => ({ rememberExpiredAccount: mocks.rememberExpiredAccount }));
 vi.mock("@shared/log", () => ({
   log: { debug: vi.fn(), error: vi.fn() },
 }));
@@ -301,6 +303,16 @@ describe("useAuth", () => {
     expect(mocks.clearUserInfo).toHaveBeenCalledTimes(1);
     expect(mocks.clearAccountData).toHaveBeenCalledTimes(1);
     expect(result.current.user).toBeNull();
+  });
+
+  it("retains the previous owner for cleanup on a different login if logout cannot wipe", async () => {
+    mocks.clearAccountData.mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderHook(() => useAuth({ autoFetch: false }));
+    act(() => publishAuthUser(user));
+    await act(async () => { await result.current.logout(); });
+    expect(result.current.user).toBeNull();
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(mocks.rememberExpiredAccount).toHaveBeenCalledWith(user.id);
   });
 
   it("debounces refresh within the TTL", async () => {

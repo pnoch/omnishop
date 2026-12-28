@@ -79,12 +79,16 @@ export function MarketplacePanel({
             Manual price
           </dt>
           <dd>
-            {listing ? formatPrice(listing.price, listing.currency) : "Not entered"}
+            {listing
+              ? formatPrice(listing.price, listing.currency)
+              : "Not entered"}
           </dd>
         </div>
         {listing && (
           <div>
-            <dt className="text-xs text-gray-500 dark:text-gray-400">Entered</dt>
+            <dt className="text-xs text-gray-500 dark:text-gray-400">
+              Entered
+            </dt>
             <dd>
               {new Date(listing.lastChecked).toLocaleString()} ·{" "}
               {listing.priceHistory.length} records
@@ -94,9 +98,9 @@ export function MarketplacePanel({
       </dl>
 
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        {brand} prices are not verified automatically here. Update the manual
-        price below; session connections and on-device checks are managed in the
-        mobile app.
+        {brand === "RRR"
+          ? "RRR prices are manual. Confirm VAT, shipping and fitment on RRR before ordering; automatic price alerts are unavailable."
+          : `${brand} prices are not verified automatically here. Update the manual price below; session connections and on-device checks are managed in the mobile app.`}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

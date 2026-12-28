@@ -33,7 +33,6 @@ export function applyServerPrice(
   serverResult: ServerPriceResult | null,
 ): DistributorListing {
   if (!serverResult || listing.priceSource === "manual") return listing;
-  const now = new Date().toISOString();
   const mergedHistory = mergePriceHistory(
     listing.priceHistory,
     serverResult.history,
@@ -45,8 +44,9 @@ export function applyServerPrice(
   if (!isFreshPriceSnapshot(snapshot)) {
     return { ...listing, priceHistory: mergedHistory };
   }
+  const checkedAt = new Date(Math.min(snapshot.fetchedAt, Date.now())).toISOString();
   const snapshotPoint: PricePoint = {
-    date: now,
+    date: checkedAt,
     price: snapshot.price,
     currency: snapshot.currency,
     stockStatus: snapshot.stockStatus,
@@ -58,7 +58,7 @@ export function applyServerPrice(
     stockStatus: snapshot.stockStatus,
     expectedDate: snapshot.expectedDate,
     url: snapshot.url,
-    lastChecked: now,
+    lastChecked: checkedAt,
     priceHistory: appendPricePoint(
       mergedHistory,
       snapshotPoint,

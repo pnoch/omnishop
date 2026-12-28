@@ -43,6 +43,16 @@ describe("customProductSlug", () => {
 });
 
 describe("discoverListings", () => {
+  it("dates a cached discovery and its history by the original fetch", async () => {
+    const date = "2026-12-27T23:45:00.000Z";
+    const listings = await discoverListings("MODEL", {
+      parserIds: ["hit"],
+      fetchPrice: async () => ({ ...snapshotResult({ fetchedAt: Date.parse(date) }), source: "server" }),
+      now: Date.parse("2026-12-28T00:15:00Z"),
+    });
+    expect(listings).toMatchObject([{ lastChecked: date, priceHistory: [{ date }] }]);
+  });
+
   it("maps snapshots to listings and skips misses", async () => {
     const fetchPrice = vi.fn(
       async (distributorId: string, _modelNumber: string) =>

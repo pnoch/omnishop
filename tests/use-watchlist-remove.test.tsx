@@ -141,6 +141,8 @@ describe("useWatchlistRemove", () => {
   });
 
   it("restores the product and its cascade on undo", async () => {
+    const past = { ...alert, isActive: false, triggeredAt: "2026-02-01", triggeredPrice: 90 };
+    state.alerts = [alert, past];
     const { result, refresh, showToast } = setup();
     await act(async () => {
       await result.current.handleRemove(
@@ -152,7 +154,7 @@ describe("useWatchlistRemove", () => {
       await result.current.handleUndo();
     });
     expect(state.restored).toEqual(["p1"]);
-    expect(state.restoredAlerts).toHaveLength(1);
+    expect(state.restoredAlerts).toEqual([{ ...past, id: expect.not.stringMatching(/^a1$/) }, alert]);
     expect(state.restoredReminders).toHaveLength(1);
     expect(state.restoredWatches).toHaveLength(1);
     expect(result.current.undoProduct).toBeNull();

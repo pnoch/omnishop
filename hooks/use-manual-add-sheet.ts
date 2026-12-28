@@ -5,7 +5,11 @@ import { showAlert } from "@/lib/alert";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { track } from "@/lib/telemetry";
 import { shouldEnforceFreeLimits, canAddToWatchlist } from "@/lib/pro-features";
-import { getWatchlist, addToWatchlist, updateProductListings } from "@/lib/storage";
+import {
+  getWatchlist,
+  addToWatchlist,
+  updateProductListings,
+} from "@/lib/storage";
 import { DISCOVER_TIMEOUT_MS, manualAddProduct } from "@/lib/manual-add";
 import { customProductSlug, discoverListings } from "@/lib/listing-discovery";
 import {
@@ -21,18 +25,24 @@ import {
   isFacebookInput,
   isLazadaInput,
   isMarketplaceInput,
+  isRrrInput,
   marketplaceResolutionMessage,
   parseMarketplaceUrl,
   type MarketplaceIdentity,
 } from "@/shared/marketplace-url";
 import type { EbaySearchListing } from "@/shared/ebay-search";
-import { EMPTY_DRAFT, type Draft } from "@/components/search/manual-add-helpers";
+import type { RrrSearchListing } from "@/shared/rrr-search";
+import {
+  EMPTY_DRAFT,
+  type Draft,
+} from "@/components/search/manual-add-helpers";
 
 export function useManualAddSheet({
   visible,
   onClose,
   initialText,
   initialEbayListing,
+  initialRrrListing,
   trackedIds,
   onAdded,
 }: {
@@ -40,6 +50,7 @@ export function useManualAddSheet({
   onClose: () => void;
   initialText?: string;
   initialEbayListing?: EbaySearchListing;
+  initialRrrListing?: RrrSearchListing;
   trackedIds: Set<string>;
   onAdded?: () => void;
 }) {
@@ -53,7 +64,9 @@ export function useManualAddSheet({
   const [adding, setAdding] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [aiFailed, setAiFailed] = useState(false);
-  const [marketplace, setMarketplace] = useState<MarketplaceIdentity | null>(null);
+  const [marketplace, setMarketplace] = useState<MarketplaceIdentity | null>(
+    null,
+  );
   const [variant, setVariant] = useState("");
   const [seller, setSeller] = useState("");
   const [manualPrice, setManualPrice] = useState("");
@@ -93,12 +106,34 @@ export function useManualAddSheet({
           modelNumber: `ebay-us-${parsed.identity.itemId}`,
         });
         setSeller(initialEbayListing.seller ?? "");
+        if (initialEbayListing.partSearch)
+          setVariant(`Used · ${initialEbayListing.partSearch}`);
         setManualPrice(
           initialEbayListing.currency === "USD" &&
             initialEbayListing.price !== null
             ? String(initialEbayListing.price)
             : "",
         );
+      }
+    }
+    if (initialRrrListing) {
+      const parsed = parseMarketplaceUrl(initialRrrListing.url);
+      if (
+        parsed.kind === "product" &&
+        parsed.identity.platform === "rrr" &&
+        parsed.identity.itemId === initialRrrListing.itemId
+      ) {
+        setMarketplace(parsed.identity);
+        setDraft({
+          ...EMPTY_DRAFT,
+          name: initialRrrListing.title,
+          modelNumber: `rrr-lt-${parsed.identity.itemId}`,
+        });
+        setSeller(initialRrrListing.seller ?? "");
+        setVariant(
+          `Used · ${initialRrrListing.partNumber ?? initialRrrListing.partSearch ?? "car part"}`,
+        );
+        setManualPrice(String(initialRrrListing.price));
       }
     }
   };
@@ -138,7 +173,9 @@ export function useManualAddSheet({
         ? "lazada"
         : isEbayInput(text)
           ? "ebay"
-          : "shopee";
+          : isRrrInput(text)
+            ? "rrr"
+            : "shopee";
     const brand = marketplaceBrandName(platform);
     if (result.kind !== "product") {
       showAlert(
@@ -161,7 +198,9 @@ export function useManualAddSheet({
             ? `shopee-th-${identity.shopId}-${identity.itemId}`
             : identity.platform === "ebay"
               ? `ebay-us-${identity.itemId}`
-              : `fbmp-${identity.itemId}`,
+              : identity.platform === "rrr"
+                ? `rrr-lt-${identity.itemId}`
+                : `fbmp-${identity.itemId}`,
     });
     setAiFailed(false);
   };
@@ -235,6 +274,14 @@ export function useManualAddSheet({
           variant,
           seller,
           price: manualPrice,
+          partSearch:
+            marketplace.platform === "ebay" &&
+            marketplace.itemId === initialEbayListing?.itemId
+              ? initialEbayListing.partSearch
+              : marketplace.platform === "rrr" &&
+                  marketplace.itemId === initialRrrListing?.itemId
+                ? (initialRrrListing.partNumber ?? initialRrrListing.partSearch)
+                : undefined,
         });
       } catch (error) {
         showAlert(
@@ -289,7 +336,8 @@ export function useManualAddSheet({
         onClose();
         return;
       }
-      if (active && activeRef.current) setProgress("Searching distributors 0/…");
+      if (active && activeRef.current)
+        setProgress("Searching distributors 0/…");
       const result = await manualAddProduct({
         storage: { addToWatchlist, updateProductListings },
         trackedIds,

@@ -4,6 +4,7 @@ import { goBackOrHome } from "@/lib/navigation";
 import { deriveHeaderStockStatus } from "@/lib/product-header-status";
 import type { StockStatus } from "@/lib/types";
 import { ScrollView, View, Animated, useWindowDimensions } from "react-native";
+import { DeliveryFilters, DeliveryRoutes } from "@/components/product/delivery-routes";
 import { ScreenContainer } from "@/components/screen-container";
 import { DetailHeader } from "@/components/product/detail-header";
 import { DetailStickyHeader } from "@/components/product/detail-sticky-header";
@@ -52,6 +53,9 @@ export default function ProductDetailScreen() {
     setEditingProduct,
     addingToWatchlist,
     destination,
+    forwarders,
+    setDeliveryFilter,
+    parcel, editParcel, saveParcel,
     bestDeal,
     sortedListings,
     visibleListings,
@@ -183,6 +187,7 @@ export default function ProductDetailScreen() {
         />
       )}
       <Animated.ScrollView
+        keyboardShouldPersistTaps="handled"
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
@@ -191,6 +196,14 @@ export default function ProductDetailScreen() {
         <View ref={shareRef} collapsable={false}>
           {product.marketplace ? <MarketplaceCard product={product} onUpdated={refresh} /> : <ProductInfoCard product={product} listings={listings} visibleListings={visibleListings} lastUpdatedAt={lastUpdatedAt ? new Date(lastUpdatedAt).toISOString() : undefined} displayCurrency={effectiveCurrency} productImage={productImage} productImageFallback={productImageFallback} />}
           {!product.marketplace && <>
+          {destination && sortedListings.length > 0 && <DeliveryFilters home={destination} onChange={setDeliveryFilter}/>}
+          {destination && sortedListings.length > 0 ? (
+            <DeliveryRoutes key={`${product.id}:${destination.countryCode}:${destination.currency}`}
+              isTracked={isTracked}
+              parcel={parcel} editParcel={editParcel} saveParcel={saveParcel}
+              destination={destination} forwarders={forwarders ?? []} listings={visibleListings}
+              options={{taxExempt, includeImportEstimate, category:product.category}} />
+          ) : null}
           {/* Prices are what people open this screen for, so the distributor
               list comes before the analysis cards on short screens; on taller
               screens the analysis still leads. */}
@@ -203,7 +216,7 @@ export default function ProductDetailScreen() {
           {!pricesFirst && availability && (
             <AvailabilityCard data={availability} />
           )}
-          <DistributorListingSection sortedListings={sortedListings} visibleListings={visibleListings} bestInStockListing={bestInStockListing} highlightDistributorId={highlightDistributorId} product={product} insight={insight} insightLoading={insightLoading} regionFilter={regionFilter} regions={regions} shippingRegion={effectiveShippingRegion} bestDeal={bestDeal} stockWatches={stockWatches} id={id} displayCurrency={effectiveCurrency} destination={destination} taxExempt={taxExempt} includeImportEstimate={includeImportEstimate} onSelectCountry={handleSelectCountry} onToggleTaxExempt={handleToggleTaxExempt} onToggleImportEstimate={handleToggleImportEstimate} onSetRegionFilter={setRegionFilter} onSetBestAlert={handleSetBestAlert} onOpenCustomAlert={handleSetTarget} onToggleStockWatch={handleToggleStockWatch} onOpenChart={(listing) => router.push(`/compare/${id}?distributor=${listing.distributorId}`)} onRemind={setReminderListing} onFindPrices={handleFindPrices} findingPrices={findingPrices} findingProgress={findingProgress} hasIncompleteDiscovery={hasIncompleteDiscovery} onWatchAny={() => void toggleAnyWatch()} watchingAny={!!stockWatches["*"]} />
+          <DistributorListingSection onResetDelivery={() => setDeliveryFilter("all")} isTracked={isTracked} sortedListings={sortedListings} visibleListings={visibleListings} bestInStockListing={bestInStockListing} highlightDistributorId={highlightDistributorId} product={product} insight={insight} insightLoading={insightLoading} regionFilter={regionFilter} regions={regions} shippingRegion={effectiveShippingRegion} bestDeal={bestDeal} stockWatches={stockWatches} id={id} displayCurrency={effectiveCurrency} destination={destination} taxExempt={taxExempt} includeImportEstimate={includeImportEstimate} onSelectCountry={handleSelectCountry} onToggleTaxExempt={handleToggleTaxExempt} onToggleImportEstimate={handleToggleImportEstimate} onSetRegionFilter={setRegionFilter} onSetBestAlert={handleSetBestAlert} onOpenCustomAlert={handleSetTarget} onToggleStockWatch={handleToggleStockWatch} onOpenChart={(listing) => router.push(`/compare/${id}?distributor=${listing.distributorId}`)} onRemind={setReminderListing} onFindPrices={handleFindPrices} findingPrices={findingPrices} findingProgress={findingProgress} hasIncompleteDiscovery={hasIncompleteDiscovery} onWatchAny={() => void toggleAnyWatch()} watchingAny={!!stockWatches["*"]} />
           {pricesFirst && dealScore != null && (
             <DealScoreCard dealScore={dealScore} />
           )}

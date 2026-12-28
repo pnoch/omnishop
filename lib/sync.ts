@@ -70,9 +70,8 @@ async function doSync(
   // Any logout that wipes the store while this sync is in flight bumps the
   // generation; this run must then stop before writing anything back.
   const gate = currentSyncGeneration();
-  const meta = await storage.getSyncMeta();
-  const oldCursor = meta.lastSyncedAt || 0;
-  const since = meta.lastSyncedAt || null;
+  const oldCursor = (await storage.getSyncMeta()).lastSyncedAt || 0;
+  const since = oldCursor || null;
 
   let pulled: PullResult;
   try {
@@ -88,7 +87,9 @@ async function doSync(
     return;
   }
 
-  // The account may have been wiped while the pull was in flight.
+  // Local edits and deletions can land while the network pull is in flight.
+  // Compare against their latest stamps, keeping the original pull cursor.
+  const meta = await storage.getSyncMeta();
   if (currentSyncGeneration() !== gate) return;
 
   const applied = new Set<string>();
@@ -258,7 +259,7 @@ async function doSync(
       })
       .map((item) => `${item.collection}:${item.id}`);
     const carriedRetries = (meta.retryKeys ?? []).filter(
-      (key) => !stampedKeys.has(key) && !rejectedKeys.includes(key),
+      (key) => !applied.has(key) && !stampedKeys.has(key) && !rejectedByKey.has(key),
     );
     metaAfter.retryKeys = [...new Set([...carriedRetries, ...rejectedKeys])];
     const totalRejected = dirty.length - stampedKeys.size;
@@ -426,4 +427,3 @@ export function setupSync(
   });
   return { syncNow: runNow, schedule };
 }
-

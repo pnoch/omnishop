@@ -22,7 +22,7 @@ import { clampSelection, defaultAlertTarget } from "@/lib/concierge";
 import { SAMPLE_LISTINGS, freshenSampleListings } from "@/lib/sample-data";
 import { getCountry } from "@shared/countries";
 import { PRODUCT_CATALOG, searchCatalog } from "@shared/catalog";
-import type { Product } from "@/lib/types";
+import type { Forwarder, Product } from "@/lib/types";
 
 const MAX_SELECTION = 5;
 const RESULT_LIMIT = 15;
@@ -60,6 +60,7 @@ export function ConciergeScreen({ onComplete }: { onComplete: () => void }) {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [country, setCountry] = useState<string | null>(null);
+  const [routes, setRoutes] = useState<Record<string, Forwarder[]>>({});
   const [taxExempt, setTaxExempt] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [notifyDrops, setNotifyDrops] = useState(true);
@@ -172,6 +173,9 @@ export function ConciergeScreen({ onComplete }: { onComplete: () => void }) {
         }
       }
       await updateSettings({
+        ...(Object.keys(routes).length ? {forwardersByDestination: {
+          ...(await getSettings()).forwardersByDestination, ...routes,
+        }} : {}),
         ...(country
           ? {
               shipToCountry: country,
@@ -291,6 +295,10 @@ export function ConciergeScreen({ onComplete }: { onComplete: () => void }) {
           <ConciergeStepRegion
             colors={colors}
             country={country}
+            forwarders={country ? routes[country] : undefined}
+            onForwardersChange={(next) => {
+              if (country) setRoutes(previous => ({...previous, [country]: next}));
+            }}
             onOpenPicker={() => setPickerVisible(true)}
             taxExempt={taxExempt}
             onTaxExemptChange={setTaxExempt}

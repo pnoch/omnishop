@@ -10,13 +10,15 @@ class OmniShopForegroundServiceModule : Module() {
     Name("OmniShopForegroundService")
 
     AsyncFunction("start") {
-      val context = appContext.reactContext ?: return@AsyncFunction null
+      val context = requireNotNull(appContext.reactContext)
       val intent = Intent(context, OmniShopForegroundService::class.java)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         context.startForegroundService(intent)
       } else {
         context.startService(intent)
       }
+      // ComponentName cannot cross the Expo bridge. JS expects a void result.
+      Unit
     }
 
     AsyncFunction("stop") {

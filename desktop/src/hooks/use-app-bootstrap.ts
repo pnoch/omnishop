@@ -133,35 +133,36 @@ export function useAppBootstrap({
       try {
         const settings = await storage.getSettings();
         const frequency = settings.digestFrequency ?? "off";
-        if (frequency === "off") return;
-        const prevDigest = await storage.getPriceDigestSnapshot();
-        const nextDigest = await maybeSendDigest(
-          prevDigest,
-          activeProducts(await storage.getWatchlist()).filter(
-            isAutomaticProduct,
-          ),
-          settings,
-          await storage.getAlerts(),
-          async (title, body) => {
-            const { sendDesktopNotification } = await import("../notifications");
-            const ok = await sendDesktopNotification(title, body, "/stats");
-            if (ok) {
-              try {
-                await storage.recordNotificationEvent({
-                  id: `local-digest-${new Date().toISOString().slice(0, 10)}`,
-                  type: "digest",
-                  title,
-                  body,
-                  createdAt: Date.now(),
-                });
-              } catch {
-                // best-effort
+        if (frequency !== "off") {
+          const prevDigest = await storage.getPriceDigestSnapshot();
+          const nextDigest = await maybeSendDigest(
+            prevDigest,
+            activeProducts(await storage.getWatchlist()).filter(
+              isAutomaticProduct,
+            ),
+            settings,
+            await storage.getAlerts(),
+            async (title, body) => {
+              const { sendDesktopNotification } = await import("../notifications");
+              const ok = await sendDesktopNotification(title, body, "/stats");
+              if (ok) {
+                try {
+                  await storage.recordNotificationEvent({
+                    id: `local-digest-${new Date().toISOString().slice(0, 10)}`,
+                    type: "digest",
+                    title,
+                    body,
+                    createdAt: Date.now(),
+                  });
+                } catch {
+                  // best-effort
+                }
               }
-            }
-            return ok;
-          },
-        );
-        if (nextDigest) await storage.savePriceDigestSnapshot(nextDigest);
+              return ok;
+            },
+          );
+          if (nextDigest) await storage.savePriceDigestSnapshot(nextDigest);
+        }
       } catch {
         // digest failures are non-fatal
       }
@@ -172,6 +173,18 @@ export function useAppBootstrap({
         });
       } catch {
         // basket alert failures are non-fatal
+      }
+      try {
+        const settings = await storage.getSettings();
+        if(settings?.parcelEstimates){
+          const {evaluateDeliveredAlerts}=await import("../../../lib/delivered-alerts");
+          await evaluateDeliveredAlerts(settings,await storage.getWatchlist(),storage.claimNotificationEvent,async event=>{
+            const {sendDesktopNotification}=await import("../notifications");
+            await sendDesktopNotification(event.title,event.body,`/product/${event.productId}`);
+          });
+        }
+      } catch {
+        // Delivery checks must not interrupt the watchlist rule.
       }
       try {
         await evaluateWatchlistDropRule(storage, async (title, body, route) => {

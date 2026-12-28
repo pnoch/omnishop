@@ -37,7 +37,6 @@ export async function discoverListings(
     parserIds = getAllParserIds(),
     productId = customProductSlug(modelNumber),
     fetchPrice = resolvePrice,
-    now = Date.now(),
     onProgress,
     onResult,
     signal,
@@ -57,8 +56,9 @@ export async function discoverListings(
         const result = await fetchPrice(distributorId, modelNumber);
         if (signal?.aborted) return;
         // Stale snapshots would masquerade as fresh discoveries.
+        const now = opts.now ?? Date.now();
         if (result?.snapshot && isFreshPriceSnapshot(result.snapshot, now)) {
-          const iso = new Date(now).toISOString();
+          const iso = new Date(Math.min(result.snapshot.fetchedAt, now)).toISOString();
           listing = {
             distributorId,
             productId,

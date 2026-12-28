@@ -5,6 +5,7 @@ import {
   MAX_UPLOAD_STOCK_WATCHES,
 } from "../../shared/const";
 import { isAcquired } from "../acquired";
+import { canTriggerAlert } from "../alert-state";
 import { isMarketplaceKey } from "../../shared/marketplace-url";
 import { uploadNotificationConfig, pullNotificationEvents } from "./config";
 
@@ -179,10 +180,12 @@ async function runSyncServerNotifications(): Promise<void> {
     const displayedIds = new Set(await getDisplayedEventIds());
     const events = await pullNotificationEvents();
     for (const event of events) {
+      if ((event.type === "price_drop" || event.type === "price_rise") && event.alertId) {
+        if (!activeAlertIds.has(event.alertId)) continue;
+        const current = (await getAlerts()).find((a) => a.id === event.alertId);
+        if (!canTriggerAlert(current, event.createdAt)) continue;
+      }
       const staleFired =
-        ((event.type === "price_drop" || event.type === "price_rise") &&
-          event.alertId &&
-          !activeAlertIds.has(event.alertId)) ||
         // The client's own check may have fired and removed the watch already;
         // the server still holds the uploaded config and sends its own restock
         // event for the same restock, which would double-notify (the price path

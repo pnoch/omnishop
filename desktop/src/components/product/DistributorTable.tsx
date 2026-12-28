@@ -1,4 +1,5 @@
 import type { BestDeal } from "../../../../lib/best-deal";
+import type { Destination } from "../../../../lib/landed-cost";
 import type { DistributorListing } from "../../../../lib/types";
 import { DistributorRegionFilter } from "./DistributorRegionFilter";
 import { BestDealCard } from "./BestDealCard";
@@ -6,6 +7,8 @@ import { DistributorTableRow } from "./DistributorTableRow";
 import { DistributorTableEmpty } from "./DistributorTableEmpty";
 
 export function DistributorTable({
+  destination,
+  onResetDelivery,
   productId,
   productListingsCount,
   visibleListings,
@@ -25,6 +28,8 @@ export function DistributorTable({
   findingPrices,
 }: {
   productId: string;
+  destination?: Destination | null;
+  onResetDelivery?: () => void;
   productListingsCount: number;
   visibleListings: DistributorListing[];
   regions: string[];
@@ -79,6 +84,7 @@ export function DistributorTable({
           <tbody>
             {visibleListings.map((listing) => (
               <DistributorTableRow
+                destination={destination}
                 key={`${listing.distributorId}-${listing.currency}`}
                 listing={listing}
                 bestListing={bestListing}
@@ -95,10 +101,13 @@ export function DistributorTable({
         </table>
         {visibleListings.length === 0 && (
           <DistributorTableEmpty
-            regionFilter={regionFilter}
+            regionFilter={productListingsCount && destination?.deliveryFilter && destination.deliveryFilter !== "all" ? "this delivery filter" : regionFilter}
             productListingsCount={productListingsCount}
             findingPrices={findingPrices}
-            onRegionChange={onRegionChange}
+            onRegionChange={(region) => {
+              onRegionChange(region);
+              onResetDelivery?.();
+            }}
             onFindPrices={onFindPrices}
           />
         )}

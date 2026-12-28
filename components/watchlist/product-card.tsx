@@ -21,6 +21,7 @@ import { ProductImage } from "@/components/search/product-image";
 import { openListingUrl } from "@/lib/listing-utils";
 import { isAcquired } from "@/lib/acquired";
 import { pickImageSourceUrls } from "@/lib/product-stock";
+import { marketplaceShortName } from "@/lib/marketplace";
 import { useProductCardDerived } from "@/hooks/use-product-card-derived";
 import { ProductCardTags } from "./product-card-tags";
 import { ProductCardInsights } from "./product-card-insights";
@@ -76,7 +77,9 @@ export const ProductCard = memo(function ProductCard({
   // identity block gets the full width and the price row moves under it.
   const stackedCard = width < 400;
   const acquired = isAcquired(product);
-  const cardOpacity = useState(() => new Animated.Value(acquired ? 0.55 : 1))[0];
+  const cardOpacity = useState(
+    () => new Animated.Value(acquired ? 0.55 : 1),
+  )[0];
   useEffect(() => {
     if (reduceMotion) {
       cardOpacity.setValue(acquired ? 0.55 : 1);
@@ -118,7 +121,9 @@ export const ProductCard = memo(function ProductCard({
   });
   const pressScale = useState(() => new Animated.Value(1))[0];
   const sparklineOpacity = useState(() => new Animated.Value(1))[0];
-  const selectionAnim = useState(() => new Animated.Value(selectionMode ? 1 : 0))[0];
+  const selectionAnim = useState(
+    () => new Animated.Value(selectionMode ? 1 : 0),
+  )[0];
   const selectedPop = useState(() => new Animated.Value(selected ? 1 : 0))[0];
   const selectedScale = selectedPop.interpolate({
     inputRange: [0, 1],
@@ -136,14 +141,24 @@ export const ProductCard = memo(function ProductCard({
         : selectionMode
           ? colors.primary + "55"
           : colors.border,
-      transform: [{ scale: Animated.multiply(pressScale, selectedScale) }] as unknown as never,
+      transform: [
+        { scale: Animated.multiply(pressScale, selectedScale) },
+      ] as unknown as never,
       shadowColor: selected ? colors.primary : "transparent",
       shadowOpacity: selected ? 0.12 : 0,
       shadowRadius: selected ? 8 : 0,
       shadowOffset: { width: 0, height: 2 },
       elevation: selected ? 2 : 0,
     }),
-    [colors.primary, colors.surface, colors.border, selected, selectionMode, pressScale, selectedScale],
+    [
+      colors.primary,
+      colors.surface,
+      colors.border,
+      selected,
+      selectionMode,
+      pressScale,
+      selectedScale,
+    ],
   );
   const handleTagPress = useCallback(
     (e?: { stopPropagation?: () => void }) => {
@@ -246,284 +261,344 @@ export const ProductCard = memo(function ProductCard({
       accessible={false}
     >
       <Animated.View style={[cardStyle, { opacity: cardOpacity }]}>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        {selectionMode && (
-          <Animated.View
-            style={{
-              width: 26,
-              alignItems: "center",
-              justifyContent: "center",
-              marginRight: 8,
-              opacity: selectionAnim,
-              transform: [
-                {
-                  scale: selectionAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.5, 1],
-                  }),
-                },
-              ],
-            }}
-          >
-            <Animated.View
-              style={{
-                transform: [{ scale: selectedPop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }],
-              }}
-            >
-              <IconSymbol
-                name={selected ? "checkmark.circle.fill" : "circle.fill"}
-                size={22}
-                color={selected ? colors.primary : colors.muted}
-              />
-            </Animated.View>
-          </Animated.View>
-        )}
-        {!stackedCard && (
-          <ProductImage
-            productId={product.id}
-            sourceUrls={pickImageSourceUrls(product.listings)}
-            size={48}
-            marginRight={10}
-          />
-        )}
-        <View style={{ flex: 1, marginRight: 10 }}>
-          <Pressable
-            onPress={onPress}
-            onLongPress={onLongPress}
-            delayLongPress={350}
-            style={{ minHeight: 44, justifyContent: "center" }}
-            accessibilityLabel={[
-              product.name,
-              bestPrice ? formatPrice(bestPrice.price, bestPrice.currency) : null,
-              // Derive from the same value the badge renders: the inline rollup
-              // here announced "out of stock" for an all-unknown product whose
-              // badge says "Unknown".
-              bestStatus === "in_stock"
-                ? "in stock"
-                : bestStatus === "back_order"
-                  ? "back order"
-                  : bestStatus === "unknown"
-                    ? "unknown"
-                    : "out of stock",
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityHint={
-              selectionMode
-                ? selected
-                  ? "Double tap to deselect"
-                  : "Double tap to select"
-                : "Double tap to open"
-            }
-          >
-            <Text
-              style={{
-                color: colors.foreground,
-                fontWeight: "700",
-                fontSize: 15,
-              }}
-              numberOfLines={2}
-              ellipsizeMode="tail"
-            >
-              {product.name}
-            </Text>
-          </Pressable>
-          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }} numberOfLines={1} ellipsizeMode="tail">
-             {product.marketplace ? `${product.marketplace.platform === "lazada" ? "Lazada TH" : "Shopee TH"} · ${product.marketplace.variant}` : product.modelNumber}
-          </Text>
-          {!compact && (
-            <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }} numberOfLines={1} ellipsizeMode="tail">
-               {product.marketplace ? `${product.marketplace.seller} · Manual price` : `${product.brand} · ${product.category}`}
-            </Text>
-          )}
-          {compact && (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                marginTop: 5,
-                flexWrap: "wrap",
-              }}
-            >
-              <StockBadge status={bestStatus} />
-              {distributorCount > 0 && (
-                <Text
-                  style={{ color: colors.muted, fontSize: 11 }}
-                  numberOfLines={1}
-                >
-                  {distributorCount} distributor{distributorCount !== 1 ? "s" : ""}
-                </Text>
-              )}
-            </View>
-          )}
-          {!product.marketplace && (product.listings ?? []).length === 0 && onFindPrices && (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={(e) => {
-                if (Platform.OS === "web") e?.stopPropagation?.();
-                onFindPrices();
-              }}
-              disabled={findingPrices}
-              hitSlop={8}
-              accessibilityLabel="No prices — find prices"
-              accessibilityRole="button"
-              style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 44, justifyContent: "center", opacity: findingPrices ? 0.5 : 1 }}
-            >
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{ color: colors.primaryText, fontSize: 12, fontWeight: "600" }}
-              >
-                {findingPrices
-                  ? findingProgress
-                    ? `Finding prices… ${findingProgress.done}/${findingProgress.total}`
-                    : "Finding prices…"
-                  : "No prices — Find"}
-              </Text>
-            </TouchableOpacity>
-          )}
-          {!product.marketplace &&
-            (product.listings ?? []).length > 0 &&
-            hasIncompleteDiscovery &&
-            onFindPrices && (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={(e) => {
-                  if (Platform.OS === "web") e?.stopPropagation?.();
-                  onFindPrices();
-                }}
-                disabled={findingPrices}
-                hitSlop={8}
-                accessibilityLabel="Find more prices"
-                accessibilityRole="button"
-                style={{
-                  alignSelf: "flex-start",
-                  marginTop: 6,
-                  minHeight: 44,
-                  justifyContent: "center",
-                  opacity: findingPrices ? 0.5 : 1,
-                }}
-              >
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={{
-                    color: colors.primaryText,
-                    fontSize: 12,
-                    fontWeight: "600",
-                  }}
-                >
-                  {findingPrices
-                    ? findingProgress
-                      ? `Finding more… ${findingProgress.done}/${findingProgress.total}`
-                      : "Finding more…"
-                    : "Find more prices"}
-                </Text>
-              </TouchableOpacity>
-            )}
-        </View>
         <View
           style={{
-            alignItems: "flex-end",
-            gap: compact ? 4 : 6,
-            maxWidth: stackedCard ? undefined : compact ? 112 : undefined,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
           }}
         >
-          {!compact && (
-            <View style={{ alignItems: "flex-end", gap: 6 }}>
-              <StockBadge status={bestStatus} />
-              {availability && <ScarcityBadge scarcity={availability.scarcity} />}
-            </View>
-          )}
-          {bestPrice && (
-            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-              <Text
-                style={{ color: colors.primaryText, fontWeight: "700", fontSize: 16 }}
-              >
-                {formatPrice(bestPrice.price, bestPrice.currency)}
-              </Text>
-              {priceChange && (
-                <Animated.Text
-                  style={{
-                    color: priceChange.isDown ? colors.successText : colors.errorText,
-                    fontSize: 11,
-                    fontWeight: "600",
-                    opacity: sparklineOpacity,
-                  }}
-                >
-                  {priceChange.isDown ? "▼" : "▲"}
-                  {Math.abs(priceChange.pct).toFixed(1)}%
-                </Animated.Text>
-              )}
-            </View>
-          )}
-          {sparklineData && (
-            <PriceSparkline
-              data={sparklineData}
-              width={compact ? 88 : 64}
-              height={compact ? 20 : 24}
-            />
-          )}
-          {bestInStockListing && (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              accessibilityLabel={`Buy ${product.name} at the cheapest in-stock store`}
-              accessibilityRole="button"
-              onPress={(e) => {
-                e?.stopPropagation?.();
-                if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                void openListingUrl(bestInStockListing.url);
-              }}
+          {selectionMode && (
+            <Animated.View
               style={{
-                flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
-                paddingHorizontal: 10,
-                minWidth: 44,
-                borderRadius: 14,
-                minHeight: 44,
-                backgroundColor: colors.primary + "22",
+                width: 26,
+                alignItems: "center",
+                justifyContent: "center",
+                marginRight: 8,
+                opacity: selectionAnim,
+                transform: [
+                  {
+                    scale: selectionAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.5, 1],
+                    }),
+                  },
+                ],
               }}
             >
-              <IconSymbol name="cart.fill" size={13} color={colors.primaryText} />
-              {!compact && (
-                <Text style={{ color: colors.primaryText, fontWeight: "600", fontSize: 12 }}>Buy</Text>
-              )}
-            </TouchableOpacity>
+              <Animated.View
+                style={{
+                  transform: [
+                    {
+                      scale: selectedPop.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [1, 1.18],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <IconSymbol
+                  name={selected ? "checkmark.circle.fill" : "circle.fill"}
+                  size={22}
+                  color={selected ? colors.primary : colors.muted}
+                />
+              </Animated.View>
+            </Animated.View>
           )}
+          {!stackedCard && (
+            <ProductImage
+              productId={product.id}
+              sourceUrls={pickImageSourceUrls(product.listings)}
+              size={48}
+              marginRight={10}
+            />
+          )}
+          <View style={{ flex: 1, marginRight: 10 }}>
+            <Pressable
+              onPress={onPress}
+              onLongPress={onLongPress}
+              delayLongPress={350}
+              style={{ minHeight: 44, justifyContent: "center" }}
+              accessibilityLabel={[
+                product.name,
+                bestPrice
+                  ? formatPrice(bestPrice.price, bestPrice.currency)
+                  : null,
+                // Derive from the same value the badge renders: the inline rollup
+                // here announced "out of stock" for an all-unknown product whose
+                // badge says "Unknown".
+                bestStatus === "in_stock"
+                  ? "in stock"
+                  : bestStatus === "back_order"
+                    ? "back order"
+                    : bestStatus === "unknown"
+                      ? "unknown"
+                      : "out of stock",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityHint={
+                selectionMode
+                  ? selected
+                    ? "Double tap to deselect"
+                    : "Double tap to select"
+                  : "Double tap to open"
+              }
+            >
+              <Text
+                style={{
+                  color: colors.foreground,
+                  fontWeight: "700",
+                  fontSize: 15,
+                }}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              >
+                {product.name}
+              </Text>
+            </Pressable>
+            <Text
+              style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {product.marketplace
+                ? `${marketplaceShortName(product.marketplace.platform)} · ${product.marketplace.variant}`
+                : product.modelNumber}
+            </Text>
+            {!compact && (
+              <Text
+                style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {product.marketplace
+                  ? `${product.marketplace.seller} · Manual price`
+                  : `${product.brand} · ${product.category}`}
+              </Text>
+            )}
+            {compact && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  marginTop: 5,
+                  flexWrap: "wrap",
+                }}
+              >
+                <StockBadge status={bestStatus} />
+                {distributorCount > 0 && (
+                  <Text
+                    style={{ color: colors.muted, fontSize: 11 }}
+                    numberOfLines={1}
+                  >
+                    {distributorCount} distributor
+                    {distributorCount !== 1 ? "s" : ""}
+                  </Text>
+                )}
+              </View>
+            )}
+            {!product.marketplace &&
+              (product.listings ?? []).length === 0 &&
+              onFindPrices && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={(e) => {
+                    if (Platform.OS === "web") e?.stopPropagation?.();
+                    onFindPrices();
+                  }}
+                  disabled={findingPrices}
+                  hitSlop={8}
+                  accessibilityLabel="No prices — find prices"
+                  accessibilityRole="button"
+                  style={{
+                    alignSelf: "flex-start",
+                    marginTop: 6,
+                    minHeight: 44,
+                    justifyContent: "center",
+                    opacity: findingPrices ? 0.5 : 1,
+                  }}
+                >
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={{
+                      color: colors.primaryText,
+                      fontSize: 12,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {findingPrices
+                      ? findingProgress
+                        ? `Finding prices… ${findingProgress.done}/${findingProgress.total}`
+                        : "Finding prices…"
+                      : "No prices — Find"}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            {!product.marketplace &&
+              (product.listings ?? []).length > 0 &&
+              hasIncompleteDiscovery &&
+              onFindPrices && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={(e) => {
+                    if (Platform.OS === "web") e?.stopPropagation?.();
+                    onFindPrices();
+                  }}
+                  disabled={findingPrices}
+                  hitSlop={8}
+                  accessibilityLabel="Find more prices"
+                  accessibilityRole="button"
+                  style={{
+                    alignSelf: "flex-start",
+                    marginTop: 6,
+                    minHeight: 44,
+                    justifyContent: "center",
+                    opacity: findingPrices ? 0.5 : 1,
+                  }}
+                >
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={{
+                      color: colors.primaryText,
+                      fontSize: 12,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {findingPrices
+                      ? findingProgress
+                        ? `Finding more… ${findingProgress.done}/${findingProgress.total}`
+                        : "Finding more…"
+                      : "Find more prices"}
+                  </Text>
+                </TouchableOpacity>
+              )}
+          </View>
+          <View
+            style={{
+              alignItems: "flex-end",
+              gap: compact ? 4 : 6,
+              maxWidth: stackedCard ? undefined : compact ? 112 : undefined,
+            }}
+          >
+            {!compact && (
+              <View style={{ alignItems: "flex-end", gap: 6 }}>
+                <StockBadge status={bestStatus} />
+                {availability && (
+                  <ScarcityBadge scarcity={availability.scarcity} />
+                )}
+              </View>
+            )}
+            {bestPrice && (
+              <View
+                style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}
+              >
+                <Text
+                  style={{
+                    color: colors.primaryText,
+                    fontWeight: "700",
+                    fontSize: 16,
+                  }}
+                >
+                  {formatPrice(bestPrice.price, bestPrice.currency)}
+                </Text>
+                {priceChange && (
+                  <Animated.Text
+                    style={{
+                      color: priceChange.isDown
+                        ? colors.successText
+                        : colors.errorText,
+                      fontSize: 11,
+                      fontWeight: "600",
+                      opacity: sparklineOpacity,
+                    }}
+                  >
+                    {priceChange.isDown ? "▼" : "▲"}
+                    {Math.abs(priceChange.pct).toFixed(1)}%
+                  </Animated.Text>
+                )}
+              </View>
+            )}
+            {sparklineData && (
+              <PriceSparkline
+                data={sparklineData}
+                width={compact ? 88 : 64}
+                height={compact ? 20 : 24}
+              />
+            )}
+            {bestInStockListing && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                accessibilityLabel={`Buy ${product.name} at the cheapest in-stock store`}
+                accessibilityRole="button"
+                onPress={(e) => {
+                  e?.stopPropagation?.();
+                  if (Platform.OS !== "web")
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  void openListingUrl(bestInStockListing.url);
+                }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
+                  paddingHorizontal: 10,
+                  minWidth: 44,
+                  borderRadius: 14,
+                  minHeight: 44,
+                  backgroundColor: colors.primary + "22",
+                }}
+              >
+                <IconSymbol
+                  name="cart.fill"
+                  size={13}
+                  color={colors.primaryText}
+                />
+                {!compact && (
+                  <Text
+                    style={{
+                      color: colors.primaryText,
+                      fontWeight: "600",
+                      fontSize: 12,
+                    }}
+                  >
+                    Buy
+                  </Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
-      </View>
-      <ProductCardTags
-        colors={colors}
-        validTags={validTags}
-        tagDefinitions={tagDefinitions}
-      />
-      {showInsightRow && (
-        <ProductCardInsights
+        <ProductCardTags
           colors={colors}
-          insight={insight}
-          dealScore={dealScore}
-          hasTags={validTags.length > 0}
+          validTags={validTags}
+          tagDefinitions={tagDefinitions}
         />
-      )}
-      <ProductCardFooter
-        colors={colors}
-        product={product}
-        distributorCount={distributorCount}
-        refreshColorKey={refreshColorKey}
-        acquired={acquired}
-        hasAlert={hasAlert}
-        onToggleAlert={onToggleAlert ? handleToggleAlertPress : undefined}
-        onToggleAcquired={onToggleAcquired}
-        onToggleAcquiredPress={handleToggleAcquired}
-        onTagPress={handleTagPress}
-        onDeletePress={handleDeletePress}
-      />
+        {showInsightRow && (
+          <ProductCardInsights
+            colors={colors}
+            insight={insight}
+            dealScore={dealScore}
+            hasTags={validTags.length > 0}
+          />
+        )}
+        <ProductCardFooter
+          colors={colors}
+          product={product}
+          distributorCount={distributorCount}
+          refreshColorKey={refreshColorKey}
+          acquired={acquired}
+          hasAlert={hasAlert}
+          onToggleAlert={onToggleAlert ? handleToggleAlertPress : undefined}
+          onToggleAcquired={onToggleAcquired}
+          onToggleAcquiredPress={handleToggleAcquired}
+          onTagPress={handleTagPress}
+          onDeletePress={handleDeletePress}
+        />
       </Animated.View>
     </Pressable>
   );

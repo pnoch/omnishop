@@ -31,54 +31,58 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const settingsRef = useRef(settings);
+  const revision = useRef(0);
 
   useEffect(() => {
     settingsRef.current = settings;
   }, [settings]);
 
   const refresh = useCallback(async () => {
+    const request = ++revision.current;
     try {
-      setSettings(await getSettings());
+      const next = await getSettings();
+      if (request === revision.current) setSettings(next);
     } finally {
-      setLoading(false);
+      if (request === revision.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    getSettings()
-      .then((next) => {
-        if (active) setSettings(next);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    const unsubscribe = subscribeToStorageChanges((collection) => {
-      if (collection === "settings") void refresh();
+    void refresh().catch(() => {});
+    const unsubscribe = subscribeToStorageChanges((collection, itemId) => {
+      if (collection !== "settings") return;
+      if (itemId === "reset" || itemId === "reset-failed") {
+        settingsRef.current = DEFAULT_SETTINGS;
+        setSettings(DEFAULT_SETTINGS);
+        if (itemId === "reset-failed") {
+          revision.current++;
+          setLoading(false);
+          return;
+        }
+      }
+      void refresh().catch(() => {});
     });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
+    return unsubscribe;
   }, [refresh]);
 
   const updateSetting = useCallback(
     async <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
       const previous = settingsRef.current;
+      const request = revision.current;
       setSettings((prev) => ({ ...prev, [key]: value }));
       try {
         const updated = await updateSettings({
           [key]: value,
         } as Partial<AppSettings>);
-        setSettings(updated);
+        if (request === revision.current) setSettings(updated);
       } catch {
         // Revert from the store, not the render-time snapshot: a second change
         // may have committed while this write was in flight.
         try {
-          setSettings(await getSettings());
+          const current = await getSettings();
+          if (request === revision.current) setSettings(current);
         } catch {
-          setSettings(previous);
+          if (request === revision.current) setSettings(previous);
         }
         throw new Error("Couldn't save setting");
       }

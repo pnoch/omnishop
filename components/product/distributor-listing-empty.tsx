@@ -6,6 +6,7 @@ type Colors = ReturnType<typeof useColors>;
 export function DistributorListingEmpty({
   colors,
   hasListings,
+  isTracked,
   regionFilter,
   findingPrices,
   findingProgress,
@@ -16,6 +17,7 @@ export function DistributorListingEmpty({
 }: {
   colors: Colors;
   hasListings: boolean;
+  isTracked: boolean;
   regionFilter: string;
   findingPrices: boolean;
   findingProgress?: { done: number; total: number } | null;
@@ -36,7 +38,11 @@ export function DistributorListingEmpty({
       }}
     >
       <Text style={{ color: colors.muted, fontSize: 14 }}>
-        {hasListings ? `No distributors in ${regionFilter}.` : "No distributor data available yet."}
+        {hasListings
+          ? `No distributors in ${regionFilter}.`
+          : isTracked
+            ? "No distributor data available yet."
+            : "Add this product to your watchlist to find prices."}
       </Text>
       {!hasListings && onFindPrices && (
         <TouchableOpacity

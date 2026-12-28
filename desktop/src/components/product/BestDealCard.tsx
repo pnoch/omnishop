@@ -13,7 +13,7 @@ export function BestDealCard({
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 mb-4">
       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-        Best Deal (incl. shipping to {shippingRegion})
+        Best Deal (incl. shipping to {shippingRegion}{bestDeal.via ? ` via ${bestDeal.via}` : ""})
       </p>
       <div className="flex items-center justify-between mt-2">
         <p className="text-base font-bold">
@@ -29,9 +29,7 @@ export function BestDealCard({
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Tax:{" "}
-          {bestDeal.tax > 0
-            ? formatPrice(bestDeal.tax, bestDeal.currency)
-            : "Tax-free"}
+          {formatPrice(bestDeal.tax + (bestDeal.importEstimate ?? 0), bestDeal.currency)}
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Ship: {bestDeal.shipping === null ? "N/A" : formatPrice(bestDeal.shipping, bestDeal.currency)}

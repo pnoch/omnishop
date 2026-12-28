@@ -23,9 +23,14 @@ import { discoverListings } from "@/lib/listing-discovery";
 import { computeAvailability } from "@/lib/availability";
 import { computePriceVsAverage } from "@/lib/price-average";
 import { computeDealScore } from "@/lib/deal-score";
-import { findBestDeal } from "@/lib/best-deal";
+import { bestDeliveryDeal, findBestDeal } from "@/lib/best-deal";
 import { selectBestListing } from "@/lib/currency";
-import { rankByLandedCost } from "@/lib/landed-cost";
+import {
+  filterDelivery,
+  parcelKey,
+  type DeliveryFilter,
+} from "@/lib/delivery-routes";
+import type { ParcelEstimate } from "@/lib/types";
 import { resolveDestination, landedCostOptions } from "@/lib/destination";
 import { showAlert } from "@/lib/alert";
 import { getAllRegions, filterListingsByRegion } from "@/lib/region-filter";
@@ -44,10 +49,20 @@ export function useProductDetailScreen() {
     : distributor;
   const { showToast } = useToast();
   const { settings, loading: settingsLoading, updateSetting } = useSettings();
-  const { product, isTracked, listings, loaded, lastUpdatedAt, refresh, reloadSeed } =
-    useLiveProduct(id ?? "", { allowCatalog: true });
+  const {
+    product,
+    isTracked,
+    listings,
+    loaded,
+    lastUpdatedAt,
+    refresh,
+    reloadSeed,
+  } = useLiveProduct(id ?? "", { allowCatalog: true });
   const [findingPrices, setFindingPrices] = useState(false);
-  const [findingProgress, setFindingProgress] = useState<{ done: number; total: number } | null>(null);
+  const [findingProgress, setFindingProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const productId = product?.id;
   const productModelNumber = product?.modelNumber;
   const completedDistributorIds = product?.discovery?.completedDistributorIds;
@@ -57,7 +72,7 @@ export function useProductDetailScreen() {
   );
 
   const handleFindPrices = useCallback(async () => {
-    if (!productModelNumber || findingPrices) return;
+    if (!isTracked || !productModelNumber || findingPrices) return;
     setFindingPrices(true);
     setFindingProgress(null);
     try {
@@ -84,7 +99,7 @@ export function useProductDetailScreen() {
       } else {
         showAlert(
           "No prices found",
-          "No distributor had this model in stock. Try again later.",
+          "No matching prices came back. Try again later.",
         );
       }
     } catch (e) {
@@ -94,7 +109,15 @@ export function useProductDetailScreen() {
       setFindingPrices(false);
       setFindingProgress(null);
     }
-  }, [productId, productModelNumber, completedDistributorIds, findingPrices, refresh, reloadSeed]);
+  }, [
+    isTracked,
+    productId,
+    productModelNumber,
+    completedDistributorIds,
+    findingPrices,
+    refresh,
+    reloadSeed,
+  ]);
 
   const displayCurrency = settings.displayCurrency;
   const shippingRegion = settings.shippingRegion;
@@ -113,36 +136,34 @@ export function useProductDetailScreen() {
   const [editingProduct, setEditingProduct] = useState(false);
   const [addingToWatchlist, setAddingToWatchlist] = useState(false);
 
-  const destination = useMemo(
-    () =>
-      resolveDestination(
-        shipToCountry ?? undefined,
-        displayCurrency ?? undefined,
-      ),
-    [shipToCountry, displayCurrency],
-  );
+  const [deliveryFilter, setDeliveryFilter] = useState<DeliveryFilter>("all");
+  const [draft, setDraft] = useState<{
+    key: string;
+    parcel: ParcelEstimate;
+  } | null>(null);
+  const destination = useMemo(() => {
+    const home = resolveDestination(
+      settings.shipToCountry,
+      settings.displayCurrency,
+      settings,
+    );
+    if (!home) return null;
+    const key = parcelKey(home, productId ?? "");
+    return {
+      ...home,
+      deliveryFilter,
+      parcelEstimates:
+        draft?.key === key
+          ? { ...home.parcelEstimates, [key]: draft.parcel }
+          : home.parcelEstimates,
+    };
+  }, [settings, deliveryFilter, productId, draft]);
+  const parcelId = destination ? parcelKey(destination, productId ?? "") : "";
   const landedOptions = useMemo(
-    () => landedCostOptions(taxExempt, includeImportEstimate, product?.category),
+    () =>
+      landedCostOptions(taxExempt, includeImportEstimate, product?.category),
     [taxExempt, includeImportEstimate, product?.category],
   );
-  const bestDeal = useMemo(() => {
-    if (destination) {
-      const ranked = rankByLandedCost(listings, destination, landedOptions);
-      const top = ranked[0];
-      if (!top) return null;
-      return {
-        distributorId: top.distributorId,
-        price: top.price,
-        tax: top.storeTax,
-        shipping: top.shipping,
-        importEstimate: top.importEstimate,
-        total: top.total,
-        currency: top.currency,
-      };
-    }
-    if (!shippingRegion || !displayCurrency) return null;
-    return findBestDeal(listings, shippingRegion, displayCurrency);
-  }, [listings, destination, landedOptions, shippingRegion, displayCurrency]);
   const sortedListings = useMemo(
     () =>
       [...listings].sort((a, b) => {
@@ -158,11 +179,32 @@ export function useProductDetailScreen() {
   );
   const visibleListings = useMemo(
     () =>
-      regionFilter === "all"
-        ? sortedListings
-        : filterListingsByRegion(sortedListings, regionFilter),
-    [sortedListings, regionFilter],
+      filterDelivery(
+        regionFilter === "all"
+          ? sortedListings
+          : filterListingsByRegion(sortedListings, regionFilter),
+        destination,
+      ),
+    [sortedListings, regionFilter, destination],
   );
+  const bestDeal = useMemo(() => {
+    if (destination)
+      return bestDeliveryDeal(
+        visibleListings,
+        destination,
+        landedOptions,
+        productId,
+      );
+    if (!shippingRegion || !displayCurrency) return null;
+    return findBestDeal(visibleListings, shippingRegion, displayCurrency);
+  }, [
+    visibleListings,
+    destination,
+    landedOptions,
+    productId,
+    shippingRegion,
+    displayCurrency,
+  ]);
   const effectiveCurrency = displayCurrency ?? "USD";
   const effectiveShippingRegion = shippingRegion ?? "Asia-Pacific";
   const isSettingsLoaded = !settingsLoading;
@@ -278,6 +320,7 @@ export function useProductDetailScreen() {
   const handleSelectCountry = useCallback(
     (code: string) => {
       void updateSetting("shipToCountry", code);
+      setDeliveryFilter("all");
     },
     [updateSetting],
   );
@@ -319,6 +362,17 @@ export function useProductDetailScreen() {
     effectiveShippingRegion,
     shippingRegion,
     shipToCountry,
+    setDeliveryFilter,
+    parcel: destination?.parcelEstimates?.[parcelId],
+    editParcel: (parcel: ParcelEstimate) => setDraft({ key: parcelId, parcel }),
+    saveParcel: (parcel: ParcelEstimate) =>
+      updateSetting("parcelEstimates", {
+        ...settings.parcelEstimates,
+        [parcelId]: parcel,
+      }),
+    forwarders: shipToCountry
+      ? settings.forwardersByDestination?.[shipToCountry]
+      : undefined,
     taxExempt,
     includeImportEstimate,
     regionFilter,

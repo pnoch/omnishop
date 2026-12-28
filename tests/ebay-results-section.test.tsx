@@ -36,6 +36,16 @@ const result: EbaySearchResult = { kind: "results", source: "api", listings: [li
 async function debounce() { await act(async () => { await vi.advanceTimersByTimeAsync(700); }); }
 
 describe("eBay inline search", () => {
+  it("keeps only used offers when the server still returns mixed conditions",async()=>{
+    state.fetch.mockResolvedValueOnce({...result,listings:[listing,{...listing,title:"Lamp",condition:"Pre-Owned"}]});
+    const track=vi.fn();
+    render(<EbayResultsSection query="Camry lamp" usedParts onTrack={track}/>);
+    await debounce();
+    expect(state.fetch).toHaveBeenCalledWith("Camry lamp",{usedParts:true});
+    expect(screen.queryByLabelText("Track eBay listing RTX5090")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Track eBay listing Lamp"));
+    expect(track).toHaveBeenCalledWith(expect.objectContaining({partSearch:"Camry lamp"}));
+  });
   it("explains a missing backend without offering a pointless retry", async () => {
     state.fetch.mockResolvedValueOnce({ kind: "unavailable", reason: "not_configured" });
     render(<EbayResultsSection query="msi dgx spark" onTrack={() => {}} />);

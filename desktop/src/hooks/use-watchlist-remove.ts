@@ -5,6 +5,7 @@ import type {
   Product,
 } from "../../../lib/types";
 import { storage } from "../storage";
+import { alertsForUndo } from "../../../lib/alert-state";
 import { confirmAction } from "../lib/confirm";
 
 type Options = {
@@ -35,7 +36,7 @@ export function useWatchlistRemove({
     watches: BackOrderReminder[] = [],
   ) => {
     if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoAlertsRef.current = alerts;
+    undoAlertsRef.current = alertsForUndo(alerts);
     undoRemindersRef.current = reminders;
     undoWatchesRef.current = watches;
     setUndoProduct(product);

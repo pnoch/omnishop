@@ -42,7 +42,7 @@ export function BestDealEstimateCard({
         }}
       >
         {destination
-          ? `BEST DEAL (to ${selectedCountry?.name ?? destination.countryCode})`
+          ? `BEST DEAL (to ${selectedCountry?.name ?? destination.countryCode}${bestDeal.via ? ` via ${bestDeal.via}` : ""})`
           : `BEST DEAL (incl. shipping to ${shippingRegion})`}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
@@ -62,7 +62,7 @@ export function BestDealEstimateCard({
             : formatPrice(bestDeal.total, bestDeal.currency)}
         </Text>
       </View>
-      <View style={{ flexDirection: "row", marginTop: 8, gap: 16 }}>
+      <View style={{ flexDirection: "row", flexWrap:"wrap", marginTop: 8, gap: 16 }}>
         <Text style={{ color: colors.muted, fontSize: 12 }}>
           Price: {formatPrice(bestDeal.price, bestDeal.currency)}
         </Text>

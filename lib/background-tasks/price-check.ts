@@ -1,6 +1,7 @@
 import { log } from "@shared/log";
 import {
   getSettings,
+  claimNotificationEvent,
   getWatchlist,
   updateProductListings,
   setLastBackgroundRun,
@@ -66,7 +67,8 @@ async function runPriceCheckCoreInner(opts?: {
 }): Promise<void> {
   const { onProgress } = opts ?? {};
   const watchlist = (await getWatchlist()).filter(isAutomaticProduct);
-  if (watchlist.length === 0) return;
+  // Catalog watches can match products before the user adds their first item.
+  if (watchlist.length === 0) return checkCriterionWatches();
 
   const healthCollector = createHealthCollector();
   const startTime = Date.now();
@@ -119,6 +121,13 @@ async function runPriceCheckCoreInner(opts?: {
   await checkBasketAlert(settings);
   await evaluatePriceAlerts(settings);
   await checkWatchlistDropRule(settings);
+  if(settings.parcelEstimates && settings.notificationsEnabled && settings.priceAlerts){
+    try {
+      const {evaluateDeliveredAlerts}=await import("../delivered-alerts");
+      const {sendDeliveredNotification}=await import("./price-alerts");
+      await evaluateDeliveredAlerts(settings,await getWatchlist(),claimNotificationEvent,sendDeliveredNotification);
+    } catch(error) { log.warn("[PriceCheck] Delivery alert check failed",error); }
+  }
 
 }
 

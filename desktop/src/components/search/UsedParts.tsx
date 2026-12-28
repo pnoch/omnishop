@@ -1,0 +1,382 @@
+import { useState } from "react";
+import { formatPrice } from "@shared/currency";
+import {
+  partFields,
+  partQuery,
+  usedPartsUrl,
+  usedOffers,
+  type PartMode,
+  type EbaySearchResult,
+  type EbaySearchListing,
+} from "../../../../shared/ebay-search";
+import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
+import {
+  rrrSearchUrl,
+  type RrrSearchListing,
+  type RrrSearchResult,
+} from "../../../../shared/rrr-search";
+import { buildMarketplaceProduct } from "../../../../lib/marketplace";
+import { externalLinkHandler } from "../../lib/open-external";
+import { createTRPCClient } from "../../lib/trpc";
+import { storage } from "../../storage";
+
+const field = "block w-full min-w-0 border rounded-lg p-2 bg-transparent";
+const button = "border rounded-lg px-3 py-2 font-medium disabled:opacity-50";
+
+export function UsedParts({ onAdded }: { onAdded: () => void }) {
+  const [mode, setMode] = useState<PartMode>("oem");
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<EbaySearchResult>();
+  const [review, setReview] = useState<EbaySearchListing>();
+  const [rrrResult, setRrrResult] = useState<RrrSearchResult>();
+  const [rrrReview, setRrrReview] = useState<RrrSearchListing>();
+  const [rrrMessage, setRrrMessage] = useState("");
+  const [message, setMessage] = useState("");
+  const { query, error } = partQuery(mode, values);
+  const reset = () => {
+    setSubmitted(false);
+    setResult(undefined);
+    setReview(undefined);
+    setRrrResult(undefined);
+    setRrrReview(undefined);
+    setRrrMessage("");
+    setMessage("");
+  };
+  async function search() {
+    reset();
+    setSubmitted(true);
+    if (!query || busy) return;
+    setBusy(true);
+    const client = createTRPCClient();
+    const ebayRequest = client.products.searchEbay
+      .query({ query, usedParts: true })
+      .then((value) => setResult(usedOffers(value)))
+      .catch(() => setMessage("Search unavailable. Try the eBay link."));
+    const rrrRequest =
+      mode === "oem"
+        ? client.products.searchRrr
+            .query({ partNumber: query })
+            .then((value) => setRrrResult(value))
+            .catch(() =>
+              setRrrMessage("RRR search unavailable. Try the RRR link."),
+            )
+        : Promise.resolve();
+    await Promise.all([ebayRequest, rrrRequest]);
+    setBusy(false);
+  }
+  async function save(data: FormData) {
+    if (!query || !review || busy) return;
+    setBusy(true);
+    try {
+      const parsed = parseMarketplaceUrl(review.url);
+      if (
+        parsed.kind !== "product" ||
+        parsed.identity.platform !== "ebay" ||
+        parsed.identity.itemId !== review.itemId
+      )
+        throw new Error("Invalid eBay listing");
+      const product = buildMarketplaceProduct({
+        identity: parsed.identity,
+        name: review.title,
+        partSearch: query,
+        variant: `Used · ${query}`,
+        seller: String(data.get("seller") ?? ""),
+        price: String(data.get("price") ?? ""),
+      });
+      if (await storage.addToWatchlist(product)) onAdded();
+      else setMessage("Already tracked");
+    } catch (e) {
+      setMessage(
+        e instanceof Error ? e.message : "Could not save this listing",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveRrr(data: FormData) {
+    if (!query || !rrrReview || busy) return;
+    setBusy(true);
+    try {
+      const parsed = parseMarketplaceUrl(rrrReview.url);
+      if (
+        parsed.kind !== "product" ||
+        parsed.identity.platform !== "rrr" ||
+        parsed.identity.itemId !== rrrReview.itemId
+      )
+        throw new Error("Invalid RRR listing");
+      const product = buildMarketplaceProduct({
+        identity: parsed.identity,
+        name: rrrReview.title,
+        partSearch: rrrReview.partNumber ?? query,
+        variant: `Used · ${rrrReview.partNumber ?? query}`,
+        seller: String(data.get("seller") ?? ""),
+        price: String(data.get("price") ?? ""),
+      });
+      if (await storage.addToWatchlist(product)) onAdded();
+      else setRrrMessage("Already tracked");
+    } catch (e) {
+      setRrrMessage(
+        e instanceof Error ? e.message : "Could not save this RRR listing",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-3 text-sm">
+      <h2 className="font-semibold text-lg">Used car parts</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search();
+        }}
+      >
+        <fieldset disabled={busy} className="flex flex-wrap items-end gap-3">
+          {(["oem", "vehicle"] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              className={`${button} aria-pressed:border-brand-500`}
+              aria-pressed={mode === key}
+              onClick={() => {
+                reset();
+                setMode(key);
+              }}
+            >
+              {key === "oem" ? "By part number" : "By vehicle"}
+            </button>
+          ))}
+          {partFields[mode].map((key) => (
+            <label key={key} className="flex-1 min-w-32">
+              {key}
+              <input
+                className={field}
+                aria-label={key}
+                value={values[key] ?? ""}
+                onChange={(e) => {
+                  reset();
+                  setValues({ ...values, [key]: e.target.value });
+                }}
+              />
+            </label>
+          ))}
+          <button className={button} type="submit">
+            Search used parts
+          </button>
+        </fieldset>
+      </form>
+      <p>
+        Fitment unverified. Confirm the OEM number, trim, side and condition
+        with the seller. Prices are updated manually.
+      </p>
+      {submitted && error && <p role="alert">{error}</p>}
+      {submitted && query && (
+        <a
+          className="block underline"
+          href={usedPartsUrl(query)}
+          onClick={externalLinkHandler(usedPartsUrl(query))}
+        >
+          Open used parts on eBay ↗
+        </a>
+      )}
+      <p role="status">
+        {busy
+          ? "Working…"
+          : message ||
+            (result?.kind === "empty"
+              ? "No used parts found."
+              : result?.kind === "unavailable"
+                ? "Search unavailable. Try the eBay link."
+                : "")}
+      </p>
+      {submitted && query && mode === "vehicle" && (
+        <div className="space-y-1">
+          <p>
+            RRR live search uses exact OEM part numbers. Open RRR to browse by
+            vehicle.
+          </p>
+          <a
+            className="block underline"
+            href="https://rrr.lt/en"
+            onClick={externalLinkHandler("https://rrr.lt/en")}
+          >
+            Open RRR by vehicle ↗
+          </a>
+        </div>
+      )}
+      {submitted && query && mode === "oem" && (
+        <div className="space-y-3 border-t pt-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h3 className="font-semibold">RRR used parts</h3>
+            <a
+              className="underline"
+              href={rrrSearchUrl(query)}
+              onClick={externalLinkHandler(rrrSearchUrl(query))}
+            >
+              Open RRR used-parts search ↗
+            </a>
+          </div>
+          <p className="text-xs">
+            European dismantlers. Listed prices may include VAT; confirm
+            shipping, import charges and fitment before tracking.
+          </p>
+          <p role="status">
+            {busy
+              ? "Working…"
+              : rrrMessage ||
+                (rrrResult?.kind === "empty"
+                  ? "No used RRR listings matched this part number."
+                  : rrrResult?.kind === "unavailable"
+                    ? "RRR search unavailable. Try the RRR link."
+                    : "")}
+          </p>
+          {rrrResult?.kind === "results" &&
+            rrrResult.listings.map((item) => (
+              <article
+                key={item.itemId}
+                className="rounded-lg border p-3 space-y-2"
+              >
+                <a
+                  className="underline"
+                  href={item.url}
+                  onClick={externalLinkHandler(item.url)}
+                >
+                  {item.title}
+                </a>
+                {item.fitment && (
+                  <p className="text-xs">Fits: {item.fitment}</p>
+                )}
+                <p>
+                  {item.condition} · {item.seller ?? "Check seller"} ·{" "}
+                  {item.sellerCountryName ?? item.sellerCountry ?? "Europe"} ·{" "}
+                  {formatPrice(item.price, item.currency)}
+                </p>
+                <p className="text-xs">
+                  {item.partNumber ? `Part ${item.partNumber}` : ""}
+                  {item.warrantyDays
+                    ? ` · ${item.warrantyDays}-day warranty`
+                    : ""}
+                  {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
+                </p>
+                {rrrReview === item ? (
+                  <form
+                    className="flex flex-wrap gap-2 items-end"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveRrr(new FormData(e.currentTarget));
+                    }}
+                  >
+                    <label>
+                      Seller
+                      <input
+                        className={field}
+                        required
+                        aria-label="RRR seller"
+                        name="seller"
+                        defaultValue={item.seller ?? ""}
+                      />
+                    </label>
+                    <label>
+                      Confirm price (EUR)
+                      <input
+                        className={field}
+                        required
+                        aria-label="Confirm RRR price (EUR)"
+                        name="price"
+                        defaultValue={item.price}
+                      />
+                    </label>
+                    <button disabled={busy} className={button} type="submit">
+                      Add to watchlist
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className={button}
+                    disabled={busy}
+                    onClick={() => {
+                      setRrrMessage("");
+                      setRrrReview(item);
+                    }}
+                  >
+                    Review RRR listing
+                  </button>
+                )}
+              </article>
+            ))}
+        </div>
+      )}
+      {result?.kind === "results" &&
+        result.listings.map((item) => (
+          <article
+            key={item.itemId}
+            className="rounded-lg border p-3 space-y-2"
+          >
+            <a
+              className="underline"
+              href={item.url}
+              onClick={externalLinkHandler(item.url)}
+            >
+              {item.title}
+            </a>
+            <p>
+              {item.condition} · {item.seller || "Check seller"} ·{" "}
+              {item.price != null && item.currency
+                ? formatPrice(item.price, item.currency)
+                : "Check price"}
+            </p>
+            {review === item ? (
+              <form
+                className="flex flex-wrap gap-2 items-end"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save(new FormData(e.currentTarget));
+                }}
+              >
+                <label>
+                  Seller
+                  <input
+                    className={field}
+                    required
+                    aria-label="Seller"
+                    name="seller"
+                    defaultValue={item.seller ?? ""}
+                  />
+                </label>
+                <label>
+                  Confirm price (USD)
+                  <input
+                    className={field}
+                    required
+                    aria-label="Confirm price (USD)"
+                    name="price"
+                    defaultValue={
+                      item.currency === "USD" ? (item.price ?? "") : ""
+                    }
+                  />
+                </label>
+                <button disabled={busy} className={button} type="submit">
+                  Add to watchlist
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => {
+                  setMessage("");
+                  setReview(item);
+                }}
+              >
+                Review listing
+              </button>
+            )}
+          </article>
+        ))}
+    </section>
+  );
+}

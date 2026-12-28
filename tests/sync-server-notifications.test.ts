@@ -87,7 +87,7 @@ const priceDropEvent = {
   triggeredPrice: 480,
   title: "Price dropped",
   body: "CRS804 below $500",
-  createdAt: 1,
+  createdAt: Date.parse("2026-02-01"),
 };
 
 const activeAlert = {
@@ -114,6 +114,19 @@ beforeEach(() => {
 });
 
 describe("syncServerNotifications dedup", () => {
+  it.each([
+    { snoozedUntil: new Date(Date.now() + 86400000).toISOString() },
+    { createdAt: "2026-03-01" },
+  ])("ignores pending events after a change during pull: %o", async (change) => {
+    const storage = await import("../lib/storage");
+    vi.mocked(storage.getAlerts).mockResolvedValueOnce([activeAlert]);
+    state.alerts = [{ ...activeAlert, ...change }];
+    state.pulledEvents = [priceDropEvent];
+    await syncServerNotifications();
+    expect(state.rendered).toEqual([]);
+    expect(state.historyRecorded).toEqual([]);
+    expect(state.deactivated).toEqual([]);
+  });
   it("renders and records a new event", async () => {
     state.pulledEvents = [priceDropEvent];
     await syncServerNotifications();

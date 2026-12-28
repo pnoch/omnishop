@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  compareRoutes,
+  deliveryInfo,
+  filterDelivery,
+  parseAmount,
+} from "../lib/delivery-routes";
+import {
   computeLandedCost,
   rankByLandedCost,
   regionForCountry,
@@ -71,6 +77,162 @@ function listing(
 }
 
 const dest = { countryCode: "TH", currency: "USD" };
+
+describe("delivery routes for one parcel", () => {
+  it("shows a seller with a saved quote under the correct delivery filter", () => {
+    const offer = listing({ distributorId: "ebay-us" });
+    const home = {
+      ...dest,
+      parcelEstimates: {
+        '["TH","USD","p1"]': {
+          weight: "",
+          quotes: {},
+          sellerQuotes: { "ebay-us:TH": "0" },
+        },
+      },
+    };
+    expect(
+      filterDelivery([offer], { ...home, deliveryFilter: "direct" }),
+    ).toEqual([offer]);
+  });
+  it("fills an unknown seller rate, includes it in duty and rejects invalid amounts", () => {
+    const distributor = dist({ shippingCosts: {} });
+    const route = (amount: string) =>
+      compareRoutes(
+        [{ listing: listing(), distributor }],
+        dest,
+        { includeImportEstimate: true },
+        [],
+        "",
+        {},
+        { [`${distributor.id}:TH`]: amount },
+      )[0];
+    expect(route("10").total).toBeCloseTo(123.2);
+    expect(route("-1").total).toBeNull();
+    expect(route("").total).toBeNull();
+  });
+  it("keeps unknown stores visible worldwide and distinguishes them from explicit restrictions", () => {
+    const unknown = listing({ distributorId: "unknown-store" });
+    expect(filterDelivery([unknown], dest)).toEqual([unknown]);
+    expect(
+      filterDelivery([unknown], { ...dest, deliveryFilter: "direct" }),
+    ).toEqual([]);
+    expect(deliveryInfo(dist({ shippingCosts: {} }), dest).label).toBe(
+      "Check shipping",
+    );
+    const restricted = dist({ shipsOnlyTo: ["SG"] });
+    expect(deliveryInfo(restricted, dest).label).toContain(
+      "SG only · Add a forwarder",
+    );
+    expect(
+      deliveryInfo(restricted, { ...dest, forwarders: [sg] }),
+    ).toMatchObject({ direct: false, forwarding: true });
+    expect(
+      deliveryInfo(
+        { ...restricted, forwardingProhibited: true },
+        { ...dest, forwarders: [sg] },
+      ).forwarding,
+    ).toBe(false);
+  });
+  it("honors explicit delivery limits over regional prices, including a forwarding ban", () => {
+    const restricted = { ...dist(), shipsOnlyTo: ["SG"] };
+    const routes = (distributor: Distributor) =>
+      compareRoutes(
+        [{ listing: listing(), distributor }],
+        dest,
+        {},
+        [sg],
+        "2",
+        {},
+      );
+    expect(routes(restricted).map((r) => r.total)).toEqual([123, null]);
+    expect(
+      routes({ ...restricted, forwardingProhibited: true }).map((r) => r.total),
+    ).toEqual([null, null]);
+  });
+  const sg = { country: "SG", currency: "USD", flat: 4, perKg: 2 };
+  const seller = { listing: listing(), distributor: dist() };
+  it("converts saved fees and skips import charges on domestic warehouse delivery", () => {
+    const rows = compareRoutes(
+      [seller],
+      dest,
+      { includeImportEstimate: true, category: "Router" },
+      [{ country: "MY", currency: "THB", flat: 345 }],
+      "",
+      {},
+    );
+    expect(rows[0].total).toBeCloseTo(125 * 1.07);
+  });
+  it("ranks direct, flat and weight routes by complete cost", () => {
+    const rows = compareRoutes(
+      [seller],
+      dest,
+      {},
+      [sg, { ...sg, country: "MY", perKg: 0 }],
+      "2",
+      {},
+    );
+    expect(rows.map((r) => [r.via, r.total])).toEqual([
+      ["MY", 119],
+      ["SG", 123],
+      [null, 138],
+    ]);
+  });
+  it("keeps missing weights, rates and unavailable shipping out of rankings", () => {
+    const rows = compareRoutes(
+      [seller],
+      dest,
+      {},
+      [sg, { country: "MY", currency: "USD" }],
+      "",
+      {},
+    );
+    expect(rows.map((r) => r.total)).toEqual([138, null, null]);
+    const noDirect = {
+      ...seller,
+      distributor: dist({ shippingCosts: { SG: 5 } }),
+    };
+    expect(
+      compareRoutes([noDirect], dest, {}, [sg], "", { SG: "0" }).map(
+        (r) => r.total,
+      ),
+    ).toEqual([105, null]);
+  });
+  it("uses a manual quote instead of the saved fee and estimates final imports separately", () => {
+    const rows = compareRoutes(
+      [seller],
+      dest,
+      { includeImportEstimate: true, category: "Router" },
+      [sg],
+      "5",
+      { SG: "5" },
+    );
+    expect(rows[0].total).toBeCloseTo(115 * 1.09 + 5 + 120 * 0.07);
+    expect(rows[1].total).toBeCloseTo(138 * 1.07);
+  });
+  it("does not rank unavailable stock, repeated destinations, or invalid quotes", () => {
+    const sellers = [
+      seller,
+      {
+        ...seller,
+        listing: listing({ stockStatus: "out_of_stock", price: 1 }),
+      },
+    ];
+    expect(
+      compareRoutes(
+        sellers,
+        dest,
+        {},
+        [sg, sg, { ...sg, country: "TH" }],
+        "2",
+        { SG: "-1" },
+      ).map((r) => r.total),
+    ).toEqual([138, null]);
+    expect(
+      ["", "-2", "NaN", "1e3", "1.2.3", "1,5", "0"].map(parseAmount),
+    ).toEqual([null, null, null, null, null, 1.5, 0]);
+  });
+});
 
 describe("computeLandedCost", () => {
   it("adds shipping for an export-exempt store and no store tax", () => {

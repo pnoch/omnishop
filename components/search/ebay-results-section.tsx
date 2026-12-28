@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usedOffers } from "@/shared/ebay-search";
 import { ActivityIndicator, Image, Linking, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { fetchEbaySearch } from "@/lib/server-marketplace";
@@ -23,7 +24,7 @@ function ListingThumbnail({ url, title }: { url?: string | null; title: string }
   );
 }
 
-export function EbayResultsSection({ query, onTrack }: { query: string; onTrack: (listing: EbaySearchListing) => void }) {
+export function EbayResultsSection({ query, onTrack, usedParts=false }: { query: string; onTrack: (listing: EbaySearchListing) => void; usedParts?:boolean }) {
   const colors = useColors();
   const [result, setResult] = useState<EbaySearchResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -53,12 +54,12 @@ export function EbayResultsSection({ query, onTrack }: { query: string; onTrack:
     });
     const timer = setTimeout(() => {
       const request =
-        retry > 0
+        usedParts ? fetchEbaySearch(trimmed,{usedParts:true,...(retry>0?{force:true}:{})}) : retry > 0
           ? fetchEbaySearch(trimmed, { force: true })
           : fetchEbaySearch(trimmed);
       void request.then((value) => {
         if (!active) return;
-        setResult(value);
+        setResult(usedParts ? usedOffers(value) : value);
         setLoading(false);
       }).catch(() => {
         if (!active) return;
@@ -67,7 +68,7 @@ export function EbayResultsSection({ query, onTrack }: { query: string; onTrack:
       });
     }, 700);
     return () => { clearTimeout(timer); active = false; };
-  }, [trimmed, eligible, retry]);
+  }, [trimmed, eligible, retry, usedParts]);
   if (!eligible) return null;
   return (
     <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }}>
@@ -87,7 +88,7 @@ export function EbayResultsSection({ query, onTrack }: { query: string; onTrack:
                   ? "eBay search is temporarily unavailable. Try again later."
                 : "Could not reach the search service. Check your connection and try again."}</Text>
         {result.reason !== "not_configured" && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry eBay search" onPress={() => setRetry((value) => value + 1)} style={{ paddingVertical: 12 }}><Text style={{ color: colors.primaryText }}>Retry</Text></TouchableOpacity>}
-        {result.reason === "blocked" && (
+        {!usedParts && result.reason === "blocked" && (
           <TouchableOpacity
             accessibilityRole="link"
             accessibilityLabel="Open this search on eBay"
@@ -121,7 +122,7 @@ export function EbayResultsSection({ query, onTrack }: { query: string; onTrack:
             {item.seller && <Text style={{ color: colors.muted, fontSize: 12 }}>Seller: {item.seller}</Text>}
             {item.shipping && <Text style={{ color: colors.muted, fontSize: 12 }}>Shipping: {item.shipping}</Text>}
           </View>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Track eBay listing ${item.title}`} onPress={() => onTrack(item)} style={{ alignSelf: "center", padding: 10 }}><Text style={{ color: colors.primaryText, fontWeight: "700" }}>Track</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Track eBay listing ${item.title}`} onPress={() => onTrack(usedParts ? {...item,partSearch:trimmed} : item)} style={{ alignSelf: "center", padding: 10 }}><Text style={{ color: colors.primaryText, fontWeight: "700" }}>Track</Text></TouchableOpacity>
             </View>
           );
         })}

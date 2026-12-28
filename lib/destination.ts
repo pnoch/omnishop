@@ -1,4 +1,5 @@
 import type { Destination, LandedCostOptions } from "./landed-cost";
+import type { AppSettings } from "./types";
 
 /**
  * The user's shipping destination, or null when they have not chosen one (the
@@ -7,9 +8,18 @@ import type { Destination, LandedCostOptions } from "./landed-cost";
 export function resolveDestination(
   shipToCountry: string | undefined,
   displayCurrency: string | undefined,
+  settings?: Pick<
+    AppSettings,
+    "forwardersByDestination" | "parcelEstimates"
+  > | null,
 ): Destination | null {
   if (!shipToCountry) return null;
-  return { countryCode: shipToCountry, currency: displayCurrency || "USD" };
+  return {
+    countryCode: shipToCountry,
+    currency: displayCurrency || "USD",
+    forwarders: settings?.forwardersByDestination?.[shipToCountry],
+    parcelEstimates: settings?.parcelEstimates,
+  };
 }
 
 export function landedCostOptions(

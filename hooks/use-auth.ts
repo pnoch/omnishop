@@ -1,6 +1,7 @@
 import { log } from "@shared/log";
 import * as Api from "@/lib/_core/api";
 import * as Auth from "@/lib/_core/auth";
+import { rememberExpiredAccount } from "@/lib/expired-account";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import {
@@ -99,6 +100,7 @@ export function useAuth(options?: UseAuthOptions) {
   }, [setError, setLoading, setUser]);
 
   const logout = useCallback(async () => {
+    const owner = getAuthSnapshot().user;
     try {
       // Retract the server-side push binding first: otherwise the account's
       // alerts keep being pushed to this now-signed-out device.
@@ -118,16 +120,18 @@ export function useAuth(options?: UseAuthOptions) {
       // Clear the previous account's synced data + sync cursor so the next
       // account on this device does not inherit them. Device-local preferences
       // (onboarding, theme, currency, notification toggles) are preserved.
+      let cleanupError: Error | null = null;
       try {
         const { clearAccountData } = await import("@/lib/storage");
         await clearAccountData();
       } catch (err) {
         log.error("[Auth] Local data clear on logout failed:", err);
+        if (owner) await rememberExpiredAccount(owner.id);
+        cleanupError = new Error("Signed out, but local account data could not be cleared.");
       }
-      setUser(null);
-      setError(null);
+      setShared({ user: null, error: cleanupError });
     }
-  }, [setError, setUser]);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {

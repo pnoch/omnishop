@@ -53,7 +53,8 @@ describe("screen-level fixes", () => {
 
   it("a failed settings write re-reads the store instead of a stale snapshot", () => {
     const provider = read("lib/settings-provider.tsx");
-    expect(provider).toContain("setSettings(await getSettings());");
+    expect(provider).toContain("const current = await getSettings();");
+    expect(provider).toContain("if (request === revision.current) setSettings(current);");
     const screen = read("app/(tabs)/settings.tsx");
     expect(screen).toContain("saveSetting(key, value)");
   });

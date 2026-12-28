@@ -27,6 +27,16 @@ describe("native Android modules wiring", () => {
     expect(manifest).toContain('foregroundServiceType="dataSync"');
   });
 
+  it("stops the dataSync service when Android 15 expires its time budget", () => {
+    const service = read(
+      "modules/omnishop-foreground-service/android/src/main/java/expo/modules/omnishopforegroundservice/OmniShopForegroundService.kt",
+    );
+    const timeout = service.match(
+      /override fun onTimeout\(\w+: Int, \w+: Int\)\s*\{([^}]*)\}/,
+    );
+    expect(timeout?.[1] ?? "").toContain("stopSelf()");
+  });
+
   it("the hardening plugin no longer removes SYSTEM_ALERT_WINDOW", () => {
     const plugin = read("plugins/with-android-hardening.js");
     expect(plugin).toContain("const REMOVED_PERMISSIONS = [];");

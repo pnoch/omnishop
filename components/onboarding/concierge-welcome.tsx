@@ -1,4 +1,4 @@
-import { Image, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { DISTRIBUTORS } from "@shared/distributors";
 import type { useColors } from "@/hooks/use-colors";
@@ -36,9 +36,9 @@ export function ConciergeWelcome({
   const wide = width >= 700;
 
   return (
-    <View
-      style={{
-        flex: 1,
+    <ScrollView
+      contentContainerStyle={{
+        flexGrow: 1,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 24,
@@ -141,6 +141,6 @@ export function ConciergeWelcome({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   );
 }

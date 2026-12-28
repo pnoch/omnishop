@@ -490,6 +490,8 @@ export const DISTRIBUTORS: Distributor[] = [
   },
   {
     id: "apple-us",
+    // https://www.apple.com/shop/open/salespolicies (US Sales and Shipping Only)
+    shipsOnlyTo: ["US"],
     name: "Apple Store",
     taxMode: "origin",
     currency: "USD",
@@ -498,13 +500,7 @@ export const DISTRIBUTORS: Distributor[] = [
     region: "North America",
     website: "https://www.apple.com",
     paymentMethods: ["Credit Card", "Apple Pay"],
-    shippingCosts: {
-      "North America": 0,
-      Europe: 25,
-      "Middle East": 30,
-      "Asia-Pacific": 35,
-      Africa: 45,
-    },
+    shippingCosts: { US: 0 },
   },
   {
     id: "pimoroni-uk",
@@ -597,6 +593,36 @@ export const DISTRIBUTORS: Distributor[] = [
     notes: "Marketplace — tracked per listing; browser-first checks",
   },
 ];
+
+export function retailerSearchLinks(query: string) {
+  const text = query.trim();
+  if (text.length < 2 || text.length > 150 || /https?:\/\/|^www\./i.test(text))
+    return [];
+  const q = encodeURIComponent(text.replace(/[\uD800-\uDFFF]/gu, "\uFFFD"));
+  return [
+    // https://www.bestbuy.com/site/help-topics/international-orders/pcmcat204400050019.c?id=pcmcat204400050019
+    {
+      name: "Best Buy US",
+      note: "US only, no known freight forwarders",
+      url: `https://www.bestbuy.com/site/searchpage.jsp?st=${q}`,
+    },
+    {
+      name: "Micro Center US",
+      note: "Check pickup and delivery",
+      url: `https://www.microcenter.com/search/search_results.aspx?Ntt=${q}`,
+    },
+    {
+      name: "Amazon Japan",
+      note: "Check seller shipping",
+      url: `https://www.amazon.co.jp/s?k=${q}`,
+    },
+    {
+      name: "Amazon Singapore",
+      note: "Check seller shipping",
+      url: `https://www.amazon.sg/s?k=${q}`,
+    },
+  ];
+}
 
 export function getDistributorById(id: string): Distributor | undefined {
   return DISTRIBUTORS.find((d) => d.id === id);

@@ -121,6 +121,17 @@ describe("useLiveProduct", () => {
     vi.mocked(fetchServerPrice).mockResolvedValue(serverResult);
   });
 
+  it("reports the quote time on product detail when the query returns cached data", async () => {
+    const fetchedAt = Date.now() - 30 * 60_000;
+    vi.mocked(fetchServerPrice).mockResolvedValue({
+      ...serverResult,
+      snapshot: serverResult.snapshot && { ...serverResult.snapshot, fetchedAt },
+    });
+    const { result } = renderHook(() => useLiveProduct("p1"), { wrapper: makeWrapper() });
+    await waitFor(() => expect(result.current.listings[0]?.price).toBe(90));
+    expect(result.current.lastUpdatedAt).toBe(fetchedAt);
+  });
+
   it("renders the seed listing immediately and hydrates the server snapshot", async () => {
     let resolveFetch!: (value: ServerPriceResult | null) => void;
     vi.mocked(fetchServerPrice).mockReturnValue(

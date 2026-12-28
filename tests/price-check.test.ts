@@ -354,6 +354,32 @@ describe("checkPriceDropsNow", () => {
     expect(state.scheduledNotifications).toHaveLength(0);
   });
 
+  it.each(["pause", "snooze", "edit"])("ignores a stale check after %s during permission", async (action) => {
+    const { createStorage } = await vi.importActual<typeof import("../lib/storage")>("../lib/storage");
+    const data = new Map<string, string>();
+    const storage = createStorage({
+      getItem: async (k) => data.get(k) ?? null,
+      setItem: async (k, v) => { data.set(k, v); },
+      removeItem: async (k) => { data.delete(k); },
+      multiRemove: async (keys) => keys.forEach((k) => data.delete(k)),
+    });
+    const alert = makeAlert({ targetPrice: 100 });
+    await storage.addAlert(alert);
+    state.alertsStore.push(alert);
+    state.watchlistStore = [{ id: "p1", listings: [makeListing(90, "USD", "in_stock")] } as unknown as Product];
+    const { ensureNotificationPermission } = await import("../lib/notifications");
+    vi.mocked(ensureNotificationPermission).mockImplementationOnce(async () => {
+      if (action === "pause") await storage.toggleAlert(alert.id);
+      else if (action === "snooze") await storage.snoozeAlert(alert.id, 1);
+      else await storage.updateAlert(alert.id, { targetPrice: 50 });
+      return true;
+    });
+    vi.mocked(deactivateAlert).mockImplementationOnce(storage.deactivateAlert);
+    await checkPriceDropsNow();
+    expect(state.scheduledNotifications).toEqual([]);
+    expect((await storage.getAlerts())[0]?.triggeredAt).toBeUndefined();
+  });
+
   it("does not notify when it loses the deactivate race", async () => {
     state.alertsStore.push(makeAlert({ targetPrice: 100 }));
     state.watchlistStore = [

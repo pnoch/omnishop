@@ -27,9 +27,8 @@ export function ConciergeStepProducts({
 }) {
   const { width } = useWindowDimensions();
   const columns = width >= 900 ? 2 : 1;
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ width: "100%", maxWidth: 760, alignSelf: "center" }}>
+  const header = (
+    <View style={{ backgroundColor: colors.background }}>
       <Text
         accessibilityRole="header"
         style={{
@@ -38,7 +37,7 @@ export function ConciergeStepProducts({
           fontWeight: "700",
           textAlign: "center",
           marginTop: 8,
-          paddingHorizontal: 32,
+          paddingHorizontal: 16,
         }}
       >
         What are you hunting for?
@@ -49,23 +48,28 @@ export function ConciergeStepProducts({
           fontSize: 15,
           textAlign: "center",
           marginTop: 8,
-          paddingHorizontal: 32,
+          paddingHorizontal: 16,
         }}
       >
         {selectedIds.length} of {maxSelection} selected
       </Text>
       <View style={{ marginTop: 16 }}>
-        <CatalogSearchBar query={query} onQueryChange={onQueryChange} />
+        <CatalogSearchBar query={query} onQueryChange={onQueryChange} inset={0} />
       </View>
-      </View>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1 }}>
       <FlatList
         key={columns}
+        ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         data={results}
         numColumns={columns}
         keyExtractor={(item) => item.id}
-        columnWrapperStyle={columns > 1 ? { gap: 8, paddingHorizontal: 16 } : undefined}
-        contentContainerStyle={{ paddingBottom: 24, maxWidth: 760, width: "100%", alignSelf: "center" }}
+        columnWrapperStyle={columns > 1 ? { gap: 8 } : undefined}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, maxWidth: 760, width: "100%", alignSelf: "center" }}
         renderItem={({ item }) => {
           const selected = selectedIds.includes(item.id);
           return (
@@ -76,7 +80,6 @@ export function ConciergeStepProducts({
                 flexGrow: 0,
                 flexDirection: "row",
                 alignItems: "center",
-                marginHorizontal: columns > 1 ? 0 : 16,
                 marginBottom: 8,
                 paddingVertical: 12,
                 paddingHorizontal: 14,

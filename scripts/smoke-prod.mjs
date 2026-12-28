@@ -82,6 +82,14 @@ async function main() {
     if (response.status !== 200) throw new Error(`status ${response.status}`);
     if (body?.db !== "ok") throw new Error(`db=${body?.db}`);
     const lastOk = body?.warmer?.lastOk;
+    const nearExpiry = body?.warmer?.nearExpiry;
+    if (nearExpiry?.degraded === true) {
+      record(
+        "status near-expiry",
+        "warn",
+        `all refreshes failed for ${nearExpiry.consecutiveFailedTicks} consecutive nonempty ticks`,
+      );
+    }
     if (lastOk === false) throw new Error("warmer lastOk=false");
     if (lastOk !== true) {
       if (strict) throw new Error("warmer has not completed a tick");

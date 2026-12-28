@@ -27,7 +27,15 @@ const warmer = {
   lastOk: true,
   failedSteps: 0,
   steps: [{ name: "warmCatalogRotation", durationMs: 900, ok: true }],
-  nearExpiry: { attempted: 10, refreshed: 7, failed: 3, backedOff: 1 },
+  nearExpiry: {
+    attempted: 10,
+    refreshed: 7,
+    failed: 3,
+    backedOff: 1,
+    successRate: 0.7,
+    consecutiveFailedTicks: 0,
+    degraded: false,
+  },
 };
 const thumbnails = {
   active: 1,

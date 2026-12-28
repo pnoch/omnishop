@@ -91,6 +91,7 @@ function LineCard({
     >
       <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}>
         {line.productName}
+        {line.via ? ` · via ${line.via}` : ""}
       </Text>
       <DetailRow label="Qty" value={String(line.quantity)} />
       <DetailRow label="Buy / unit" value={money(line.buyUnit, line.currency)} />
@@ -153,7 +154,7 @@ export default function SourcingScreen() {
     const [items, settings] = await Promise.all([getWatchlist(), getSettings()]);
     setWatchlist(items as Product[]);
     setDestination(
-      resolveDestination(settings?.shipToCountry, settings?.displayCurrency),
+      resolveDestination(settings?.shipToCountry, settings?.displayCurrency, settings),
     );
     setOptions(
       landedCostOptions(settings?.taxExempt, settings?.includeImportEstimate),

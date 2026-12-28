@@ -48,7 +48,7 @@ function LineRow({
 
   return (
     <tr className="border-t border-gray-100 dark:border-gray-700/60">
-      <td className="py-2 pr-3 font-medium">{line.productName}</td>
+      <td className="py-2 pr-3 font-medium">{line.productName}{line.via ? ` · via ${line.via}` : ""}</td>
       <td className="py-2 pr-2">
         <input
           aria-label={`Quantity for ${line.productName}`}

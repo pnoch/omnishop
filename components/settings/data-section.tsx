@@ -19,13 +19,13 @@ import {
   getStockWatches,
   getWatchlist,
   saveAlerts,
-  saveBackOrderReminders,
   saveSettings,
   saveStockWatches,
   saveWatchlist,
   setItemSyncMeta,
 } from "@/lib/storage";
 import { applyBackup, buildBackup, parseBackup } from "@/lib/backup";
+import { restoreBackupReminders } from "@/lib/backup-reminders";
 import { exportBackupFile, pickBackupFile } from "@/lib/backup-files";
 import { watchlistToCsv } from "@/lib/csv";
 import { exportCsvFile } from "@/lib/csv-export";
@@ -190,15 +190,18 @@ export function DataSection() {
               await saveAlerts(fresh.alerts);
               for (const id of fresh.touchedIds.alerts)
                 await setItemSyncMeta("alerts", id, now);
-              await saveBackOrderReminders(fresh.reminders);
-              for (const id of fresh.touchedIds.reminders)
-                await setItemSyncMeta("reminders", id, now);
               await saveStockWatches(fresh.stockWatches);
               // Stock watches share the reminders sync collection
               for (const id of fresh.touchedIds.stockWatches)
                 await setItemSyncMeta("reminders", id, now);
               if (fresh.settingsApplied) await saveSettings(fresh.settings);
-              showAlert("Backup Imported", mergeSummary(fresh.counts));
+              const unscheduled = await restoreBackupReminders(fresh);
+              for (const id of fresh.touchedIds.reminders)
+                await setItemSyncMeta("reminders", id, now);
+              const notice = unscheduled
+                ? `\n\nReminder notifications not scheduled: ${unscheduled}. Check notification settings and reschedule in Alerts.`
+                : "";
+              showAlert("Backup Imported", mergeSummary(fresh.counts) + notice);
             } catch (e) {
               // A storage write failure must not reject unhandled.
               log.error("[DataSection] import save failed", e);

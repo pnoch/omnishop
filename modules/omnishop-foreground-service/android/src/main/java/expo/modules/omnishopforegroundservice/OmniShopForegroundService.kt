@@ -63,6 +63,12 @@ class OmniShopForegroundService : Service() {
     }
   }
 
+  // Android 15 gives dataSync services a few seconds to stop before crashing the process.
+  override fun onTimeout(startId: Int, fgsType: Int) {
+    isRunning = false
+    stopSelf()
+  }
+
   override fun onDestroy() {
     isRunning = false
     super.onDestroy()

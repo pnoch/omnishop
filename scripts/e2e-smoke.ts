@@ -12,21 +12,121 @@ async function expectVisible(locator: Locator, what: string): Promise<void> {
   }
 }
 
-async function runStep(
-  name: string,
-  run: () => Promise<void>,
-): Promise<void> {
+async function runStep(name: string, run: () => Promise<void>): Promise<void> {
   process.stdout.write(`e2e: ${name} ... `);
   await run();
   console.log("ok");
 }
 
+async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  // Crossing the column breakpoint remounts the product list.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
+
+async function checkOnboardingFit(
+  page: Page,
+  control: Locator,
+  pinned = false,
+) {
+  const failures: string[] = [];
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+  ]) {
+    await resize(page, width, height);
+    const fits = await control.evaluate((el, pinned) => {
+      if (!pinned) el.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const x = (left + right) / 2;
+      return (
+        left >= 0 &&
+        right <= innerWidth &&
+        top >= 0 &&
+        bottom <= innerHeight &&
+        [top + 2, bottom - 2].every((y) =>
+          el.contains(document.elementFromPoint(x, y)),
+        )
+      );
+    }, pinned);
+    if (!fits)
+      failures.push(
+        `${width}x${height}: ${await control.getAttribute("aria-label")}`,
+      );
+  }
+  await resize(page, 390, 844);
+  return failures;
+}
+
 async function journey(page: Page, baseUrl: string): Promise<void> {
-  await runStep("dismiss onboarding", async () => {
-    await page.goto(baseUrl, { waitUntil: "load", timeout: 60_000 });
-    await page.waitForTimeout(1_500);
-    await page.getByText("Explore first", { exact: true }).click({ timeout: 15_000 });
-  });
+  await runStep(
+    "keep onboarding controls reachable on narrow and short screens",
+    async () => {
+      await page.goto(baseUrl, { waitUntil: "load", timeout: 60_000 });
+      await page.waitForTimeout(1_500);
+      const start = page.getByLabel("Pick products to track");
+      const failures = await checkOnboardingFit(page, start);
+      await start.click({ timeout: 15_000 });
+      const search = page.getByPlaceholder(
+        "Search by model number or brand...",
+      );
+      const rows = page.getByRole("checkbox", { name: /^Select / });
+      await expectVisible(rows, "onboarding products");
+      for (const width of [320, 390, 1024]) {
+        await resize(page, width, 844);
+        await expectVisible(rows, `onboarding products at ${width}px`);
+        const field = await search.locator("..").boundingBox();
+        if (!field) throw new Error("missing onboarding search field");
+        const cards = await rows.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { left, right } = node.getBoundingClientRect();
+            return { left, right };
+          }),
+        );
+        const overflow = cards.find(
+          ({ left, right }) =>
+            left < field.x - 1 || right > field.x + field.width + 1,
+        );
+        if (!cards.length || overflow) {
+          throw new Error(
+            `product outside search margins at ${width}px: ${JSON.stringify(overflow)}`,
+          );
+        }
+      }
+      await resize(page, 390, 844);
+      await search.focus();
+      await resize(page, 390, 400);
+      if (!(await search.evaluate((el) => el === document.activeElement))) {
+        throw new Error(
+          "onboarding search lost focus when the keyboard reduced the viewport",
+        );
+      }
+      await search.blur();
+      failures.push(...(await checkOnboardingFit(page, rows.first())));
+      for (let index = 0; index < 5; index++)
+        await page.getByRole("checkbox").nth(index).click();
+      const next = page.getByLabel("Continue", { exact: true });
+      for (let step = 1; step <= 3; step++) {
+        failures.push(...(await checkOnboardingFit(page, next, true)));
+        await next.click();
+      }
+      failures.push(
+        ...(await checkOnboardingFit(
+          page,
+          page.getByLabel("Finish", { exact: true }),
+          true,
+        )),
+      );
+      if (failures.length)
+        throw new Error(`Clipped onboarding controls: ${failures.join(", ")}`);
+      await page.getByText("Skip", { exact: true }).click();
+    },
+  );
 
   await runStep("add a product from search", async () => {
     await page
@@ -57,10 +157,7 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
   });
 
   await runStep("open product detail", async () => {
-    await page
-      .getByText("MikroTik CRS326", { exact: false })
-      .first()
-      .click();
+    await page.getByText("MikroTik CRS326", { exact: false }).first().click();
     await page.waitForURL("**/product/**", { timeout: 20_000 });
     await page.waitForTimeout(800);
   });
@@ -72,7 +169,10 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
       .first();
     await expectVisible(setAlert, "the suggested-price alert button");
     await setAlert.click();
-    await expectVisible(page.getByText(/Alert saved/i), "the alert-saved toast");
+    await expectVisible(
+      page.getByText(/Alert saved/i),
+      "the alert-saved toast",
+    );
   });
 
   await runStep("snooze the alert for a week", async () => {
@@ -84,7 +184,10 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
     await expectVisible(snooze, "the alert's Snooze action");
     await snooze.first().click();
     await expectVisible(page.getByText("Snooze alert"), "the snooze sheet");
-    await page.getByLabel(/^7 days/).first().click();
+    await page
+      .getByLabel(/^7 days/)
+      .first()
+      .click();
     await expectVisible(
       page.getByText(/snoozed until/i),
       "the snoozed alert state",
@@ -104,9 +207,7 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
     await expectVisible(chip, "the 10% quick target");
     await chip.click();
     // The computed target must land in the price field, not a stale value.
-    const target = await page
-      .getByPlaceholder(/Target price in/)
-      .inputValue();
+    const target = await page.getByPlaceholder(/Target price in/).inputValue();
     if (!target || Number(target) <= 0) {
       throw new Error(`expected a computed percentage target, got "${target}"`);
     }
@@ -119,10 +220,16 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
     await page.waitForTimeout(1200);
     // The Alerts screen defaults to its Alerts tab; the row may also be under
     // the "triggered" section, so search the whole page text.
-    const found = await page.evaluate(() => document.body.innerText.includes("% below"));
+    const found = await page.evaluate(() =>
+      document.body.innerText.includes("% below"),
+    );
     if (!found) {
-      const snippet = await page.evaluate(() => document.body.innerText.slice(0, 400));
-      throw new Error(`expected a percentage label on the alerts screen; saw: ${snippet}`);
+      const snippet = await page.evaluate(() =>
+        document.body.innerText.slice(0, 400),
+      );
+      throw new Error(
+        `expected a percentage label on the alerts screen; saw: ${snippet}`,
+      );
     }
   });
 
@@ -187,6 +294,85 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
   });
 }
 
+async function forwardingJourney(page: Page, baseUrl: string) {
+  await page.goto(baseUrl);
+  await page.getByLabel("Pick products to track").click();
+  await page
+    .getByPlaceholder("Search by model number or brand...")
+    .fill("CRS326");
+  await page
+    .getByRole("checkbox", { name: /Select MikroTik CRS326/ })
+    .first()
+    .click();
+  const next = page.getByLabel("Continue", { exact: true });
+  await next.click();
+  await page.getByLabel("Choose shipping country").click();
+  await page.getByLabel("Select Thailand", { exact: true }).click();
+  const open = page.getByLabel("Forwarding countries", { exact: true });
+  await open.click();
+  await page.getByLabel("Forward via Singapore").click();
+  await page.getByLabel("Singapore flat fee").fill("100");
+  await page.getByLabel("Forward via Malaysia").click();
+  await page.getByLabel("Malaysia per kg").fill("30");
+  await page.getByLabel("Save forwarding countries").click();
+  await next.click();
+  await next.click();
+  await page.getByLabel("Finish", { exact: true }).click();
+  await page.getByLabel("Skip onboarding").waitFor({ state: "hidden" });
+  await page.goto(`${baseUrl}/settings?section=shipping`);
+  await open.click();
+  if ((await page.getByLabel("Malaysia per kg").inputValue()) !== "30")
+    throw new Error("Rate missing after reload");
+  await page.getByText("Cancel", { exact: true }).last().click();
+  await page.goto(`${baseUrl}/product/mikrotik-crs326-24s`);
+  await page.getByLabel("Compare delivery routes").click();
+  await page.getByLabel("Delivery: Forwarding").click({timeout:4000});
+  if (await page.getByText(/^Direct ·/).count()) throw new Error("Direct route in forwarding filter");
+  await page.getByLabel("Delivery: Direct").click();
+  if (await page.getByText(/^Via Singapore ·/).count()) throw new Error("Forwarded route in direct filter");
+  await page.getByLabel("Delivery: All stores").click();
+  await expectVisible(
+    page.getByText("Enter billed weight"),
+    "missing weight warning",
+  );
+  await page.getByLabel("Actual parcel weight (kg)").fill("2");
+  await expectVisible(page.getByText(/Forwarding ฿60\.00/), "weight rate");
+  await page.getByLabel("Length (cm)").fill("40",{timeout:4000});
+  await page.getByLabel("Width (cm)").fill("30");
+  await page.getByLabel("Height (cm)").fill("20");
+  await expectVisible(page.getByText(/Forwarding ฿144\.00/), "dimensional rate");
+  await page.getByLabel("Volumetric divisor").fill("6000");
+  await expectVisible(page.getByText(/Forwarding ฿120\.00/), "custom divisor");
+  await expectVisible(page.getByText(/Forwarding ฿100\.00/), "flat fee");
+  await page.getByLabel("Malaysia forwarding quote").fill("40");
+  await expectVisible(page.getByText(/Forwarding ฿40\.00/), "manual quote");
+  const shipping = page.getByLabel(/^Seller shipping for /).first();
+  await shipping.fill("17.25", {timeout:4000});
+  await expectVisible(page.getByText(/Quoted shipping ฿17\.25/), "seller quote");
+  await page.getByText("Save for Sourcing and Plan order").click();
+  await expectVisible(page.getByText("Saved for this product"), "saved parcel");
+  await page.reload();
+  await page.getByLabel("Compare delivery routes").click();
+  await expectVisible(page.getByText(/Forwarding ฿40\.00/), "saved shipping quote after reload");
+  await expectVisible(page.getByText(/Quoted shipping ฿17\.25/), "seller quote after reload");
+  if(await page.getByLabel("Length (cm)").inputValue()!=="40") throw new Error("Missing saved dimensions");
+  await page.goto(`${baseUrl}/search`);
+  await page.getByRole("textbox").first().fill("CRS326");
+  await expectVisible(page.getByText(/Best Buy US/), "US retailer search");
+  await page.getByLabel("Used car parts",{exact:true}).click({timeout:4000});
+  await page.getByLabel("OEM part number",{exact:true}).fill("81150-06B60");
+  await page.getByLabel("Search used parts").click();
+  await expectVisible(page.getByText("Used parts: 81150-06B60"),"OEM search");
+  await expectVisible(page.getByText("RRR used parts"),"RRR used-parts section");
+  await expectVisible(page.getByLabel("Open RRR used-parts search"),"RRR search link");
+  await page.getByLabel("By vehicle").click();
+  for(const [label,value] of [["Year","2018"],["Make","Toyota"],["Model","Camry"],["Part name","left headlight"]]) await page.getByLabel(label,{exact:true}).fill(value);
+  await page.getByLabel("Search used parts").click();
+  await expectVisible(page.getByText("Used parts: 2018 Toyota Camry left headlight"),"vehicle search");
+  await expectVisible(page.getByLabel("Open RRR by vehicle"),"RRR vehicle link");
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw new Error("Parts overflow");
+}
+
 async function main(): Promise<void> {
   const spa = await startSpa(process.env.WEB_DIST ?? "dist-web");
   const browser = await chromium.launch();
@@ -196,6 +382,19 @@ async function main(): Promise<void> {
   const page = await context.newPage();
   try {
     await journey(page, spa.baseUrl);
+    await runStep(
+      "save forwarding countries and compare parcel costs",
+      async () => {
+        const fresh = await browser.newPage({
+          viewport: { width: 320, height: 568 },
+        });
+        try {
+          await forwardingJourney(fresh, spa.baseUrl);
+        } finally {
+          await fresh.close();
+        }
+      },
+    );
     console.log("\ne2e:smoke passed");
   } catch (error) {
     console.error("\ne2e:smoke failed:", (error as Error).message);

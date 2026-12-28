@@ -1,4 +1,4 @@
-import { Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import type { useColors } from "@/hooks/use-colors";
 
 type Colors = ReturnType<typeof useColors>;
@@ -26,6 +26,7 @@ export function ConciergeStepSummary({
 }) {
   return (
     <View style={{ flex: 1, width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 32 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
       <Text
         accessibilityRole="header"
         style={{
@@ -88,7 +89,7 @@ export function ConciergeStepSummary({
         )}
       </View>
 
-      <View style={{ flex: 1 }} />
+      </ScrollView>
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 32 }}>
         <TouchableOpacity
           activeOpacity={0.7}

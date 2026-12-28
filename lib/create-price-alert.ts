@@ -1,4 +1,5 @@
 import { addAlert } from "@/lib/storage";
+import { newAlertId } from "./alert-state";
 import { schedulePriceAlert } from "@/lib/notifications";
 import type { PriceAlert } from "@/lib/types";
 
@@ -20,22 +21,6 @@ export interface CreatePriceAlertResult {
   reason?: "permission" | "duplicate" | "save_failed";
 }
 
-// Deterministic id: a double-tap or a retry after a failed schedule reuses the
-// same row instead of minting a second alert. `addAlert` also dedupes on
-// product/target/currency/direction, so this is belt-and-braces.
-function alertIdFor(input: CreatePriceAlertInput): string {
-  return [
-    "alert",
-    input.productId,
-    input.distributorId ?? "any",
-    input.direction ?? "drop",
-    input.dropPercent
-      ? `pct${input.dropPercent}-${input.baselinePrice ?? ""}`
-      : input.targetPrice,
-    input.currency,
-  ].join("-");
-}
-
 /**
  * Saves the alert first, then schedules the local notification. Saving first
  * means a denied permission or scheduling failure still leaves a usable
@@ -51,7 +36,8 @@ export async function createPriceAlert(
   const granted = await ensureNotificationPermission();
 
   const alert: PriceAlert = {
-    id: alertIdFor(input),
+    // The same target can have previous triggers. Storage deduplicates live targets.
+    id: newAlertId(),
     productId: input.productId,
     distributorId: input.distributorId,
     targetPrice: input.targetPrice,

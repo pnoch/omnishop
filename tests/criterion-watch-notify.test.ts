@@ -141,8 +141,7 @@ import { checkPriceDropsNow } from "../lib/background-price-check";
 
 beforeEach(() => {
   state.alertsStore.length = 0;
-  // getWatchlist must be non-empty or runPriceCheckCoreInner returns before the
-  // criterion evaluation. Empty listings keeps it from scraping.
+  // Empty listings keep the check from scraping.
   state.watchlistStore = [{ id: "p1", name: "Filler", listings: [] } as unknown as Product];
   state.scheduledNotifications.length = 0;
   state.criterionNotifications.length = 0;
@@ -174,6 +173,15 @@ beforeEach(() => {
 });
 
 describe("criterion watches in the price check", () => {
+  it("notifies once for a catalog match even with an empty watchlist", async () => {
+    state.watchlistStore = [];
+    await checkPriceDropsNow();
+    await checkPriceDropsNow();
+
+    expect(state.criterionNotifications).toHaveLength(1);
+    expect(state.criterionWatches[0]!.seenProductIds).toEqual(["b"]);
+  });
+
   it("notifies about a new matching product and marks it seen", async () => {
     await checkPriceDropsNow();
 

@@ -3,7 +3,7 @@ import { log } from "@shared/log";
 import { storage } from "../storage";
 import { getApiBaseUrl } from "../lib/api-base";
 import { PRODUCT_CATALOG } from "@shared/catalog";
-import type { DistributorListing, PriceAlert, Product } from "../../../lib/types";
+import type { AppSettings, DistributorListing, PriceAlert, Product } from "../../../lib/types";
 import { composeLiveListings } from "../../../lib/live-prices";
 import { fetchListingsWithTimeout } from "../lib/server-prices";
 import { withTimeout } from "../../../lib/with-timeout";
@@ -25,6 +25,7 @@ export function useProductDetailData({
   const [addingToWatchlist, setAddingToWatchlist] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState("USD");
   const [shippingRegion, setShippingRegion] = useState("Asia-Pacific");
+  const [deliverySettings, setDeliverySettings] = useState<AppSettings>();
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [insight, setInsight] = useState<string | null>(null);
   const [insightLoading, setInsightLoading] = useState(false);
@@ -66,6 +67,7 @@ export function useProductDetailData({
       if (loadIdRef.current === myId) {
         setDisplayCurrency(settings.displayCurrency ?? "USD");
         setShippingRegion(settings.shippingRegion ?? "Asia-Pacific");
+        setDeliverySettings(settings);
       }
       if (loadIdRef.current === myId) {
         const map: Record<string, boolean> = {};
@@ -232,6 +234,8 @@ export function useProductDetailData({
     addingToWatchlist,
     displayCurrency,
     shippingRegion,
+    deliverySettings,
+    setDeliverySettings,
     regionFilter,
     setRegionFilter,
     insight,

@@ -37,6 +37,7 @@ export function useBuildOrder() {
           resolveDestination(
             settings?.shipToCountry,
             settings?.displayCurrency,
+            settings,
           ),
         );
         setOptions(

@@ -20,6 +20,16 @@ import { isAutomaticProduct } from "../marketplace";
 import { track } from "../telemetry";
 import type { AppSettings } from "../types";
 
+export async function sendDeliveredNotification({title,body,productId}:{title:string;body:string;productId?:string}) {
+  if(!await ensureNotificationPermission()) return;
+  if(Platform.OS==="web") {
+    const {displayWebNotification}=await import("../web-notifications");
+    displayWebNotification(title,body);
+    return;
+  }
+  await Notifications.scheduleNotificationAsync({content:{title,body,data:{type:"price_drop",productId},sound:true},trigger:immediateTrigger("price")});
+}
+
 /** Checks active price alerts against freshly scraped prices. */
 export async function evaluatePriceAlerts(
   settings: AppSettings,
@@ -97,10 +107,6 @@ for (const alert of activeAlerts) {
       track("alert_suppressed", { reason: anomaly.reason });
       continue;
     }
-    // Re-read alerts to avoid duplicate fire
-    const currentAlerts = await getAlerts();
-    const current = currentAlerts.find((a) => a.id === alert.id);
-    if (current?.triggeredAt) continue;
     // Price crossed target — fire notification and deactivate alert.
     // ensureNotificationPermission handles the web Notification API.
     const granted = await ensureNotificationPermission();
@@ -108,7 +114,7 @@ for (const alert of activeAlerts) {
     // Claim the transition first: a concurrent runner (foreground check
     // vs background task) that already triggered this alert makes
     // deactivateAlert return false, in which case we must not notify.
-    if (!(await deactivateAlert(alert.id, bestPrice))) continue;
+    if (!(await deactivateAlert(alert.id, bestPrice, now, alert))) continue;
     try {
       const title = isRise ? "Price Increase Alert!" : "Price Drop Alert!";
       const body = `${product.name} is now ${formatPrice(bestPrice, alert.currency)} — ${

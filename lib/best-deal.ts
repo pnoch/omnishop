@@ -1,8 +1,14 @@
 import type { DistributorListing } from "./types";
 import { getDistributorById } from "@shared/distributors";
 import { convertPrice, selectBestListing } from "./currency";
+import {
+  rankByLandedCost,
+  type Destination,
+  type LandedCostOptions,
+} from "./landed-cost";
 
 export interface BestDeal {
+  via?: string;
   distributorId: string;
   price: number;
   tax: number;
@@ -10,6 +16,26 @@ export interface BestDeal {
   importEstimate?: number;
   total: number;
   currency: string;
+}
+
+export function bestDeliveryDeal(
+  listings: DistributorListing[],
+  destination: Destination,
+  options: LandedCostOptions,
+  productId?: string,
+): BestDeal | null {
+  const top = rankByLandedCost(listings, destination, options, productId)[0];
+  if (!top) return null;
+  return {
+    distributorId: top.distributorId,
+    via: top.via,
+    price: top.price,
+    tax: top.storeTax,
+    shipping: top.shipping,
+    importEstimate: top.importEstimate,
+    total: top.total,
+    currency: top.currency,
+  };
 }
 
 export function findBestDeal(
@@ -22,7 +48,7 @@ export function findBestDeal(
   for (const listing of listings) {
     if (listing.stockStatus !== "in_stock" || listing.price <= 0) continue;
     const distributor = getDistributorById(listing.distributorId);
-    if (!distributor?.shippingCosts) continue;
+    if (!distributor?.shippingCosts || distributor.shipsOnlyTo) continue;
     const shippingCost = distributor.shippingCosts[destinationRegion];
     if (shippingCost == null) continue;
 
@@ -33,11 +59,10 @@ export function findBestDeal(
     );
     if (price === null) continue;
     // Shipping is denominated in the distributor's native currency — 0 is free shipping, bypass convert
-    const shipping = shippingCost === 0 ? 0 : convertPrice(
-      shippingCost,
-      distributor.currency,
-      displayCurrency,
-    );
+    const shipping =
+      shippingCost === 0
+        ? 0
+        : convertPrice(shippingCost, distributor.currency, displayCurrency);
     if (shipping === null) continue;
     // `??` doesn't sanitize NaN, which would make the landed cost NaN.
     const taxRate =
@@ -64,14 +89,21 @@ export function findBestDeal(
   // fabricating free shipping. With multiple in-stock options and no
   // shipping data, we cannot fairly rank them so return no deal.
   if (!best) {
-    const inStock = listings.filter((l) => l.stockStatus === "in_stock" && l.price > 0);
+    const inStock = listings.filter(
+      (l) => l.stockStatus === "in_stock" && l.price > 0,
+    );
     if (inStock.length !== 1) return best;
     const fallback = findBestInStockListing(listings, displayCurrency);
     if (fallback) {
-      const price = convertPrice(fallback.price, fallback.currency, displayCurrency);
+      const price = convertPrice(
+        fallback.price,
+        fallback.currency,
+        displayCurrency,
+      );
       if (price === null) return best;
       const fallbackTaxRate =
-        typeof fallback.taxRate === "number" && Number.isFinite(fallback.taxRate)
+        typeof fallback.taxRate === "number" &&
+        Number.isFinite(fallback.taxRate)
           ? fallback.taxRate
           : 0;
       const tax = price * fallbackTaxRate;

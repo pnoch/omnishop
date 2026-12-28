@@ -339,6 +339,13 @@ or invalid `lastFinishedAt` on a successful tick, allowing one minute of clock
 skew into the future. During startup, only strict mode fails before the first
 tick finishes. A failed tick always fails the check.
 
+Check `/api/status` under `warmer.nearExpiry` for price refresh quality.
+`successRate` is the fraction of attempted refreshes that succeeded, or
+`null` for an idle tick. After three consecutive nonempty ticks with zero
+successes, smoke logs `WARN status near-expiry`. Inspect distributor health
+and the scraper logs. Idle ticks preserve the warning until a refresh succeeds.
+This warning alone does not fail the workflow or open an incident.
+
 The `Production smoke` workflow runs hourly and via manual dispatch in strict
 mode, and on every push to `main` in non-strict mode. A push can arrive while
 Railway switches to a fresh instance whose first warmer tick is still running;

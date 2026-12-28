@@ -161,7 +161,7 @@ export default function BuildOrderScreen() {
       if (!active) return;
       setWatchlist(items as Product[]);
       setDestination(
-        resolveDestination(settings?.shipToCountry, settings?.displayCurrency),
+        resolveDestination(settings?.shipToCountry, settings?.displayCurrency, settings),
       );
       setOptions(
         landedCostOptions(settings?.taxExempt, settings?.includeImportEstimate),
@@ -263,7 +263,7 @@ export default function BuildOrderScreen() {
             </Text>
             {comparison.split.stores.map((store) => (
               <StoreBreakdown
-                key={store.distributorId}
+                key={`${store.distributorId}:${store.via ?? "direct"}`}
                 store={store}
                 currency={comparison.split.currency}
               />

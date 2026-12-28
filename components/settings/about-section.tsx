@@ -141,8 +141,7 @@ export function AboutSection({ onDataCleared }: { onDataCleared?: () => void } =
                 }
               }
               await clearAllData();
-              // clearAllData doesn't emit a storage change, so tell the screen to
-              // re-read or it keeps showing the just-wiped settings.
+              // The screen also caches the watchlist for scraper status.
               onDataCleared?.();
               if (serverDeleteFailed) {
                 showAlert(

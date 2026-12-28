@@ -189,6 +189,7 @@ const NEAR_EXPIRY_CONCURRENCY = 3;
 const NEAR_EXPIRY_ATTEMPTS_MAX = 5_000;
 const NEAR_EXPIRY_ATTEMPT_TTL_MS = 24 * 60 * 60 * 1000;
 const NEAR_EXPIRY_FAILURE_LIMIT = 3;
+const NEAR_EXPIRY_WARNING_TICKS = 3;
 const NEAR_EXPIRY_FAILURE_BACKOFF_MS = 24 * 60 * 60 * 1000;
 
 export interface NearExpiryStatus {
@@ -196,6 +197,9 @@ export interface NearExpiryStatus {
   refreshed: number;
   failed: number;
   backedOff: number;
+  successRate: number | null;
+  consecutiveFailedTicks: number;
+  degraded: boolean;
 }
 
 interface NearExpiryAttempt {
@@ -293,7 +297,7 @@ function pruneNearExpiryAttempts(now: number): void {
 export async function refreshNearExpiry(now: number): Promise<void> {
   const entries = await listNearExpiry(now, PRICE_TTL_MS - WARMER_LEAD_MS);
   const ordered = orderNearExpiryEntries(entries, nearExpiryAttempts);
-  const status: NearExpiryStatus = {
+  const status = {
     attempted: 0,
     refreshed: 0,
     failed: 0,
@@ -335,7 +339,17 @@ export async function refreshNearExpiry(now: number): Promise<void> {
       recordNearExpiryResult(wave[index]!, result !== null, now);
     });
   }
-  nearExpiryLast = status;
+  // Idle and fully backed-off ticks provide no evidence of failure or recovery.
+  let consecutiveFailedTicks = nearExpiryLast?.consecutiveFailedTicks ?? 0;
+  if (status.attempted > 0) {
+    consecutiveFailedTicks = status.refreshed > 0 ? 0 : consecutiveFailedTicks + 1;
+  }
+  nearExpiryLast = {
+    ...status,
+    successRate: status.attempted > 0 ? status.refreshed / status.attempted : null,
+    consecutiveFailedTicks,
+    degraded: consecutiveFailedTicks >= NEAR_EXPIRY_WARNING_TICKS,
+  };
   pruneNearExpiryAttempts(now);
 }
 
@@ -432,7 +446,7 @@ export function getWarmerStatus(): WarmerStatus {
   return {
     ...warmerStatus,
     steps: warmerStatus.steps.map((step) => ({ ...step })),
-    nearExpiry: nearExpiryLast ? { ...nearExpiryLast } : null,
+    nearExpiry: getNearExpiryStatus(),
   };
 }
 

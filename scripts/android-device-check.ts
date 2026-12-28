@@ -85,7 +85,7 @@ function tap(serial: string, node: UiNode, label: string): void {
 
 function screenSize(serial: string): { width: number; height: number } {
   const output = adb(serial, ["shell", "wm", "size"]).stdout;
-  const match = /(\d+)x(\d+)/.exec(output);
+  const match = /Override size: (\d+)x(\d+)/.exec(output) ?? /(\d+)x(\d+)/.exec(output);
   return match
     ? { width: Number(match[1]), height: Number(match[2]) }
     : { width: 1080, height: 2400 };
@@ -222,6 +222,10 @@ function main(): void {
   }
 
   const running = serviceRunning();
+  const bridgeLog = adb(serial, ["shell", "logcat", "-d", "ReactNativeJS:W", "*:S"]).stdout;
+  if (bridgeLog.includes("[BackgroundService] start failed")) {
+    throw new Error("Android rejected the background refresh start call. Check ReactNativeJS logs.");
+  }
   const notifications = adb(serial, ["shell", "dumpsys", "notification", "--noredact"]).stdout;
   const channel = notifications.includes("omnishop_background_refresh");
   console.log(`  foreground service: ${running ? "running" : "NOT running"}`);

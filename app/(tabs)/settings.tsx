@@ -310,6 +310,7 @@ export default function SettingsScreen() {
         onJump={jumpToSection}
       />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         ref={scrollRef}
         showsVerticalScrollIndicator={true}
         onScroll={handleScroll}
@@ -373,7 +374,7 @@ export default function SettingsScreen() {
 
         <View onLayout={handleSectionLayout("notifications")}>
         <NotificationsSection
-          key={settings.alertWebhookUrl ?? ""}
+          key={`${user?.id ?? "local"}|${settings.alertWebhookUrl ?? ""}`}
           settings={settings}
           updateSetting={updateSetting}
           onTestNotification={handleTestNotification}
@@ -420,7 +421,7 @@ export default function SettingsScreen() {
 
         <View onLayout={handleSectionLayout("advanced")}>
         <LlmSettingsSection
-          key={`${settings.llmApiKey ?? ""}|${settings.llmModel ?? ""}|${settings.llmOllamaUrl ?? ""}`}
+          key={`${user?.id ?? "local"}|${settings.llmApiKey ?? ""}|${settings.llmModel ?? ""}|${settings.llmOllamaUrl ?? ""}`}
           settings={settings}
           onUpdate={updateSetting}
         />

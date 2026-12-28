@@ -30,7 +30,7 @@ export function useSourcing() {
     (watchlist: Product[], settings: AppSettings | null) => {
       setProducts(watchlist);
       setDestination(
-        resolveDestination(settings?.shipToCountry, settings?.displayCurrency),
+        resolveDestination(settings?.shipToCountry, settings?.displayCurrency, settings),
       );
       setOptions(
         landedCostOptions(

@@ -58,7 +58,12 @@ function run(
   });
 }
 
-function deployment(warm: boolean | null, fail = false, lastFinishedAt: number | null = Date.now()): Handler {
+function deployment(
+  warm: boolean | null,
+  fail = false,
+  lastFinishedAt: number | null = Date.now(),
+  nearExpiry?: { degraded: boolean; consecutiveFailedTicks: number; successRate: number },
+): Handler {
   return (request, response) => {
     const url = request.url ?? "";
     if (fail) return json(response, 500, { ok: false });
@@ -70,7 +75,7 @@ function deployment(warm: boolean | null, fail = false, lastFinishedAt: number |
         ok: true,
         db: "ok",
         node: "v22.22.2",
-        warmer: { lastOk: warm, lastFinishedAt: warm === null ? null : lastFinishedAt },
+        warmer: { lastOk: warm, lastFinishedAt: warm === null ? null : lastFinishedAt, nearExpiry },
       });
     }
     if (url === "/api/trpc/fx.get") {
@@ -114,6 +119,23 @@ afterAll(async () => {
 });
 
 describe("production smoke", () => {
+  it("warns separately when near-expiry refreshes consistently fail", async () => {
+    const server = await start(deployment(true, false, Date.now(), {
+      degraded: true,
+      consecutiveFailedTicks: 3,
+      successRate: 0,
+    }));
+    try {
+      const result = await run(server.base);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("WARN status near-expiry");
+      expect(result.stdout).toContain("3 consecutive");
+      expect(result.stdout).toContain("warmer ok");
+    } finally {
+      await server.close();
+    }
+  });
+
   it.each([
     [Date.now() - 16 * 60_000, "stale"],
     [null, "invalid lastFinishedAt"],

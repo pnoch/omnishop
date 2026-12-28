@@ -13,6 +13,15 @@ const settings = {
 } as unknown as AppSettings;
 
 describe("LandedCostSection", () => {
+  it("saves warehouse rates separately from the final destination", () => {
+    const update = vi.fn();
+    render(<LandedCostSection settings={settings} update={update} />);
+    fireEvent.change(screen.getByLabelText("Add warehouse country"), {target:{value:"SG"}});
+    fireEvent.change(screen.getByLabelText("Singapore flat fee"), {target:{value:"5"}});
+    fireEvent.change(screen.getByLabelText("Singapore per kg"), {target:{value:"2"}});
+    fireEvent.click(screen.getByText("Save forwarding countries"));
+    expect(update).toHaveBeenCalledWith({forwardersByDestination:{TH:[{country:"SG",currency:"USD",flat:5,perKg:2}]}});
+  });
   it("shows the configured destination", () => {
     render(<LandedCostSection settings={settings} update={() => {}} />);
     expect(screen.getByLabelText("Ship to country")).toHaveValue("TH");

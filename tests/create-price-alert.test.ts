@@ -49,22 +49,17 @@ describe("createPriceAlert", () => {
     const result = await createPriceAlert(input);
     expect(result.saved).toBe(true);
     expect(result.scheduled).toBe(true);
-    expect(result.alert?.id).toBe(
-      "alert-p1-dist-1-drop-100-USD",
-    );
+    expect(result.alert).toMatchObject({ distributorId: "dist-1", targetPrice: 100 });
     expect(state.added).toHaveLength(1);
   });
 
-  it("stores the percentage baseline and includes it in the id", async () => {
+  it("stores the percentage baseline", async () => {
     const result = await createPriceAlert({
       ...input,
       targetPrice: 90,
       dropPercent: 10,
       baselinePrice: 100,
     });
-    expect(result.alert?.id).toBe(
-      "alert-p1-dist-1-drop-pct10-100-USD",
-    );
     expect(result.alert).toMatchObject({
       targetPrice: 90,
       dropPercent: 10,
@@ -90,7 +85,7 @@ describe("createPriceAlert", () => {
     expect(result.saved).toBe(true);
     expect(result.scheduled).toBe(false);
     expect(result.reason).toBe("permission");
-    expect(result.alert?.id).toBe("alert-p1-dist-1-drop-100-USD");
+    expect(result.alert?.id).toMatch(/^alert-/);
     expect(state.added).toHaveLength(1);
   });
 
@@ -122,9 +117,9 @@ describe("createPriceAlert", () => {
     });
   });
 
-  it("uses a deterministic id for the same target", async () => {
+  it("gives a replacement a distinct id so it cannot mutate the original history", async () => {
     const first = await createPriceAlert(input);
     const second = await createPriceAlert(input);
-    expect(first.alert?.id).toBe(second.alert?.id);
+    expect(first.alert?.id).not.toBe(second.alert?.id);
   });
 });

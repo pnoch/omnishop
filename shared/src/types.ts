@@ -44,6 +44,9 @@ export interface Distributor {
   notes?: string;
   currency: string; // native currency for shipping costs
   shippingCosts?: Record<string, number>; // destination region → shipping cost in distributor's currency
+  /** Explicit seller policy only. A missing shipping rate is not a restriction. */
+  shipsOnlyTo?: string[];
+  forwardingProhibited?: boolean;
   /**
    * How the store taxes an international order:
    * - "export-exempt": sells internationally without tax (price is ex-VAT).
@@ -190,6 +193,21 @@ export interface NotificationHistoryEntry {
   read: boolean;
 }
 
+export interface Forwarder {
+  country: string;
+  currency: string;
+  flat?: number;
+  perKg?: number;
+}
+
+export interface ParcelEstimate {
+  dimensions?: { length: string; width: string; height: string; divisor: string };
+  deliveredTarget?: string;
+  sellerQuotes?: Record<string, string>;
+  weight: string;
+  quotes: Record<string, string>;
+}
+
 export interface AppSettings {
   theme: "light" | "dark" | "auto";
   displayCurrency: string;
@@ -229,6 +247,8 @@ export interface AppSettings {
   alertWebhookUrl?: string;
   /** ISO-3166 alpha-2 country the user ships to (landed-cost destination). */
   shipToCountry?: string;
+  forwardersByDestination?: Record<string, Forwarder[]>;
+  parcelEstimates?: Record<string, ParcelEstimate>;
   /** Business/reseller with a VAT/EORI number: omit all tax from landed cost. */
   taxExempt?: boolean;
   /** Add the destination duty/VAT estimate to the displayed total (default off). */

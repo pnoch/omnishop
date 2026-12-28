@@ -139,6 +139,29 @@ describe("rediscoverProduct", () => {
     vi.useRealTimers();
   });
 
+  it("rechecks every distributor after a completed miss and starts a new checkpoint", async () => {
+    const storage = { updateProductListings: vi.fn(async () => {}) };
+    const onProgress = vi.fn();
+    const result = await rediscoverProduct({
+      storage,
+      productId: "p",
+      modelNumber: "M",
+      completedDistributorIds: ["d1", "d2", "d3"],
+      onProgress,
+      discover: async (_, opts) => {
+        expect(opts.parserIds).toEqual(["d1", "d2", "d3"]);
+        const hit = { distributorId: "d1" } as DistributorListing;
+        await opts.onResult?.("d1", hit, false);
+        return [hit];
+      },
+    });
+    expect(result.discovered).toBe(1);
+    expect(onProgress).toHaveBeenNthCalledWith(1, 0, 3);
+    expect(storage.updateProductListings).toHaveBeenCalledWith("p", [{ distributorId: "d1" }], {
+      modelNumber: "M", completedDistributorIds: ["d1"],
+    });
+  });
+
   it("retries only distributors that have not completed", async () => {
     const discover = vi.fn(async () => []);
     await rediscoverProduct({

@@ -1,4 +1,8 @@
 import { useNavigate } from "react-router";
+import { useState } from "react";
+import { UsedParts } from "../components/search/UsedParts";
+import { retailerSearchLinks } from "@shared/distributors";
+import { externalLinkHandler } from "../lib/open-external";
 import { useCatalogSearch } from "../hooks/use-catalog-search";
 import { TagPickerDialog } from "../components/search/TagPickerDialog";
 import { BulkImportDialog } from "../components/search/BulkImportDialog";
@@ -10,6 +14,7 @@ import { RECENT_KEY, recordRecent } from "../components/search-chrome";
 
 export function Search() {
   const navigate = useNavigate();
+  const [parts, setParts] = useState(false);
   const search = useCatalogSearch({
     onAdded: () => navigate("/watchlist"),
     onDiscovered: (productId) => navigate(`/product/${productId}`),
@@ -17,63 +22,96 @@ export function Search() {
 
   return (
     <div className="p-6 space-y-4 max-w-4xl mx-auto">
-      <SearchHeader
-        query={search.query}
-        onQuery={search.setQuery}
-        recentSearches={search.recentSearches}
-        onRecent={search.setQuery}
-        onClearRecent={() => {
-          localStorage.removeItem(RECENT_KEY);
-          search.setRecentSearches([]);
-        }}
-        onBulkOpen={() => search.setBulkOpen(true)}
-        onManualOpen={() => search.openManual(search.query)}
-        inputRef={search.inputRef}
-        onEnter={() => search.setRecentSearches(recordRecent(search.query))}
-        discoveredCount={search.discoveredProducts.length}
-      />
+      <button
+        className="text-sm font-medium underline"
+        onClick={() => setParts(!parts)}
+      >
+        {parts ? "Back to catalog" : "Used car parts"}
+      </button>
+      {parts ? (
+        <UsedParts onAdded={() => navigate("/watchlist")} />
+      ) : (
+        <>
+          <SearchHeader
+            query={search.query}
+            onQuery={search.setQuery}
+            recentSearches={search.recentSearches}
+            onRecent={search.setQuery}
+            onClearRecent={() => {
+              localStorage.removeItem(RECENT_KEY);
+              search.setRecentSearches([]);
+            }}
+            onBulkOpen={() => search.setBulkOpen(true)}
+            onManualOpen={() => search.openManual(search.query)}
+            inputRef={search.inputRef}
+            onEnter={() => search.setRecentSearches(recordRecent(search.query))}
+            discoveredCount={search.discoveredProducts.length}
+          />
 
-      <SearchFilters
-        tagDefinitions={search.tagDefinitions}
-        searchTagIds={search.searchTagIds}
-        searchTagMode={search.searchTagMode}
-        tagCounts={search.tagCounts}
-        onToggleTag={(id) =>
-          search.setSearchTagIds((prev) =>
-            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-          )
-        }
-        onChangeTagMode={search.setSearchTagMode}
-        onClearTags={() => search.setSearchTagIds([])}
-        categories={search.categories}
-        selectedCategory={search.selectedCategory}
-        onSelectCategory={search.setSelectedCategory}
-        brands={search.brands}
-        selectedBrand={search.selectedBrand}
-        onSelectBrand={search.setSelectedBrand}
-        catalogSort={search.catalogSort}
-        onCatalogSort={search.setCatalogSort}
-        resultCount={search.sortedResults.length}
-        query={search.query}
-      />
+          <SearchFilters
+            tagDefinitions={search.tagDefinitions}
+            searchTagIds={search.searchTagIds}
+            searchTagMode={search.searchTagMode}
+            tagCounts={search.tagCounts}
+            onToggleTag={(id) =>
+              search.setSearchTagIds((prev) =>
+                prev.includes(id)
+                  ? prev.filter((x) => x !== id)
+                  : [...prev, id],
+              )
+            }
+            onChangeTagMode={search.setSearchTagMode}
+            onClearTags={() => search.setSearchTagIds([])}
+            categories={search.categories}
+            selectedCategory={search.selectedCategory}
+            onSelectCategory={search.setSelectedCategory}
+            brands={search.brands}
+            selectedBrand={search.selectedBrand}
+            onSelectBrand={search.setSelectedBrand}
+            catalogSort={search.catalogSort}
+            onCatalogSort={search.setCatalogSort}
+            resultCount={search.sortedResults.length}
+            query={search.query}
+          />
 
-      <SearchResults
-        results={search.sortedResults}
-        trackedIds={search.trackedIds}
-        pendingTags={search.pendingTags}
-        tagDefinitions={search.tagDefinitions}
-        query={search.query}
-        searchTagIds={search.searchTagIds}
-        discovering={search.discovering}
-        discoverError={search.discoverError}
-        onOpen={(productId) => navigate(`/product/${productId}`)}
-        onAdd={(product) => void search.handleAdd(product)}
-        onAssignTags={search.setTagPickerFor}
-        onDiscover={() => void search.handleDiscover()}
-      />
-
+          {retailerSearchLinks(search.query).length > 0 && (
+            <details className="my-3 text-sm">
+              <summary>
+                Search other stores (external links, no monitoring)
+              </summary>
+              {retailerSearchLinks(search.query).map((link) => (
+                <a
+                  className="block py-2 underline"
+                  key={link.name}
+                  href={link.url}
+                  onClick={externalLinkHandler(link.url)}
+                >
+                  {link.name} · {link.note}
+                </a>
+              ))}
+            </details>
+          )}
+          <SearchResults
+            results={search.sortedResults}
+            trackedIds={search.trackedIds}
+            pendingTags={search.pendingTags}
+            tagDefinitions={search.tagDefinitions}
+            query={search.query}
+            searchTagIds={search.searchTagIds}
+            discovering={search.discovering}
+            discoverError={search.discoverError}
+            onOpen={(productId) => navigate(`/product/${productId}`)}
+            onAdd={(product) => void search.handleAdd(product)}
+            onAssignTags={search.setTagPickerFor}
+            onDiscover={() => void search.handleDiscover()}
+          />
+        </>
+      )}
       {search.toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg text-sm shadow-lg">
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg text-sm shadow-lg"
+        >
           {search.toast}
         </div>
       )}

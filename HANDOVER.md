@@ -1,6 +1,6 @@
 # Handover — OmniShop (continue in a new session)
 
-**Updated:** 2026-12-27 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Updated:** 2026-12-28 · **Version:** `5.32.69` · **Android:** versionCode 80
 **Repo:** `/home/pnoch/Development/omnishop` · `git status -sb` and `git log -1` show the current checkout.
 **CI baseline:** `aa035ec9` passed check, docker, and rust in [run 52038948144](https://github.com/pnoch/omnishop/actions/runs/52038948144).
 
@@ -13,15 +13,15 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,655 tests** (641 files, 113 DB-gated skips); coverage 84.4/76.7/84.0/86.8
+- **4,720 tests** (646 passing files, 113 DB-gated skips); coverage 84.7/77.1/84.7/87.1
   against gates 70/66/71.5/71.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
 - **The only real blocker is credentials.** Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **The current Android build is current** (rebuilt 2026-12-27 with the latest
-  app JS, Expo 58.1.5 and dependency fixes): AAB `0f3e9ea3…`, versionCode 80,
-  preflight 12/12, x86_64 device check passed on Android 14. It has **not**
+- **Local Android build** (rebuilt 2026-12-28 with the app-wide fixes):
+  AAB `b83084d6…`, versionCode 80,
+  preflight 12/12, forwarding tested on Android 15. It has **not**
   been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
   name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
@@ -43,17 +43,17 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 641 files, **4,655 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 646 passing files, **4,720 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
-| `pnpm --dir desktop test` | 84 files, 380 tests |
+| `pnpm --dir desktop test` | 86 files, 386 tests |
 | `pnpm test:rust` | desktop Tauri tests pass |
-| Coverage | 84.4% stmts / 76.7% branch / 84.0% func / 86.8% lines (gates 70/66/71.5/71) |
+| Coverage | 84.7% stmts / 77.1% branch / 84.7% func / 87.1% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · accessibility 11 routes × 2 viewports · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Android | AAB `0f3e9ea3…`, APK `0635597a…`; preflight 12/12; x86_64 device check PASS |
+| Local Android | AAB `b83084d6…`, APK `8dff85be…`; preflight 12/12; Android 15 emulator check passed |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -176,7 +176,7 @@ with its fix.
 ## 5. Blocked on external inputs (nothing to code until these exist)
 
 1. **Play Console account** — the longest lead. The signed AAB is ready
-   (versionCode 80, `0f3e9ea3…`), passes preflight 12/12 including bundletool,
+   (versionCode 80, `b83084d6…`), passes preflight 12/12 including bundletool,
    targetSdk 36, arm64 + armv7. Click-path and all form answers:
    `docs/play-submission.md`; data-safety evidence:
    `docs/play-data-safety-audit.md`. Assets: `pnpm store:assets`.
@@ -405,12 +405,13 @@ Gradle task.
 - **Signing identity (preserved):** `CN=Product Stock Finder`,
   SHA-256 `3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`,
   SHA-1 `4A:0C:EA:4A:7B:34:85:34:F5:32:46:E8:E2:F0:E1:F7:00:E9:3B:12`.
-- **Current artifacts (2026-12-27):**
-  - AAB `0f3e9ea35312cbd183ca1f9604ba3b07a585a6c55f2bdaf186df0e1df44281fe`
-  - APK `0635597ae5606f42d2eb616dfa967782c59171215000f78e18a916f98cd38471`
+- **Local artifacts (2026-12-28, unpublished):**
+  - AAB `b83084d6da8eb29b2e1deaed3ba05b103cfceb8ccfbb0d19bef83bf876b4b1d8`
+  - APK `8dff85beaaa7a74809cee0d4a08983e191043c8dbd39321ffb52b988da61217f`
   - versionCode 80, targetSdk 36, arm64-v8a + armeabi-v7a. Rebuilt with the
-    latest app JS and Expo 58.1.5; preflight 12/12 and the temporary x86_64
-    build passed the device check on Android 14.
+    latest app JS and Expo 58.1.5; preflight 12/12. The previous x86_64
+    build passed the device check on Android 15 and 16. An accelerated Android 15
+    dataSync timeout stopped the service while the app process stayed alive.
 - **Backups:** release tag `db-backups` (prerelease, 7 assets); newest
   `omnishop-20261226-022852.sql.gz.enc` (restored 25 tables, users=1,
   price_cache=496); artifacts expire in 30 days, release assets do not.

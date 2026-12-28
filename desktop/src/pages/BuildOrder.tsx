@@ -174,7 +174,7 @@ export function BuildOrder() {
             <h2 className="text-base font-semibold">Per-store breakdown</h2>
             {comparison.split.stores.map((store) => (
               <StoreCard
-                key={store.distributorId}
+                key={`${store.distributorId}:${store.via ?? "direct"}`}
                 store={store}
                 currency={comparison.split.currency}
               />

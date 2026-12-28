@@ -52,6 +52,7 @@ vi.mock("expo-haptics", () => ({ impactAsync: vi.fn(), notificationAsync: vi.fn(
 import { DistributorListingSection } from "../components/product/distributor-listing-section";
 
 const baseProps = {
+  isTracked: true,
   sortedListings: [], visibleListings: [], bestInStockListing: null,
   product: { id: "p1", name: "CRS804", listings: [] },
   insight: null, insightLoading: false, regionFilter: "All", regions: [],
@@ -68,6 +69,18 @@ afterEach(() => {
 });
 
 describe("listing empty state", () => {
+  it("offers watchlist guidance before enabling price discovery for catalog products", () => {
+    const onFindPrices = vi.fn();
+    const props = { ...(baseProps as any), onFindPrices, onWatchAny: vi.fn() };
+    const { rerender } = render(<DistributorListingSection {...props} isTracked={false} />);
+    expect(screen.queryByRole("button", { name: "Find prices" })).toBeNull();
+    expect(screen.getByText(/add this product to your watchlist/i)).toBeTruthy();
+    expect(screen.queryByText(/Watch anyway/i)).toBeNull();
+    rerender(<DistributorListingSection {...props} isTracked />);
+    fireEvent.click(screen.getByRole("button", { name: "Find prices" }));
+    expect(onFindPrices).toHaveBeenCalledTimes(1);
+  });
+
   it("renders Watch anyway and calls onWatchAny", () => {
     const onWatchAny = vi.fn();
     render(<DistributorListingSection {...(baseProps as any)} onWatchAny={onWatchAny} watchingAny={false} />);

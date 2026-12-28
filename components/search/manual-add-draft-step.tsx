@@ -8,12 +8,10 @@ import {
 } from "react-native";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { formatPrice } from "@shared/currency";
-import {
-  marketplaceBrandName,
-  marketplaceCurrency,
-} from "@/lib/marketplace";
+import { marketplaceBrandName, marketplaceCurrency } from "@/lib/marketplace";
 import type { MarketplaceIdentity } from "@/shared/marketplace-url";
 import type { EbaySearchListing } from "@/shared/ebay-search";
+import type { RrrSearchListing } from "@/shared/rrr-search";
 import type { useColors } from "@/hooks/use-colors";
 import {
   fieldStyle,
@@ -30,6 +28,7 @@ export function ManualAddDraftStep({
   onDraftChange,
   marketplace,
   initialEbayListing,
+  initialRrrListing,
   variant,
   onVariantChange,
   seller,
@@ -50,6 +49,7 @@ export function ManualAddDraftStep({
   onDraftChange: (draft: Draft) => void;
   marketplace: MarketplaceIdentity | null;
   initialEbayListing?: EbaySearchListing;
+  initialRrrListing?: RrrSearchListing;
   variant: string;
   onVariantChange: (value: string) => void;
   seller: string;
@@ -68,7 +68,9 @@ export function ManualAddDraftStep({
   return (
     <ScrollView>
       {aiFailed && (
-        <Text style={{ color: colors.warningText, fontSize: 12, marginBottom: 10 }}>
+        <Text
+          style={{ color: colors.warningText, fontSize: 12, marginBottom: 10 }}
+        >
           Couldn&apos;t reach the AI — please fill in the details manually.
         </Text>
       )}
@@ -85,17 +87,34 @@ export function ManualAddDraftStep({
       {marketplace ? (
         <>
           <Text style={{ color: colors.muted, marginBottom: 12 }}>
-            {marketplaceSummary(marketplace)}{"\n"}
+            {marketplaceSummary(marketplace)}
+            {"\n"}
             {marketplaceConfirmNote(marketplace)}
-            {initialEbayListing?.price !== null && initialEbayListing?.price !== undefined && initialEbayListing.currency
-              ? `\nSearch price: ${formatPrice(initialEbayListing.price, initialEbayListing.currency)}${initialEbayListing.currency !== "USD" ? ". This is the displayed search currency. Enter the item's USD price below; do not copy this number as USD." : ". Confirm the current listing price before saving."}`
-              : ""}
+            {(() => {
+              const listing = initialEbayListing ?? initialRrrListing;
+              if (
+                !listing ||
+                listing.price === null ||
+                listing.price === undefined ||
+                !listing.currency
+              )
+                return "";
+              const expected = marketplaceCurrency(marketplace.platform);
+              return `\nSearch price: ${formatPrice(listing.price, listing.currency)}${listing.currency !== expected ? `. This is the displayed search currency. Enter the item's ${expected} price below; do not copy this number as ${expected}.` : ". Confirm the current listing price before saving."}`;
+            })()}
           </Text>
-          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8, fontWeight: "600" }}>
+          <Text
+            style={{
+              color: colors.muted,
+              fontSize: 13,
+              marginBottom: 8,
+              fontWeight: "600",
+            }}
+          >
             Market
           </Text>
           <View
-            accessibilityLabel={`Market: ${marketplace.platform === "ebay" ? "United States, US dollar" : "Thailand, Thai baht"}`}
+            accessibilityLabel={`Market: ${marketplace.platform === "ebay" ? "United States, US dollar" : marketplace.platform === "rrr" ? "RRR Europe, euro" : "Thailand, Thai baht"}`}
             style={{
               backgroundColor: colors.surface,
               borderRadius: 14,
@@ -107,12 +126,44 @@ export function ManualAddDraftStep({
             }}
           >
             <Text style={{ color: colors.foreground, fontSize: 14 }}>
-              {marketplace.platform === "ebay" ? "United States · USD" : "Thailand · THB"}
+              {marketplace.platform === "ebay"
+                ? "United States · USD"
+                : marketplace.platform === "rrr"
+                  ? "RRR Europe · EUR"
+                  : "Thailand · THB"}
             </Text>
           </View>
-          <TextInput value={variant} onChangeText={onVariantChange} placeholder={marketplace.platform === "facebook" || marketplace.platform === "ebay" ? "Variant (optional)" : "Selected variant (or Single option)"} accessibilityLabel="Selected variant" placeholderTextColor={colors.muted} style={fieldStyle(colors)} />
-          <TextInput value={seller} onChangeText={onSellerChange} placeholder="Seller" accessibilityLabel="Seller" placeholderTextColor={colors.muted} style={fieldStyle(colors)} />
-          <TextInput value={manualPrice} onChangeText={onManualPriceChange} placeholder={`Manually entered price (${marketplaceCurrency(marketplace.platform)})`} accessibilityLabel={`Manual ${marketplaceCurrency(marketplace.platform)} price`} keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={fieldStyle(colors)} />
+          <TextInput
+            value={variant}
+            onChangeText={onVariantChange}
+            placeholder={
+              marketplace.platform === "facebook" ||
+              marketplace.platform === "ebay" ||
+              marketplace.platform === "rrr"
+                ? "Variant (optional)"
+                : "Selected variant (or Single option)"
+            }
+            accessibilityLabel="Selected variant"
+            placeholderTextColor={colors.muted}
+            style={fieldStyle(colors)}
+          />
+          <TextInput
+            value={seller}
+            onChangeText={onSellerChange}
+            placeholder="Seller"
+            accessibilityLabel="Seller"
+            placeholderTextColor={colors.muted}
+            style={fieldStyle(colors)}
+          />
+          <TextInput
+            value={manualPrice}
+            onChangeText={onManualPriceChange}
+            placeholder={`Manually entered price (${marketplaceCurrency(marketplace.platform)})`}
+            accessibilityLabel={`Manual ${marketplaceCurrency(marketplace.platform)} price`}
+            keyboardType="decimal-pad"
+            placeholderTextColor={colors.muted}
+            style={fieldStyle(colors)}
+          />
         </>
       ) : (
         <>
@@ -171,7 +222,11 @@ export function ManualAddDraftStep({
           gap: 8,
           marginBottom: 12,
         }}
-        accessibilityLabel={marketplace ? `Save manual ${marketplaceBrandName(marketplace.platform)} product` : "Add and search distributors"}
+        accessibilityLabel={
+          marketplace
+            ? `Save manual ${marketplaceBrandName(marketplace.platform)} product`
+            : "Add and search distributors"
+        }
         accessibilityRole="button"
         accessibilityState={{ disabled: !canAdd || adding }}
       >
@@ -181,7 +236,9 @@ export function ManualAddDraftStep({
           <>
             <IconSymbol name="plus.circle.fill" size={18} color="#fff" />
             <Text style={{ color: "#fff", fontWeight: "600", fontSize: 15 }}>
-              {marketplace ? `Save Manual ${marketplaceBrandName(marketplace.platform)} Product` : "Add & Search Distributors"}
+              {marketplace
+                ? `Save Manual ${marketplaceBrandName(marketplace.platform)} Product`
+                : "Add & Search Distributors"}
             </Text>
           </>
         )}
@@ -190,13 +247,15 @@ export function ManualAddDraftStep({
         activeOpacity={0.7}
         onPress={onBack}
         disabled={parsing || adding}
-        style={{ alignItems: "center", paddingVertical: 6, opacity: parsing || adding ? 0.5 : 1 }}
+        style={{
+          alignItems: "center",
+          paddingVertical: 6,
+          opacity: parsing || adding ? 0.5 : 1,
+        }}
         accessibilityLabel="Back to paste"
         accessibilityRole="button"
       >
-        <Text style={{ color: colors.muted, fontSize: 13 }}>
-          Back to paste
-        </Text>
+        <Text style={{ color: colors.muted, fontSize: 13 }}>Back to paste</Text>
       </TouchableOpacity>
       {adding ? (
         <TouchableOpacity
@@ -206,9 +265,7 @@ export function ManualAddDraftStep({
           accessibilityLabel="Cancel"
           accessibilityRole="button"
         >
-          <Text style={{ color: colors.muted, fontSize: 13 }}>
-            Cancel
-          </Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>Cancel</Text>
         </TouchableOpacity>
       ) : null}
     </ScrollView>

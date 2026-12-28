@@ -170,6 +170,7 @@ export async function rediscoverProduct(deps: {
   if (isMarketplaceKey(modelNumber)) return { discovered: 0, timedOut: false };
   const parserIds = getAllParserIds();
   const completed = new Set(completedDistributorIds.filter((id) => parserIds.includes(id)));
+  if (completed.size === parserIds.length) completed.clear();
   const remaining = parserIds.filter((id) => !completed.has(id));
   if (remaining.length === 0) return { discovered: 0, timedOut: false };
   const controller = new AbortController();

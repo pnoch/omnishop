@@ -213,6 +213,18 @@ describe("syncDesktopNotifications", () => {
     expect(alerts[0]!.triggeredPrice).toBe(480);
   });
 
+  it.each(["snooze", "rearm"])("drops pending price events after %s", async (action) => {
+    await storage.addAlert({ id: "a1", productId: "p1", targetPrice: 500, currency: "USD",
+      isActive: true, createdAt: "2020-01-01" });
+    if (action === "snooze") await storage.snoozeAlert("a1", 1);
+    else await storage.rearmAlert("a1");
+    state.pulled = [{ id: "old", type: "price_rise", alertId: "a1", title: "Rise", body: "old", createdAt: Date.now() - 60000 }];
+    await syncDesktopNotifications();
+    expect(state.notifications).toEqual([]);
+    expect(await storage.getNotificationHistory()).toEqual([]);
+    expect((await storage.getAlerts())[0]?.isActive).toBe(true);
+  });
+
   it("skips stale price_drop notifications for already-inactive alerts", async () => {
     await storage.addAlert({
       id: "a1",
@@ -237,7 +249,7 @@ describe("syncDesktopNotifications", () => {
     await syncDesktopNotifications();
     expect(state.notifications).toEqual([]);
     const alerts = await storage.getAlerts();
-    expect(alerts[0]!.triggeredPrice).toBe(480);
+    expect(alerts[0]!.triggeredPrice).toBeUndefined();
   });
 
   it("continues processing remaining events when one render fails", async () => {

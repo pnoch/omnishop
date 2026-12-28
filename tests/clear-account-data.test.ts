@@ -6,7 +6,7 @@ import { createStorage } from "../lib/storage";
 
 function makeStorage() {
   const m = new Map<string, string>();
-  const storage = createStorage({
+  const adapter = {
     getItem: async (k: string) => m.get(k) ?? null,
     setItem: async (k: string, v: string) => {
       m.set(k, v);
@@ -17,12 +17,47 @@ function makeStorage() {
     multiRemove: async (keys: string[]) => {
       keys.forEach((k) => m.delete(k));
     },
-  });
-  return { storage, map: m };
+  };
+  return { storage: createStorage(adapter), map: m, adapter };
 }
 
 describe("clearAccountData vs clearAllData", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  for (const wipe of ["clearAccountData", "clearAllData"] as const) {
+    it(`${wipe} refreshes settings observers without scheduling sync`, async () => {
+      const { storage } = makeStorage();
+      await storage.updateSettings({ llmApiKey: "private", alertWebhookUrl: "secret" });
+      const sync = vi.fn();
+      storage.setOnChange(sync);
+      const reads: ReturnType<typeof storage.getSettings>[] = [];
+      storage.subscribeToStorageChanges((collection, itemId) => {
+        if (collection === "settings" && itemId === "reset") reads.push(storage.getSettings());
+      });
+      await storage[wipe]();
+      expect(reads).toHaveLength(1);
+      expect((await reads[0]).llmApiKey).toBeUndefined();
+      expect((await reads[0]).alertWebhookUrl).toBe("");
+      expect(sync).not.toHaveBeenCalled();
+    });
+
+    it(`${wipe} releases queued storage for new writes after failure`, async () => {
+      const { storage, adapter } = makeStorage();
+      vi.spyOn(adapter, "multiRemove").mockRejectedValueOnce(new Error("offline"));
+      await expect(storage[wipe]()).rejects.toThrow("offline");
+      await storage.updateSettings({ theme: "dark" });
+      expect((await storage.getSettings()).theme).toBe("dark");
+    });
+  }
+
+  it("still scrubs credentials if removing collections fails on logout", async () => {
+    const { storage, adapter } = makeStorage();
+    await storage.updateSettings({ llmApiKey: "private", alertWebhookUrl: "secret" });
+    vi.spyOn(adapter, "multiRemove").mockRejectedValueOnce(new Error("offline"));
+    await expect(storage.clearAccountData()).rejects.toThrow("offline");
+    expect((await storage.getSettings()).llmApiKey).toBeUndefined();
+    expect((await storage.getSettings()).alertWebhookUrl).toBe("");
+  });
 
   it("clearAccountData preserves device-local preferences", async () => {
     const { storage } = makeStorage();
