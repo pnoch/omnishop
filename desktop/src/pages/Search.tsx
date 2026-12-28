@@ -23,7 +23,7 @@ export function Search() {
   return (
     <div className="p-6 space-y-4 max-w-4xl mx-auto">
       <button
-        className="text-sm font-medium underline"
+        className="inline-flex min-h-11 items-center text-sm font-medium underline"
         onClick={() => setParts(!parts)}
       >
         {parts ? "Back to catalog" : "Used car parts"}
