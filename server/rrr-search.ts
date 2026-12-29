@@ -272,7 +272,9 @@ export function parseRrrSearchPage(html: string): RrrSearchResult {
 }
 
 export function createRrrSearch(deps: {
-  render: (url: string) => Promise<string>;
+  render: (
+    url: string,
+  ) => Promise<string | { kind: "unavailable"; reason: "blocked" }>;
 }) {
   const cache = new Map<string, { result: RrrSearchResult; until: number }>();
   const pending = new Map<string, Promise<RrrSearchResult>>();
@@ -281,7 +283,7 @@ export function createRrrSearch(deps: {
 
   return async (
     rawPartNumber: string,
-    options: { force?: boolean } = {},
+    _options: { force?: boolean } = {},
   ): Promise<RrrSearchResult> => {
     const query = rawPartNumber.trim();
     if (
@@ -296,16 +298,15 @@ export function createRrrSearch(deps: {
     if (hit && hit.until > Date.now()) return hit.result;
     const existing = pending.get(key);
     if (existing) return existing;
+    if (Date.now() < blockedUntil)
+      return { kind: "unavailable", reason: "blocked" };
     if (active >= 2) return { kind: "unavailable", reason: "busy" };
     active += 1;
     const operation = (async (): Promise<RrrSearchResult> => {
-      if (!options.force && Date.now() < blockedUntil) {
-        return { kind: "unavailable", reason: "blocked" };
-      }
       try {
-        const result = parseRrrSearchPage(
-          await deps.render(rrrSearchUrl(query)),
-        );
+        const page = await deps.render(rrrSearchUrl(query));
+        const result =
+          typeof page === "string" ? parseRrrSearchPage(page) : page;
         if (result.kind === "unavailable" && result.reason === "blocked") {
           blockedUntil = Date.now() + BLOCKED_COOLDOWN_MS;
         }
@@ -327,25 +328,18 @@ export function createRrrSearch(deps: {
 }
 
 const plainFetch = createPlainFetch(createRrrCookieJar());
-async function fetchRrrHtml(url: string): Promise<string> {
+async function fetchRrrHtml(url: string) {
   const response = await plainFetch(url, {
     headers: {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "en-GB,en;q=0.9",
     },
   });
-  const html = await response.text();
-  if (
-    response.status === 403 ||
-    response.status === 429 ||
-    /<title>\s*Just a moment/i.test(html)
-  ) {
-    const { renderWithBrowser } = await import("./browser-render");
-    // Cold browser/Cloudflare setup can exceed the default 20s.
-    return renderWithBrowser(url, 40_000);
+  if (response.status === 403 || response.status === 429) {
+    return { kind: "unavailable", reason: "blocked" } as const;
   }
   if (!response.ok) throw new Error(`RRR HTTP ${response.status}`);
-  return html;
+  return response.text();
 }
 
 export const searchRrr = createRrrSearch({ render: fetchRrrHtml });

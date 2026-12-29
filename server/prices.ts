@@ -34,7 +34,8 @@ const WARMER_LEAD_MS = 10 * 60 * 1000; // refresh 10 min before expiry
 const CATALOG_WARM_PER_TICK = 3;
 const IMAGES_PER_TICK = 2;
 
-const inFlight = new Map<string, Promise<PriceSnapshot | null>>();
+type RefreshOutcome = "refreshed" | "skipped" | "blocked" | "error" | "noMatch" | "held" | "unsupported";
+const inFlight = new Map<string, Promise<RefreshOutcome>>();
 const breakerStore = createMemoryBreakerStore();
 
 // `prices.get` is public and triggers a real outbound scrape on a cache miss.
@@ -71,12 +72,12 @@ function cacheKey(distributorId: string, modelNumber: string): string {
 async function refreshPrice(
   distributorId: string,
   modelNumber: string,
-): Promise<PriceSnapshot | null> {
+): Promise<RefreshOutcome> {
   const parser = getParserByDistributorId(distributorId);
-  if (!parser) return null;
+  if (!parser) return "unsupported";
   try {
-    const { result } = await fetchAndParse(parser, modelNumber, breakerStore);
-    if (!result) return null;
+    const { result, outcome } = await fetchAndParse(parser, modelNumber, breakerStore);
+    if (!result) return outcome.status === "ok" ? "noMatch" : outcome.status;
     // A plausible absolute price can still be the wrong item (a care plan,
     // mount, or sibling model). Compare against this pair's trusted history and
     // hold a single outlier until the next check confirms it.
@@ -92,12 +93,12 @@ async function refreshPrice(
       console.warn(
         `[Prices] Held ${guard.reason} price for ${distributorId}/${modelNumber}: ${result.price}`,
       );
-      return getCachedPrice(distributorId, modelNumber);
+      return "held";
     }
     const snapshot: PriceSnapshot = { ...result, fetchedAt: Date.now() };
     await setCachedPrice(distributorId, modelNumber, snapshot);
     await recordHistoryPoint(distributorId, modelNumber, snapshot);
-    return snapshot;
+    return "refreshed";
   } catch (error) {
     console.warn(
       "[Prices] Scrape failed for %s/%s:",
@@ -105,14 +106,14 @@ async function refreshPrice(
       modelNumber,
       error,
     );
-    return null;
+    return "error";
   }
 }
 
 function refreshSingleFlight(
   distributorId: string,
   modelNumber: string,
-): Promise<PriceSnapshot | null> {
+): Promise<RefreshOutcome> {
   const key = cacheKey(distributorId, modelNumber);
   const existing = inFlight.get(key);
   if (existing) return existing;
@@ -193,6 +194,8 @@ const NEAR_EXPIRY_WARNING_TICKS = 3;
 const NEAR_EXPIRY_FAILURE_BACKOFF_MS = 24 * 60 * 60 * 1000;
 
 export interface NearExpiryStatus {
+  skipped: number;
+  failures: Record<Exclude<RefreshOutcome, "refreshed" | "skipped">, number>;
   attempted: number;
   refreshed: number;
   failed: number;
@@ -218,7 +221,7 @@ const nearExpiryAttempts = new Map<string, NearExpiryAttempt>();
 let nearExpiryLast: NearExpiryStatus | null = null;
 
 export function getNearExpiryStatus(): NearExpiryStatus | null {
-  return nearExpiryLast ? { ...nearExpiryLast } : null;
+  return nearExpiryLast ? { ...nearExpiryLast, failures: { ...nearExpiryLast.failures } } : null;
 }
 
 export function orderNearExpiryEntries<
@@ -306,6 +309,8 @@ export async function refreshNearExpiry(now: number): Promise<void> {
   const entries = await listNearExpiry(now, PRICE_TTL_MS - WARMER_LEAD_MS);
   const ordered = orderNearExpiryEntries(entries, nearExpiryAttempts);
   const status = {
+    skipped: 0,
+    failures: { blocked: 0, error: 0, noMatch: 0, held: 0, unsupported: 0 },
     attempted: 0,
     refreshed: 0,
     failed: 0,
@@ -334,17 +339,22 @@ export async function refreshNearExpiry(now: number): Promise<void> {
         refreshSingleFlight(
           entry.distributorId,
           entry.modelNumber,
-        ).catch(() => null),
+        ).catch(() => "skipped" as const),
       ),
     );
     results.forEach((result, index) => {
+      if (result === "skipped") {
+        status.skipped += 1;
+        return;
+      }
       status.attempted += 1;
-      if (result) {
+      if (result === "refreshed") {
         status.refreshed += 1;
       } else {
+        status.failures[result] += 1;
         status.failed += 1;
       }
-      recordNearExpiryResult(wave[index]!, result !== null, now);
+      if (result !== "held") recordNearExpiryResult(wave[index]!, result === "refreshed", now);
     });
   }
   // Idle and fully backed-off ticks provide no evidence of failure or recovery.

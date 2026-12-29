@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { compareRrrOffers } from "../shared/rrr-search";
 import {
   createRrrSearch,
+  searchRrr,
   parseRrrSearchPage,
   rrrSearchUrl,
 } from "../server/rrr-search";
@@ -56,6 +57,31 @@ function pageWith(edges: unknown[], totalCount = edges.length) {
 }
 
 describe("RRR used-parts search", () => {
+  it("respects an upstream block, including retries, without starting a browser", async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 429 }))
+      .mockResolvedValue(new Response(pageWith([volvo])));
+    vi.stubGlobal("fetch", fetch);
+    vi.doMock("../server/browser-render", () => ({
+      renderWithBrowser: async () => {
+        throw Error("browser timeout");
+      },
+    }));
+    try {
+      const blocked = { kind: "unavailable", reason: "blocked" };
+      expect(await searchRrr("36011534")).toEqual(blocked);
+      expect(await searchRrr("36011726", { force: true })).toEqual(blocked);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(120001);
+      expect(await searchRrr("36011726")).toMatchObject({ kind: "results" });
+    } finally {
+      vi.doUnmock("../server/browser-render");
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
   it("ranks only complete EUR estimates and keeps incomplete listings visible", () => {
     const result = parseRrrSearchPage(pageWith([volvo]));
     if (result.kind !== "results") throw new Error("missing fixture");

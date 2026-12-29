@@ -28,6 +28,8 @@ const warmer = {
   failedSteps: 0,
   steps: [{ name: "warmCatalogRotation", durationMs: 900, ok: true }],
   nearExpiry: {
+    skipped: 0,
+    failures: { blocked: 1, error: 2, noMatch: 0, held: 0, unsupported: 0 },
     attempted: 10,
     refreshed: 7,
     failed: 3,

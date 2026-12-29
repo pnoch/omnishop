@@ -216,6 +216,46 @@ describe("warmer", () => {
     });
   });
 
+  it("does not penalize a pair for a distributor cooldown", async () => {
+    mockedListNearExpiry.mockResolvedValue([
+      { distributorId: "cooling", modelNumber: "one", fetchedAt: 0 },
+    ]);
+    mockedFetch.mockResolvedValue({ status: "skipped", method: "none" });
+    for (let i = 0; i < 3; i++) await refreshNearExpiry(Date.now());
+    expect(getNearExpiryStatus()).toMatchObject({
+      attempted: 0,
+      failed: 0,
+      skipped: 1,
+    });
+    mockedFetch.mockResolvedValue({
+      status: "ok",
+      method: "plain",
+      html: "price",
+    });
+    await refreshNearExpiry(Date.now());
+    expect(getNearExpiryStatus()).toMatchObject({ refreshed: 1, backedOff: 0 });
+  });
+
+  it("reports blocked sellers separately from missing price matches and network failures", async () => {
+    mockedListNearExpiry.mockResolvedValue(
+      ["a", "b", "c"].map((distributorId) => ({
+        distributorId,
+        modelNumber: "unknown",
+        fetchedAt: 0,
+      })),
+    );
+    mockedFetch
+      .mockResolvedValueOnce({ status: "blocked", method: "plain" })
+      .mockResolvedValueOnce({ status: "error", method: "plain" });
+    parser.parsePrice = () => null;
+    await refreshNearExpiry(Date.now());
+    expect(getNearExpiryStatus()).toMatchObject({
+      attempted: 3,
+      failed: 3,
+      failures: { blocked: 1, error: 1, noMatch: 1 },
+    });
+  });
+
   it("backs off a pair after three failed refreshes", async () => {
     const entry = {
       distributorId: "backoff",
