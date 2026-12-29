@@ -132,6 +132,7 @@ export default function SearchScreen({
     api,
     screen.watchlist,
     submitted ? submission?.manual : undefined,
+    catalogSort === "relevance",
   );
   const intent = grouped.intent;
   const changeQuery = (value: string) => {

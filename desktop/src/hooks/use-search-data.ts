@@ -132,6 +132,6 @@ export function useSearchData({
     tagCounts,
     categories,
     brands,
-    sortedResults,
+    sortedResults: deferredQuery === query ? sortedResults : [],
   };
 }

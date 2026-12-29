@@ -165,6 +165,15 @@ vi.mock("@/lib/recent-searches", () => ({
 import DiscoverScreen from "@/app/(tabs)/discover";
 
 describe("Discover search integration", () => {
+  it('shows the wording and condition for a refurbished alternative',async()=>{
+    ebayFetch.mockResolvedValueOnce({kind:'empty',source:'api',listings:[]}).mockResolvedValueOnce({kind:'results',source:'api',listings:[{title:'Rear motor',itemId:'234',condition:'Seller refurbished',url:'https://www.ebay.com/itm/234',currency:'USD',price:400}]});
+    render(<DiscoverScreen/>);
+    const input=screen.getByLabelText('Catalog search');
+    fireEvent.change(input,{target:{value:'2017 Volvo XC90 ERAD'}});
+    fireEvent.keyDown(input,{key:'Enter'});
+    expect(await screen.findByText(/Matched: 2017 Volvo XC90 electric rear axle drive/,{}, {timeout:2500})).toBeTruthy();
+    expect(screen.getByText(/Seller refurbished/)).toBeTruthy();
+  });
   it('keeps vehicle search editable and offers retry for a blocked code search',async()=>{
     render(<DiscoverScreen/>);
     const input=screen.getByLabelText('Catalog search');

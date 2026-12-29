@@ -107,7 +107,7 @@ export function useManualAddSheet({
         });
         setSeller(initialEbayListing.seller ?? "");
         if (initialEbayListing.partSearch)
-          setVariant(`Used · ${initialEbayListing.partSearch}`);
+          setVariant(`${initialEbayListing.condition ?? "Condition unknown"} · ${initialEbayListing.partSearch}`);
         setManualPrice(
           initialEbayListing.currency === "USD" &&
             initialEbayListing.price !== null

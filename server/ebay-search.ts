@@ -6,7 +6,9 @@ import {
   type EbayMarket,
   usedOffers,
   usedPartsCategory,
-  usedPartsCondition,
+  partIds,
+  isRefurbished,
+  type PartCondition,
   EBAY_SEARCH_LIMIT,
   type EbaySearchListing,
   type EbaySearchResult,
@@ -188,10 +190,12 @@ export function parseEbaySearchPage(html: string): EbaySearchResult {
       .map((_i, element) => $(element).text().trim())
       .get();
     const condition =
-      attributes.find((text) =>
-        /^(brand new|new|pre-owned|used|open box|refurbished|for parts or not working)$/i.test(
-          text,
-        ),
+      attributes.find(
+        (text) =>
+          isRefurbished(text) ||
+          /^(brand new|new|pre-owned|used|open box|for parts or not working)$/i.test(
+            text,
+          ),
       ) ?? null;
     const shipping =
       card
@@ -301,7 +305,11 @@ export function createEbaySearch(deps: Dependencies) {
 
   async function run(
     query: string,
-    options: { force?: boolean; usedParts?: boolean } = {},
+    options: {
+      force?: boolean;
+      usedParts?: boolean;
+      partCondition?: PartCondition;
+    } = {},
   ): Promise<EbaySearchResult> {
     const environment = deps.environment ?? "production";
     if (deps.clientId && deps.clientSecret) {
@@ -313,7 +321,10 @@ export function createEbaySearch(deps: Dependencies) {
         });
         if (options.usedParts) {
           params.set("category_ids", usedPartsCategory);
-          params.set("filter", `conditionIds:{${usedPartsCondition}}`);
+          params.set(
+            "filter",
+            `conditionIds:{${partIds(options.partCondition).join("|")}}`,
+          );
         }
         const browse = async (
           market: EbayMarket,
@@ -350,6 +361,7 @@ export function createEbaySearch(deps: Dependencies) {
           const markets: EbayMarket[] = ["US", ...regionalMarkets];
           const responses = await Promise.allSettled(markets.map(browse));
           const unavailableMarkets: EbayMarket[] = [];
+          let stopExpansion = false;
           let failure: Extract<EbaySearchResult, { kind: "unavailable" }> = {
             kind: "unavailable",
             reason: "network",
@@ -364,12 +376,15 @@ export function createEbaySearch(deps: Dependencies) {
               if (
                 response.status === "fulfilled" &&
                 response.value.kind === "unavailable"
-              )
+              ) {
                 failure = response.value;
+                if (["credentials", "busy", "blocked"].includes(failure.reason))
+                  stopExpansion = true;
+              }
               continue;
             }
             const result = options.usedParts
-              ? usedOffers(response.value)
+              ? usedOffers(response.value, options.partCondition)
               : response.value;
             if (result.kind === "results") groups.push(result.listings);
           }
@@ -391,13 +406,19 @@ export function createEbaySearch(deps: Dependencies) {
               source: "api",
               listings: [...byId.values()],
               unavailableMarkets,
+              ...(stopExpansion ? { stopExpansion: true } : {}),
             };
           if (!unavailableMarkets.length)
             return { kind: "empty", source: "api" };
           return failure;
         }
         const result = await browse("US");
-        if (environment === "sandbox" || result.kind !== "unavailable")
+        if (
+          environment === "sandbox" ||
+          result.kind !== "unavailable" ||
+          result.reason === "busy" ||
+          (options.usedParts && result.reason === "credentials")
+        )
           return result;
       } catch (error) {
         // Public browser fallback does not use account credentials, but it must
@@ -422,7 +443,10 @@ export function createEbaySearch(deps: Dependencies) {
       const params = new URLSearchParams({ _nkw: query, _ipg: "25" });
       if (options.usedParts) {
         params.set("_sacat", usedPartsCategory);
-        params.set("LH_ItemCondition", usedPartsCondition);
+        params.set(
+          "LH_ItemCondition",
+          partIds(options.partCondition).join("|"),
+        );
       }
       const result = parseEbaySearchPage(
         await deps.render(`https://www.ebay.com/sch/i.html?${params}`),
@@ -438,10 +462,17 @@ export function createEbaySearch(deps: Dependencies) {
 
   return async (
     rawQuery: string,
-    options: { force?: boolean; usedParts?: boolean } = {},
+    options: {
+      force?: boolean;
+      usedParts?: boolean;
+      partCondition?: PartCondition;
+    } = {},
   ): Promise<EbaySearchResult> => {
     const query = rawQuery.trim();
-    const key = JSON.stringify([!!options.usedParts, query.toLowerCase()]);
+    const key = JSON.stringify([
+      options.usedParts ? (options.partCondition ?? "used") : null,
+      query.toLowerCase(),
+    ]);
     const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.result;
     const existing = pending.get(key);
@@ -450,7 +481,9 @@ export function createEbaySearch(deps: Dependencies) {
     active++;
     const operation = run(query, options)
       .then((response) => {
-        const result = options.usedParts ? usedOffers(response) : response;
+        const result = options.usedParts
+          ? usedOffers(response, options.partCondition)
+          : response;
         if (result.kind !== "unavailable") {
           if (cache.size >= 100) cache.delete(cache.keys().next().value ?? "");
           cache.set(key, { result, until: Date.now() + 300000 });

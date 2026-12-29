@@ -65,6 +65,15 @@ export function SearchTools({
           ))}
         </>
       )}
+      {s.compare && (
+        <Text style={{ color: c.muted }}>{s.comparisonMessage}</Text>
+      )}
+      {s.partial && (
+        <Action
+          label="Some alternate searches were unavailable. Retry eBay"
+          onPress={s.retryEbay}
+        />
+      )}
       {s.destinationConflict && (
         <Text style={{ color: c.muted }}>
           Check the destination in Settings. Delivered ranking is off.
@@ -181,6 +190,7 @@ export function ProductGroupRow({
     return (
       <View style={box}>
         <Text style={muted}>eBay {i.market} · Possible match</Text>
+        {i.matchedQuery && <Text style={muted}>Matched: {i.matchedQuery}</Text>}
         <Action
           label={`Open listing ${i.title}`}
           text={i.title}
@@ -204,7 +214,9 @@ export function ProductGroupRow({
           label={`Track eBay listing ${i.title}`}
           text="Track listing"
           onPress={() =>
-            trackEbay(s.intent ? { ...i, partSearch: s.terms } : i)
+            trackEbay(
+              s.intent ? { ...i, partSearch: i.matchedQuery ?? s.terms } : i,
+            )
           }
         />
       </View>

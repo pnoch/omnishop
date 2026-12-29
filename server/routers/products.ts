@@ -32,6 +32,7 @@ export const productsRouter = router({
         query: z.string().trim().min(2).max(EBAY_SEARCH_QUERY_MAX),
         force: z.boolean().optional(),
         usedParts: z.boolean().optional(),
+        partCondition: z.enum(["used","refurbished","both"]).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -39,6 +40,7 @@ export const productsRouter = router({
       return searchEbay(input.query, {
         force: input.force,
         usedParts: input.usedParts,
+        partCondition: input.partCondition,
       });
     }),
   searchRrr: publicProcedure

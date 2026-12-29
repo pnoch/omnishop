@@ -1,9 +1,19 @@
 export const EBAY_SEARCH_QUERY_MAX = 150;
 export const EBAY_SEARCH_LIMIT = 20;
 export function alternatePartsQueries(query: string) {
-  if (!/\bvolvo\b/i.test(query) || !/\berad\b/i.test(query)) return [];
-  return ["electric rear axle drive", "rear electric motor"]
-    .map((term) => query.replace(/\berad\b/i, term))
+  if (!/^\d{4} Volvo \S+ /i.test(query)) return [];
+  const names = [
+    "ERAD",
+    "electric rear axle drive",
+    "rear electric motor",
+    "rear drive unit",
+  ];
+  const alias = new RegExp(`\\s(${names.join("|")})(?=\\s|,|$)`, "i");
+  const match = query.match(alias)?.[1];
+  if (!match) return [];
+  return names
+    .filter((name) => name.toLowerCase() !== match.toLowerCase())
+    .map((term) => query.replace(alias, ` ${term}`))
     .filter((q) => q.length <= EBAY_SEARCH_QUERY_MAX);
 }
 export const regionalMarkets = ["GB", "CA", "AU"] as const;
@@ -15,10 +25,16 @@ export const ebayHosts = {
   AU: "www.ebay.com.au",
 } satisfies Record<EbayMarket, string>;
 
-export function regionalSearchLinks(query: string, parts = false) {
+export function regionalSearchLinks(
+  query: string,
+  parts = false,
+  mode: PartCondition = "used",
+) {
   return regionalMarkets.map((market) => ({
     label: `Search eBay ${market === "GB" ? "UK" : market}`,
-    url: `https://${ebayHosts[market]}/sch/i.html?_nkw=${encodeURIComponent(query)}${parts ? `&_sacat=${usedPartsCategory}&LH_ItemCondition=${usedPartsCondition}` : ""}`,
+    url: parts
+      ? usedPartsUrl(query, mode).replace(ebayHosts.US, ebayHosts[market])
+      : `https://${ebayHosts[market]}/sch/i.html?_nkw=${encodeURIComponent(query)}`,
   }));
 }
 
@@ -44,6 +60,7 @@ export interface EbaySearchListing {
   regionalUrl?: string;
   country?: string;
   partSearch?: string;
+  matchedQuery?: string;
   itemId: string;
   title: string;
   url: string;
@@ -84,14 +101,34 @@ export function partQuery(mode: PartMode, values: Record<string, string>) {
   return { query };
 }
 
-export function usedPartsUrl(query: string) {
-  return `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&_sacat=${usedPartsCategory}&LH_ItemCondition=${usedPartsCondition}`;
+export type PartCondition = "used" | "refurbished" | "both";
+export function partIds(mode: PartCondition = "used") {
+  const refurbished = ["2000", "2010", "2020", "2030", "2500"];
+  return mode === "used"
+    ? [usedPartsCondition]
+    : mode === "both"
+      ? [usedPartsCondition, ...refurbished]
+      : refurbished;
+}
+export function usedPartsUrl(query: string, mode: PartCondition = "used") {
+  return `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(query)}&_sacat=${usedPartsCategory}&LH_ItemCondition=${partIds(mode).join("%7C")}`;
 }
 
-export function usedOffers(result: EbaySearchResult): EbaySearchResult {
+export function isRefurbished(value: string | null) {
+  return /^(?:(?:seller|manufacturer|certified|excellent|very good|good)(?: - | ))?refurbished$/i.test(
+    value?.trim() ?? "",
+  );
+}
+export function usedOffers(
+  result: EbaySearchResult,
+  mode: PartCondition = "used",
+): EbaySearchResult {
   if (result.kind !== "results") return result;
-  const listings = result.listings.filter((item) =>
-    /^(used|pre[- ]owned)$/i.test(item.condition?.trim() ?? ""),
+  const listings = result.listings.filter(
+    (item) =>
+      (mode !== "refurbished" &&
+        /^(used|pre[- ]owned)$/i.test(item.condition?.trim() ?? "")) ||
+      (mode !== "used" && isRefurbished(item.condition)),
   );
   return listings.length
     ? { ...result, listings }
@@ -104,6 +141,7 @@ export type EbaySearchResult =
       source: "api" | "browser";
       listings: EbaySearchListing[];
       unavailableMarkets?: EbayMarket[];
+      stopExpansion?: boolean;
     }
   | { kind: "empty"; source: "api" | "browser" }
   | {

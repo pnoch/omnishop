@@ -5,19 +5,24 @@ import { withTimeout } from "./with-timeout";
 import {
   EBAY_SEARCH_QUERY_MAX,
   type EbaySearchResult,
+  type PartCondition,
 } from "../shared/ebay-search";
 import { RRR_SEARCH_MAX, type RrrSearchResult } from "../shared/rrr-search";
 import { isServerConfigured } from "@/constants/oauth";
-import type {WebDiscovery} from '../shared/web-discovery';
+import type { WebDiscovery } from "../shared/web-discovery";
 
-export async function fetchWebDiscovery(query:string):Promise<WebDiscovery>{
-  if(!isServerConfigured())return {kind:'disabled'};
-  return createTRPCClient().products.searchWeb.mutate({query});
+export async function fetchWebDiscovery(query: string): Promise<WebDiscovery> {
+  if (!isServerConfigured()) return { kind: "disabled" };
+  return createTRPCClient().products.searchWeb.mutate({ query });
 }
 
 export async function fetchEbaySearch(
   query: string,
-  options?: { force?: boolean; usedParts?: boolean },
+  options?: {
+    force?: boolean;
+    usedParts?: boolean;
+    partCondition?: PartCondition;
+  },
 ): Promise<EbaySearchResult> {
   const trimmed = query.trim();
   if (trimmed.length < 2 || trimmed.length > EBAY_SEARCH_QUERY_MAX)
@@ -30,6 +35,9 @@ export async function fetchEbaySearch(
         createTRPCClient().products.searchEbay.query({
           query: trimmed,
           ...(options?.usedParts ? { usedParts: true } : {}),
+          ...(options?.partCondition
+            ? { partCondition: options.partCondition }
+            : {}),
           ...(options?.force ? { force: true } : {}),
         }),
         45000,

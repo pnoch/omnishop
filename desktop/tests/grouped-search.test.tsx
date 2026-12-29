@@ -1,7 +1,30 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook } from "@testing-library/react";
+import { useSearchData } from "../src/hooks/use-search-data";
 import { MemoryRouter } from "react-router";
 import { it, expect, vi } from "vitest";
 import { Search } from "../src/pages/Search";
+it("never exposes the previous model under an edited query", () => {
+  const seen: string[] = [];
+  const h = renderHook(
+    (query: string) => {
+      const data = useSearchData({
+        query,
+        searchTagIds: [],
+        searchTagMode: "any",
+        selectedCategory: null,
+        selectedBrand: null,
+        catalogSort: "relevance",
+      });
+      if (query === "cheap 24-port 10G switch")
+        seen.push(...data.sortedResults.map((p) => p.modelNumber));
+      return data;
+    },
+    { initialProps: "CRS804-4DDQ-hRM" },
+  );
+  expect(h.result.current.sortedResults.length).toBeGreaterThan(0);
+  h.rerender("cheap 24-port 10G switch");
+  expect(seen).not.toContain("CRS804-4DDQ-hRM");
+});
 vi.mock("../src/storage", () => ({
   storage: {
     getSettings: async () => ({ displayCurrency: "EUR", shipToCountry: "TH" }),
@@ -28,10 +51,46 @@ vi.mock("../src/lib/trpc", () => ({
           })),
         }),
       },
-      searchEbay: { query: async () => ({ kind: "empty" }) },
+      searchEbay: {
+        query: async ({ query }: { query: string }) =>
+          query.endsWith("rear drive unit")
+            ? {
+                kind: "results",
+                source: "api",
+                listings: [
+                  {
+                    itemId: "222",
+                    title: "Drive unit",
+                    price: 400,
+                    currency: "USD",
+                    condition: "Seller refurbished",
+                    url: "https://www.ebay.com/itm/222",
+                  },
+                ],
+              }
+            : { kind: "empty" },
+      },
     },
   }),
 }));
+it("shows which query found a refurbished listing", async () => {
+  render(
+    <MemoryRouter>
+      <Search />
+    </MemoryRouter>,
+  );
+  const input = screen.getByLabelText("Search products");
+  fireEvent.change(input, { target: { value: "2017 Volvo XC90 ERAD" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(
+    await screen.findByText(
+      /Matched: 2017 Volvo XC90 rear drive unit/,
+      {},
+      { timeout: 2500 },
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText(/Seller refurbished/)).toBeTruthy();
+});
 it("groups OEM offers, retaining individual review actions and delivery charges", async () => {
   render(
     <MemoryRouter>

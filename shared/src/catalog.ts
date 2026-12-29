@@ -523,7 +523,8 @@ function words(value: string): string[] {
       .replace(/\bwi[ -]?fi(?:\s*(\d+e?))?/g, "wifi$1")
       .replace(/\b(\d+) (sfp\+) ports?\b/g, "$1port $2")
       .replace(/\b(\d+)(?:[ -]?ports?\b|x\b)/g, "$1port")
-      .replace(/\b(\d+)\s*g(?:bps|be)?\b/g, "$1g")
+      .replace(/\b(\d+)\s*g(?:bps|be|igabit)?\b/g, "$1g")
+      .replace(/\b(\d+) (?=\d+g\b)/g, "$1port ")
       .match(/[\p{L}\p{N}]+\+*/gu) ?? []
   );
 }
@@ -553,13 +554,14 @@ export function searchCatalog(
   const speed = tokens.find((t) => /^\d+g$/.test(t));
   const matches = catalog.filter((p) => {
     // A 24-port copper switch with two SFP+ uplinks is not a 24-port SFP+ switch.
-    if (ports && tokens.includes("sfp+")) {
+    if (ports && (speed || tokens.includes("sfp+"))) {
       const specs = words(p.description ?? "");
       if (
         !specs.some((field, i) => {
           if (field !== ports) return false;
           const group = specs.slice(i + 1, i + 3);
-          return group.includes("sfp+") && (!speed || group.includes(speed));
+          if (speed && group[0] !== speed && !(group[0] === "sfp+" && group[1] === speed)) return false;
+          return !tokens.includes("sfp+") || group.includes("sfp+");
         })
       )
         return false;

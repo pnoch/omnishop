@@ -4,13 +4,14 @@ import {
   searchTerms,
   type CatalogItem,
 } from "../lib/grouped-search";
-import { comparisonSettings } from "../lib/search-offers";
+import { comparisonSettings, compareSearchOffers } from "../lib/search-offers";
 import { convertPrice } from "../lib/currency";
 import {
   EBAY_SEARCH_QUERY_MAX,
   usedOffers,
   orderEbayOffers,
   type EbaySearchResult,
+  type PartCondition,
   alternatePartsQueries,
   partQuery,
   regionalSearchLinks,
@@ -38,7 +39,7 @@ export interface SearchApi {
   web: (query: string) => Promise<WebDiscovery>;
   ebay: (
     query: string,
-    opts: { usedParts: boolean; force: boolean },
+    opts: { usedParts: boolean; force: boolean; partCondition?: PartCondition },
   ) => Promise<EbaySearchResult>;
   rrr: (code: string, opts: { force: boolean }) => Promise<RrrSearchResult>;
 }
@@ -50,6 +51,8 @@ type State = {
   cache: Record<string, SearchOffer[] | "loading" | "error">;
   web?: WebDiscovery | { kind: "loading" };
   ebay?: EbaySearchResult;
+  base?: EbaySearchResult;
+  partial?: boolean;
   rrr?: RrrSearchResult;
   retryE: number;
   retryR: number;
@@ -119,6 +122,7 @@ export function useGroupedSearch(
   api: SearchApi,
   watchlist: Product[] = [],
   manual?: PartsIntent,
+  relevance = true,
 ) {
   const [settings, setSettings] = useState<Partial<AppSettings>>({});
   const request = searchTerms(query);
@@ -127,8 +131,10 @@ export function useGroupedSearch(
   const original = manual
     ? (partQuery(manual.mode, manual.values).query ?? request.terms)
     : request.terms;
-  const alternatives = intent ? alternatePartsQueries(original) : [];
-  const key = JSON.stringify([query, intent?.mode, original]);
+  const vehicle = intent?.mode === "vehicle";
+  const condition = manual ? "used" : request.condition;
+  const alternatives = vehicle ? alternatePartsQueries(original) : [];
+  const key = JSON.stringify([query, intent?.mode, original, condition]);
   const [state, setState] = useState(() => initial(query, key));
   if (state.key !== key) setState(initial(query, key));
   const { session } = state;
@@ -162,16 +168,30 @@ export function useGroupedSearch(
     if (!eligible) return;
     let active = true;
     const timer = setTimeout(async () => {
-      const result = await ebay(terms, { usedParts, force: retryE > 0 }).catch(
-        (): EbaySearchResult => ({ kind: "unavailable", reason: "network" }),
-      );
+      const result = await ebay(terms, {
+        usedParts,
+        force: retryE > 0,
+        ...(vehicle ? { partCondition: condition } : {}),
+      }).catch((): EbaySearchResult => ({
+        kind: "unavailable",
+        reason: "network",
+      }));
       if (active)
         setState((s) =>
           s.session !== session || s.refinement !== refinement
             ? s
             : {
                 ...s,
-                ebay: usedParts ? usedOffers(result) : result,
+                base: result,
+                partial:
+                  vehicle &&
+                  !refinement &&
+                  alternatePartsQueries(terms).length &&
+                  result.kind === "results" &&
+                  result.stopExpansion
+                    ? true
+                    : undefined,
+                ebay: usedParts ? usedOffers(result, condition) : result,
               },
         );
     }, 700);
@@ -179,7 +199,97 @@ export function useGroupedSearch(
       active = false;
       clearTimeout(timer);
     };
-  }, [terms, eligible, usedParts, retryE, ebay, session, refinement]);
+  }, [
+    terms,
+    eligible,
+    usedParts,
+    retryE,
+    ebay,
+    session,
+    refinement,
+    vehicle,
+    condition,
+  ]);
+  const base = state.base;
+  useEffect(() => {
+    if (
+      !submitted ||
+      !vehicle ||
+      refinement ||
+      !base ||
+      base.kind === "unavailable" ||
+      (base.kind === "results" && base.stopExpansion)
+    )
+      return;
+    const queries = alternatePartsQueries(original);
+    if (!queries.length) return;
+    let active = true;
+    async function expandQueries(first: EbaySearchResult) {
+      let merged = usedOffers(first, condition);
+      let partial = false;
+      for (const matchedQuery of queries) {
+        const response = await ebay(matchedQuery, {
+          usedParts: true,
+          partCondition: condition,
+          force: false,
+        }).catch((): EbaySearchResult => ({
+          kind: "unavailable",
+          reason: "network",
+        }));
+        if (!active) return;
+        const next = usedOffers(response, condition);
+        if (next.kind === "unavailable") {
+          partial = true;
+          break;
+        }
+        if (next.kind === "results") {
+          const previous = merged.kind === "results" ? merged.listings : [];
+          const seen = new Set(previous.map((row) => row.itemId));
+          const extra = next.listings
+            .filter((row) => !seen.has(row.itemId))
+            .map((row) => ({ ...row, matchedQuery }));
+          merged = {
+            ...next,
+            listings: [...previous, ...extra],
+            unavailableMarkets: [
+              ...new Set([
+                ...(merged.kind === "results"
+                  ? (merged.unavailableMarkets ?? [])
+                  : []),
+                ...(next.unavailableMarkets ?? []),
+              ]),
+            ],
+          };
+          const snapshot = merged;
+          setState((s) =>
+            s.base === first && s.session === session
+              ? { ...s, ebay: snapshot }
+              : s,
+          );
+        }
+        if (response.kind === "results" && response.stopExpansion) {
+          partial = true;
+          break;
+        }
+      }
+      setState((s) =>
+        s.base === first && s.session === session ? { ...s, partial } : s,
+      );
+    }
+    void expandQueries(base);
+    return () => {
+      active = false;
+    };
+  }, [
+    submitted,
+    vehicle,
+    refinement,
+    base,
+    original,
+    condition,
+    ebay,
+    session,
+  ]);
   useEffect(() => {
     if (!code) return;
     let active = true;
@@ -206,6 +316,9 @@ export function useGroupedSearch(
       ...s,
       expanded: { ...s.expanded, [id]: !s.expanded[id] },
     }));
+    loadCache(id);
+  }
+  function loadCache(id: string) {
     if (
       !catalog.some((p) => p.id === id) ||
       (state.cache[id] && state.cache[id] !== "error")
@@ -218,6 +331,12 @@ export function useGroupedSearch(
         update((s) => ({ ...s, cache: { ...s.cache, [id]: rows ?? "error" } })),
       );
   }
+  const compare = submitted && request.priceSensitive && !intent && relevance;
+  useEffect(() => {
+    if (!compare) return;
+    for (const p of catalog.slice(0, 5))
+      if (!state.cache[p.id]) loadCache(p.id);
+  });
   const text = webQuery(query);
   async function search() {
     if (!text || state.web?.kind === "loading") return;
@@ -227,7 +346,11 @@ export function useGroupedSearch(
   }
   const home = comparisonSettings(settings, delivery);
   const web = state.web;
-  const ebayRows = state.ebay?.kind === "results" ? state.ebay.listings : [];
+  const visible =
+    state.ebay && !submitted && condition === "both"
+      ? usedOffers(state.ebay)
+      : state.ebay;
+  const ebayRows = visible?.kind === "results" ? visible.listings : [];
   const offers = [
     ...(web && "offers" in web ? (web.offers ?? []) : []),
     ...Object.values(state.cache).flatMap((v) => (Array.isArray(v) ? v : [])),
@@ -249,15 +372,31 @@ export function useGroupedSearch(
     rrr: state.rrr?.kind === "results" ? state.rrr.listings : [],
     links: web?.kind === "results" ? web.links : [],
   });
+  const conflict = !!delivery && !home.shipToCountry;
+  if (compare && !conflict) {
+    const amounts = new Map<string, number>();
+    for (const g of groups)
+      if (g.kind === "catalog") {
+        const best = compareSearchOffers(g.offers, home)[0];
+        amounts.set(
+          g.id,
+          (home.shipToCountry ? best?.total : best?.item) ?? Infinity,
+        );
+      }
+    groups.sort(
+      (a, b) =>
+        (amounts.get(a.id) ?? Infinity) - (amounts.get(b.id) ?? Infinity),
+    );
+  }
   const stores = eligible
     ? [
         {
           label: "Search eBay",
           url: usedParts
-            ? usedPartsUrl(terms)
+            ? usedPartsUrl(terms, condition)
             : `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(terms)}`,
         },
-        ...regionalSearchLinks(terms, usedParts),
+        ...regionalSearchLinks(terms, usedParts, condition),
       ]
     : [];
   if (code)
@@ -269,6 +408,12 @@ export function useGroupedSearch(
     stores.unshift({ label: "Open RRR by vehicle", url: "https://rrr.lt/en" });
   return {
     ...state,
+    ebay: visible,
+    condition,
+    compare: compare && !conflict && catalog.length > 0,
+    comparisonMessage: home.shipToCountry
+      ? `Sorting by available delivery estimates to ${home.shipToCountry}. Missing estimates appear last.`
+      : "Sorting by available item prices before shipping. Missing prices appear last.",
     groups,
     home,
     budget,
@@ -278,7 +423,14 @@ export function useGroupedSearch(
     alternatives,
     stores,
     refine: (value: string) => {
-      update((s) => ({ ...s, refinement: value, ebay: undefined, retryE: 0 }));
+      update((s) => ({
+        ...s,
+        refinement: value,
+        base: undefined,
+        partial: undefined,
+        ebay: undefined,
+        retryE: 0,
+      }));
     },
     eligible,
     code,
@@ -287,15 +439,26 @@ export function useGroupedSearch(
     text,
     webMessage: web ? webStatus[web.kind] : null,
     fallbacks: web && text ? webFallbacks(text) : [],
-    destinationConflict: !!delivery && !home.shipToCountry,
+    destinationConflict: conflict,
     loading:
+      (submitted &&
+        !refinement &&
+        alternatives.length > 0 &&
+        base?.kind !== "unavailable" &&
+        state.partial === undefined) ||
       (eligible && !state.ebay) ||
       (!!code && !state.rrr) ||
       web?.kind === "loading",
     quote: (id: string, value: string) =>
       update((s) => ({ ...s, costs: { ...s.costs, [id]: value } })),
     retryEbay: () =>
-      update((s) => ({ ...s, ebay: undefined, retryE: s.retryE + 1 })),
+      update((s) => ({
+        ...s,
+        base: undefined,
+        partial: undefined,
+        ebay: undefined,
+        retryE: s.retryE + 1,
+      })),
     retryRrr: () =>
       update((s) => ({ ...s, rrr: undefined, retryR: s.retryR + 1 })),
     togglePrice: () => update((s) => ({ ...s, lowest: !s.lowest })),

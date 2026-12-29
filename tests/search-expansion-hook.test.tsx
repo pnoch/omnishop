@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
+import { afterEach, it, expect, vi } from "vitest";
+import { useGroupedSearch, type SearchApi } from "../hooks/use-grouped-search";
+import type { EbaySearchResult } from "../shared/ebay-search";
+import { PRODUCT_CATALOG } from "@shared/catalog";
+afterEach(cleanup);
+const q = "2017 Volvo XC90 ERAD";
+it("keeps successful regions without retrying a throttled one", async () => {
+  const api = provider();
+  const first = result("2");
+  if (first.kind !== "results") throw Error();
+  api.ebay.mockResolvedValueOnce({
+    ...first,
+    stopExpansion: true,
+    unavailableMarkets: ["GB"],
+  });
+  const h = renderHook(() => useGroupedSearch(q, [], true, api));
+  await waitFor(() => expect(h.result.current.loading).toBe(false), {
+    timeout: 2000,
+  });
+  expect(api.ebay).toHaveBeenCalledTimes(1);
+  expect(h.result.current.groups).toHaveLength(2);
+});
+function result(id: string): EbaySearchResult {
+  return {
+    kind: "results",
+    source: "api",
+    listings: ["1", id].map((itemId) => ({
+      itemId,
+      title: "Motor",
+      url: `https://www.ebay.com/itm/${itemId}`,
+      condition: itemId === "1" ? "Used" : "Seller refurbished",
+      price: 42,
+      currency: "USD",
+      imageUrl: null,
+      seller: null,
+      shipping: null,
+    })),
+  };
+}
+function provider() {
+  return {
+    settings: async () => ({}),
+    cache: vi.fn<SearchApi["cache"]>(async () => []),
+    web: vi.fn(),
+    rrr: vi.fn(),
+    ebay: vi.fn<SearchApi["ebay"]>(async (text) => result(text)),
+  };
+}
+it("reuses typed results, expands only on submit, deduplicates and labels alternatives", async () => {
+  const api = provider();
+  const h = renderHook(
+    (submit: boolean) => useGroupedSearch(q, [], submit, api),
+    { initialProps: false },
+  );
+  await waitFor(() => expect(h.result.current.groups).toHaveLength(1), {
+    timeout: 2000,
+  });
+  expect(api.ebay).toHaveBeenCalledTimes(1);
+  h.rerender(true);
+  await waitFor(() => expect(h.result.current.groups).toHaveLength(5));
+  expect(api.ebay).toHaveBeenCalledTimes(4);
+  expect(h.result.current.groups[2]).toMatchObject({
+    item: { matchedQuery: "2017 Volvo XC90 electric rear axle drive" },
+  });
+  expect(api.web).not.toHaveBeenCalled();
+  expect(api.rrr).not.toHaveBeenCalled();
+});
+it("stops after blocking and retains used results", async () => {
+  const api = provider();
+  api.ebay
+    .mockResolvedValueOnce(result("2"))
+    .mockResolvedValueOnce({ kind: "unavailable", reason: "blocked" });
+  const h = renderHook(() => useGroupedSearch(q + " used only", [], true, api));
+  await waitFor(() => expect(h.result.current.partial).toBe(true), {
+    timeout: 2000,
+  });
+  expect(api.ebay).toHaveBeenCalledTimes(2);
+  expect(h.result.current.groups.map((g) => g.id)).toEqual(["ebay:1"]);
+});
+it("discards delayed alternatives after an edit", async () => {
+  const api = provider();
+  const pending = Promise.withResolvers<EbaySearchResult>();
+  api.ebay
+    .mockResolvedValueOnce(result("2"))
+    .mockReturnValueOnce(pending.promise);
+  const h = renderHook(
+    (text: string) => useGroupedSearch(text, [], true, api),
+    { initialProps: q },
+  );
+  await waitFor(() => expect(api.ebay).toHaveBeenCalledTimes(2), {
+    timeout: 2000,
+  });
+  h.rerender("");
+  await act(async () => pending.resolve(result("3")));
+  expect(h.result.current.groups).toEqual([]);
+  expect(api.ebay).toHaveBeenCalledTimes(2);
+});
+it("compares five cached candidates on submit and respects manual order", async () => {
+  const api = provider();
+  const products = PRODUCT_CATALOG.slice(0, 7);
+  const p = products[2];
+  api.cache.mockImplementation(async (id) =>
+    id === p.id
+      ? [
+          {
+            productId: id,
+            modelNumber: p.modelNumber,
+            category: p.category,
+            distributorId: "apple-us",
+            url: "https://apple.com",
+            price: 120,
+            currency: "USD",
+            stockStatus: "in_stock",
+            fetchedAt: Date.now(),
+          },
+        ]
+      : [],
+  );
+  const h = renderHook(
+    ({ submit, rank }) =>
+      useGroupedSearch(
+        "cheap switch",
+        products,
+        submit,
+        api,
+        [],
+        undefined,
+        rank,
+      ),
+    { initialProps: { submit: false, rank: true } },
+  );
+  expect(api.cache).not.toHaveBeenCalled();
+  h.rerender({ submit: true, rank: true });
+  await waitFor(() => expect(h.result.current.groups[0].id).toBe(p.id));
+  h.rerender({ submit: true, rank: false });
+  expect(h.result.current.groups[0].id).toBe(products[0].id);
+  expect(api.cache).toHaveBeenCalledTimes(5);
+  expect(api.web).not.toHaveBeenCalled();
+});

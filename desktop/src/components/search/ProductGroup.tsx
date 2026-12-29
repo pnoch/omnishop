@@ -56,6 +56,12 @@ export function Tools({ s, edit }: { s: GroupedSearch; edit: () => void }) {
           ))}
         </>
       )}
+      {s.compare && <p>{s.comparisonMessage}</p>}
+      {s.partial && (
+        <button onClick={s.retryEbay}>
+          Some alternate searches were unavailable. Retry eBay
+        </button>
+      )}
       {s.destinationConflict && (
         <p>Check the destination in Settings. Delivered ranking is off.</p>
       )}
@@ -124,7 +130,9 @@ function Review({
         identity: parsed.identity,
         name: item.title,
         partSearch,
-        variant: partSearch ? `Used · ${partSearch}` : (item.condition ?? ""),
+        variant: partSearch
+          ? `${item.condition ?? "Condition unknown"} · ${partSearch}`
+          : (item.condition ?? ""),
         seller: String(data.get("seller") ?? ""),
         price: String(data.get("price") ?? ""),
       });
@@ -202,6 +210,7 @@ export function GroupCard({
     return (
       <article className={box}>
         <p>eBay {i.market} · Possible match</p>
+        {i.matchedQuery && <p>Matched: {i.matchedQuery}</p>}
         <Link url={i.regionalUrl ?? i.url}>{i.title}</Link>
         <p>{listingPrice(i, s.home.displayCurrency)} before shipping</p>
         <p>
@@ -217,7 +226,7 @@ export function GroupCard({
         </p>
         <Review
           item={i}
-          partSearch={s.intent ? s.terms : undefined}
+          partSearch={s.intent ? (i.matchedQuery ?? s.terms) : undefined}
           onAdded={onAdded}
         />
       </article>

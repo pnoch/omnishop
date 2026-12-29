@@ -1,5 +1,7 @@
 import { partQuery, type PartMode } from "../ebay-search";
 
+export const pricePreference =
+  /^(?:cheap(?:est)?|affordable|low[- ]cost|inexpensive|budget)\s+/i;
 export function shoppingQuery(input: string) {
   const raw = input.trim().replace(/\s+/g, " ");
   if (/https?:\/\//i.test(raw)) return { terms: raw, budget: "", delivery: "" };
@@ -15,6 +17,7 @@ export function shoppingQuery(input: string) {
   const terms = rest
     .replace(delivery, "")
     .replace(/^(?:find me|i need|show me|looking for|find) (?:an? |the )?/i, "")
+    .replace(pricePreference, "")
     .trim();
   return { terms, budget, delivery };
 }

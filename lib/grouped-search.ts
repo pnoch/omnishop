@@ -1,5 +1,9 @@
-import { partsIntent, shoppingQuery } from "../shared/src/shopping-query";
-import type { EbaySearchListing } from "../shared/ebay-search";
+import {
+  partsIntent,
+  shoppingQuery,
+  pricePreference,
+} from "../shared/src/shopping-query";
+import type { EbaySearchListing, PartCondition } from "../shared/ebay-search";
 import type { RrrSearchListing } from "../shared/rrr-search";
 import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import type { Product } from "./types";
@@ -21,13 +25,33 @@ export type SearchInput = {
 };
 export function searchTerms(query: string) {
   const request = shoppingQuery(query);
+  const qualifier = /(?:^|[ ,]+)(used|refurbished)(?: only)?(?=[ ,]|$)/i;
+  const requested = request.terms.match(qualifier)?.[1]?.toLowerCase();
   const clean = request.terms
+    .replace(qualifier, " ")
     .replace(/[, ]+$/, "")
-    .replace(/[, ]+used$/i, "")
+    .replace(/\s+/g, " ")
     .trim();
   const intent = partsIntent(clean);
+  const condition: PartCondition =
+    intent?.mode !== "vehicle" || requested === "used"
+      ? "used"
+      : requested === "refurbished"
+        ? "refurbished"
+        : "both";
   return {
     ...request,
+    condition,
+    priceSensitive:
+      !!request.budget ||
+      pricePreference.test(
+        query
+          .trim()
+          .replace(
+            /^(?:find me|i need|show me|looking for|find) (?:an? |the )?/i,
+            "",
+          ),
+      ),
     intent,
     terms:
       intent?.mode === "oem"

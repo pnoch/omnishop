@@ -47,6 +47,7 @@ export function Search() {
     desktopSearch,
     search.watchlistProducts,
     submitted ? submission?.manual : undefined,
+    search.catalogSort === "relevance",
   );
   const intent = grouped.intent;
   const resultProps = {
