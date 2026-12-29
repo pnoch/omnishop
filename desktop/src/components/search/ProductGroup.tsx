@@ -62,6 +62,11 @@ export function Tools({ s, edit }: { s: GroupedSearch; edit: () => void }) {
           Some alternate searches were unavailable. Retry eBay
         </button>
       )}
+      {s.routeMissing && (
+        <p>
+          No saved forwarding route via {s.home.requestedVia}. Check Settings.
+        </p>
+      )}
       {s.destinationConflict && (
         <p>Check the destination in Settings. Delivered ranking is off.</p>
       )}

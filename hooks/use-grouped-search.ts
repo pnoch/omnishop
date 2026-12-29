@@ -4,7 +4,11 @@ import {
   searchTerms,
   type CatalogItem,
 } from "../lib/grouped-search";
-import { comparisonSettings, compareSearchOffers } from "../lib/search-offers";
+import {
+  comparisonSettings,
+  compareSearchOffers,
+  currentSearchOffer,
+} from "../lib/search-offers";
 import { convertPrice } from "../lib/currency";
 import {
   EBAY_SEARCH_QUERY_MAX,
@@ -327,9 +331,10 @@ export function useGroupedSearch(
     update((s) => ({ ...s, cache: { ...s.cache, [id]: "loading" } }));
     void withTimeout(api.cache(id), 6000)
       .catch(() => null)
-      .then((rows) =>
-        update((s) => ({ ...s, cache: { ...s.cache, [id]: rows ?? "error" } })),
-      );
+      .then((rows) => {
+        setNow(Date.now());
+        update((s) => ({ ...s, cache: { ...s.cache, [id]: rows ?? "error" } }));
+      });
   }
   const compare = submitted && request.priceSensitive && !intent && relevance;
   useEffect(() => {
@@ -342,6 +347,7 @@ export function useGroupedSearch(
     if (!text || state.web?.kind === "loading") return;
     update((s) => ({ ...s, web: { kind: "loading" } }));
     const web = await withTimeout(api.web(text), 11000).catch(() => null);
+    setNow(Date.now());
     update((s) => ({ ...s, web: web ?? { kind: "unavailable" } }));
   }
   const home = comparisonSettings(settings, delivery);
@@ -356,7 +362,7 @@ export function useGroupedSearch(
     ...Object.values(state.cache).flatMap((v) => (Array.isArray(v) ? v : [])),
     ...localOffers(watchlist, now),
   ]
-    .filter((o) => now - o.fetchedAt < PRICE_SNAPSHOT_TTL_MS)
+    .filter((o) => currentSearchOffer(o, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
   const groups = groupResults({
     catalog,
@@ -372,12 +378,12 @@ export function useGroupedSearch(
     rrr: state.rrr?.kind === "results" ? state.rrr.listings : [],
     links: web?.kind === "results" ? web.links : [],
   });
-  const conflict = !!delivery && !home.shipToCountry;
+  const conflict = (!!delivery || request.deliveredSort) && !home.shipToCountry;
   if (compare && !conflict) {
     const amounts = new Map<string, number>();
     for (const g of groups)
       if (g.kind === "catalog") {
-        const best = compareSearchOffers(g.offers, home)[0];
+        const best = compareSearchOffers(g.offers, home, now)[0];
         amounts.set(
           g.id,
           (home.shipToCountry ? best?.total : best?.item) ?? Infinity,
@@ -412,10 +418,17 @@ export function useGroupedSearch(
     condition,
     compare: compare && !conflict && catalog.length > 0,
     comparisonMessage: home.shipToCountry
-      ? `Sorting by available delivery estimates to ${home.shipToCountry}. Missing estimates appear last.`
+      ? `Sorting by available delivery estimates to ${home.shipToCountry}${home.requestedVia ? ` via ${home.requestedVia}` : ""}. Missing estimates appear last.`
       : "Sorting by available item prices before shipping. Missing prices appear last.",
     groups,
     home,
+    routeMissing:
+      !!home.requestedVia &&
+      !!home.shipToCountry &&
+      (!home.viaCode ||
+        !home.forwardersByDestination?.[home.shipToCountry]?.some(
+          (f) => f.country === home.viaCode,
+        )),
     budget,
     intent,
     terms,

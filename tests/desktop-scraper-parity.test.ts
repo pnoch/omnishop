@@ -52,6 +52,7 @@ describe("desktop/mobile scraper parity", () => {
       const normalize = (u: string) =>
         u
           .replace("${encodeURIComponent(model)}", "")
+          .replace("${encodeURIComponent(lookupTerm(model))}", "")
           .replace(/^https?:\/\/(www\.)?/, "")
           .replace(/\/$/, "");
       expect(normalize(r.url), `${name} search URL drifted`).toBe(

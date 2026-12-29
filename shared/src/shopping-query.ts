@@ -2,6 +2,8 @@ import { partQuery, type PartMode } from "../ebay-search";
 
 export const pricePreference =
   /^(?:cheap(?:est)?|affordable|low[- ]cost|inexpensive|budget)\s+/i;
+export const comparisonSuffix =
+  /[, ]+(cheapest in stock|(?:sort by )?lowest delivered cost)$/i;
 export function shoppingQuery(input: string) {
   const raw = input.trim().replace(/\s+/g, " ");
   if (/https?:\/\//i.test(raw)) return { terms: raw, budget: "", delivery: "" };
@@ -9,10 +11,14 @@ export function shoppingQuery(input: string) {
     raw.match(
       /\b(?:under|below|up to|less than|max)\s+(?:[$฿€£]|(?:usd|thb|eur|gbp)\s*)?\d[\d,]*(?:\.\d+)?(?:\s*(?:baht|usd|thb|eur|gbp|dollars))?\b/i,
     )?.[0] ?? "";
-  const rest = raw.replace(budget, " ").replace(/\s+/g, " ").trim();
+  const rest = raw
+    .replace(budget, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(comparisonSuffix, "");
   const delivery =
     rest.match(
-      /\b(?:shipped to|ship to|delivered to|deliver to|shipping to|forwarded via) .+$|\bdelivered$/i,
+      /\b(?:shipped to|ship to|delivered to|deliver to|shipping to|forwarded via|delivered via) .+$|\bdelivered$/i,
     )?.[0] ?? "";
   const terms = rest
     .replace(delivery, "")

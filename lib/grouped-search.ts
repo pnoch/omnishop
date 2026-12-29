@@ -2,6 +2,7 @@ import {
   partsIntent,
   shoppingQuery,
   pricePreference,
+  comparisonSuffix,
 } from "../shared/src/shopping-query";
 import type { EbaySearchListing, PartCondition } from "../shared/ebay-search";
 import type { RrrSearchListing } from "../shared/rrr-search";
@@ -25,6 +26,7 @@ export type SearchInput = {
 };
 export function searchTerms(query: string) {
   const request = shoppingQuery(query);
+  const sort = query.trim().replace(/\s+/g, " ").match(comparisonSuffix)?.[1];
   const qualifier = /(?:^|[ ,]+)(used|refurbished)(?: only)?(?=[ ,]|$)/i;
   const requested = request.terms.match(qualifier)?.[1]?.toLowerCase();
   const clean = request.terms
@@ -42,7 +44,10 @@ export function searchTerms(query: string) {
   return {
     ...request,
     condition,
+    deliveredSort: !!sort && /delivered cost$/i.test(sort),
     priceSensitive:
+      !!sort ||
+      /\bvia\b/i.test(request.delivery) ||
       !!request.budget ||
       pricePreference.test(
         query

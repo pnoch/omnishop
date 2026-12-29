@@ -74,6 +74,11 @@ export function SearchTools({
           onPress={s.retryEbay}
         />
       )}
+      {s.routeMissing && (
+        <Text style={{ color: c.muted }}>
+          No saved forwarding route via {s.home.requestedVia}. Check Settings.
+        </Text>
+      )}
       {s.destinationConflict && (
         <Text style={{ color: c.muted }}>
           Check the destination in Settings. Delivered ranking is off.

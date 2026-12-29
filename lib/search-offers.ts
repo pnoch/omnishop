@@ -5,26 +5,41 @@ import { convertPrice } from "./currency";
 import { deliveryInfo, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
 import type { AppSettings } from "./types";
-import { getCountry } from "@shared/countries";
+import { COUNTRIES, getCountry } from "@shared/countries";
+import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
+
+type ComparisonSettings = Partial<AppSettings> & {
+  requestedVia?: string;
+  viaCode?: string;
+};
 
 export function comparisonSettings(
   settings: Partial<AppSettings>,
   delivery: string,
-) {
+): ComparisonSettings {
   const code = settings.shipToCountry;
-  const target = delivery
+  const [destination, via] = delivery.split(/\s+via\s+/i, 2);
+  const target = destination
     .replace(/^(?:shipped|ship|deliver|delivered|shipping) to /i, "")
     .trim()
     .toLowerCase();
   if (
     !delivery ||
     target === "delivered" ||
+    target === "forwarded" ||
     (code &&
       [code.toLowerCase(), getCountry(code)?.name.toLowerCase()].includes(
         target,
       ))
-  )
-    return settings;
+  ) {
+    if (!via) return settings;
+    const viaCode = COUNTRIES.find((c) =>
+      [c.code, c.name].some(
+        (name) => name.toLowerCase() === via.trim().toLowerCase(),
+      ),
+    )?.code;
+    return { ...settings, requestedVia: via.trim(), viaCode };
+  }
   return { ...settings, shipToCountry: undefined };
 }
 export function budgetLabel(
@@ -69,13 +84,23 @@ export function webPrice({ listed }: WebLink) {
     : "";
 }
 
+export function currentSearchOffer(offer: SearchOffer, now: number) {
+  return (
+    offer.stockStatus === "in_stock" &&
+    isPlausiblePrice(offer.price) &&
+    offer.fetchedAt <= now &&
+    now - offer.fetchedAt < PRICE_SNAPSHOT_TTL_MS
+  );
+}
 export function compareSearchOffers(
   offers: SearchOffer[],
-  settings: Partial<AppSettings>,
+  settings: ComparisonSettings,
+  now = Date.now(),
 ) {
   const currency = settings.displayCurrency || "USD";
   const home = resolveDestination(settings.shipToCountry, currency, settings);
   return offers
+    .filter((offer) => currentSearchOffer(offer, now))
     .map((offer) => {
       const seller = getDistributorById(offer.distributorId);
       const checked = new Date(offer.fetchedAt);
@@ -89,14 +114,20 @@ export function compareSearchOffers(
               settings.includeImportEstimate,
               offer.category,
             ),
-          )[0]
+          ).find(
+            (r) =>
+              !settings.requestedVia ||
+              (!!settings.viaCode && r.via === settings.viaCode),
+          )
         : undefined;
       const title = `${seller?.name ?? offer.distributorId} · ${formatPrice(offer.price, offer.currency)} ${offer.currency}`;
       const detail =
         route && home
           ? `Est. ${formatPrice(route.total, currency)} ${currency} to ${home.countryCode}${route.via ? ` via ${route.via}` : " direct"} · ${route.shipping === 0 ? "Free shipping" : `Shipping ${formatPrice(route.shipping, currency)}`}`
           : home
-            ? `No delivery estimate to ${home.countryCode} · ${deliveryInfo(seller, home, offer.productId).label}`
+            ? settings.requestedVia
+              ? `No delivery estimate to ${home.countryCode} via ${settings.requestedVia}. Check forwarding and shipping quotes.`
+              : `No delivery estimate to ${home.countryCode} · ${deliveryInfo(seller, home, offer.productId).label}`
             : item !== null && currency !== offer.currency
               ? `≈ ${formatPrice(item, currency)} ${currency} before shipping`
               : "Before shipping";

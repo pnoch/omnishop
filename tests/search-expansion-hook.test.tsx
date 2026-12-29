@@ -6,6 +6,42 @@ import type { EbaySearchResult } from "../shared/ebay-search";
 import { PRODUCT_CATALOG } from "@shared/catalog";
 afterEach(cleanup);
 const q = "2017 Volvo XC90 ERAD";
+it("immediately includes a fresh distributor check made after opening search", async () => {
+  vi.useFakeTimers();
+  try {
+    const api = provider();
+    const p = PRODUCT_CATALOG[0];
+    const h = renderHook(
+      (submit: boolean) =>
+        useGroupedSearch(
+          "CRS326 Sort by lowest delivered cost",
+          [p],
+          submit,
+          api,
+        ),
+      { initialProps: false },
+    );
+    vi.setSystemTime(Date.now() + 2000);
+    api.cache.mockResolvedValue([
+      {
+        productId: p.id,
+        modelNumber: p.modelNumber,
+        category: p.category,
+        distributorId: "getic-gr",
+        price: 100,
+        currency: "EUR",
+        stockStatus: "in_stock",
+        url: "https://getic.com/p",
+        fetchedAt: Date.now(),
+      },
+    ]);
+    await act(async () => h.rerender(true));
+    expect(h.result.current.destinationConflict).toBe(true);
+    expect(h.result.current.groups[0].offers).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 it("keeps successful regions without retrying a throttled one", async () => {
   const api = provider();
   const first = result("2");
