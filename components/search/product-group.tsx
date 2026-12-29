@@ -1,0 +1,307 @@
+import type { ReactNode } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { useColors } from "@/hooks/use-colors";
+import type { GroupedSearch } from "@/hooks/use-grouped-search";
+import type { ProductGroup } from "@/lib/grouped-search";
+import { groupSummary, listingPrice } from "@/lib/group-summary";
+import { webPrice } from "@/lib/search-offers";
+import { openListingUrl } from "@/lib/listing-utils";
+import type { EbaySearchListing } from "@/shared/ebay-search";
+import type { RrrSearchListing } from "@/shared/rrr-search";
+
+function Action({
+  label,
+  text = label,
+  onPress,
+  url,
+  expanded,
+}: {
+  label: string;
+  text?: string;
+  onPress?: () => void;
+  url?: string;
+  expanded?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole={url ? "link" : "button"}
+      accessibilityState={{ expanded }}
+      accessibilityLabel={label}
+      onPress={url ? () => void openListingUrl(url) : onPress}
+      style={{ minHeight: 44, justifyContent: "center", maxWidth: "100%" }}
+    >
+      <Text style={{ fontWeight: "600", color: c.primaryText }}>
+        {text}
+        {url && <Text> ↗</Text>}
+      </Text>
+    </Pressable>
+  );
+}
+export function SearchTools({
+  search: s,
+  edit,
+}: {
+  search: GroupedSearch;
+  edit: () => void;
+}) {
+  const c = useColors();
+  if (!s.query.trim()) return null;
+  return (
+    <View style={{ marginHorizontal: 16 }}>
+      {s.intent && (
+        <>
+          <Action label={`${s.original} · Edit search`} onPress={edit} />
+          <Text style={{ color: c.muted }}>
+            Fitment unverified. Check the OEM number with the seller.
+          </Text>
+          {s.alternatives.map((q) => (
+            <Action
+              key={q}
+              label={`Search for ${q}`}
+              text={q === s.terms ? "Restore original eBay search" : `Try ${q}`}
+              onPress={() => s.refine(q === s.terms ? "" : q)}
+            />
+          ))}
+        </>
+      )}
+      {s.destinationConflict && (
+        <Text style={{ color: c.muted }}>
+          Check the destination in Settings. Delivered ranking is off.
+        </Text>
+      )}
+      {s.text &&
+        (!s.webMessage ? (
+          <Action
+            label="Search the web with Brave"
+            onPress={() => void s.search()}
+          />
+        ) : (
+          <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>
+            {s.webMessage}
+          </Text>
+        ))}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14 }}>
+        {s.fallbacks.map((l) => (
+          <Action
+            key={l.url}
+            label={`Open ${l.title}`}
+            text={l.title}
+            url={l.url}
+          />
+        ))}
+      </View>
+      {s.code && <Text style={{ color: c.foreground }}>RRR used parts</Text>}
+      {s.loading && <Text style={{ color: c.muted }}>Checking offers…</Text>}
+      {s.ebay?.kind === "unavailable" && (
+        <Action
+          label="Retry eBay search"
+          text={`eBay ${s.ebay.reason === "blocked" ? "blocked" : "unavailable"} · Retry`}
+          onPress={s.retryEbay}
+        />
+      )}
+      {s.rrr?.kind === "unavailable" && (
+        <Action
+          label="Retry RRR search"
+          text={`RRR ${s.rrr.reason === "blocked" ? "blocked" : "unavailable"} · Retry`}
+          onPress={s.retryRrr}
+        />
+      )}
+      {s.ebay?.kind === "results" && (
+        <>
+          {!!s.ebay.unavailableMarkets?.length && (
+            <Text style={{ color: c.muted }}>
+              Unavailable eBay markets: {s.ebay.unavailableMarkets.join(", ")}
+            </Text>
+          )}
+          <Action
+            label={s.lowest ? "Restore eBay order" : "Sort eBay by item price"}
+            onPress={s.togglePrice}
+          />
+        </>
+      )}
+    </View>
+  );
+}
+export function StoreLinks({ search }: { search: GroupedSearch }) {
+  return (
+    <View
+      style={{
+        marginHorizontal: 16,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: 16,
+      }}
+    >
+      {search.stores.map((l) => (
+        <Action key={l.url} label={l.label} url={l.url} />
+      ))}
+    </View>
+  );
+}
+export function ProductGroupRow({
+  group: g,
+  search: s,
+  children,
+  trackEbay,
+  trackRrr,
+}: {
+  group: ProductGroup;
+  search: GroupedSearch;
+  children?: ReactNode;
+  trackEbay: (i: EbaySearchListing) => void;
+  trackRrr: (i: RrrSearchListing) => void;
+}) {
+  const c = useColors();
+  const muted = { color: c.muted, fontSize: 13 };
+  const box = {
+    backgroundColor: c.surface,
+    borderColor: c.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+    gap: 4,
+  };
+  if (g.kind === "link")
+    return (
+      <View style={box}>
+        <Action
+          label={`${g.item.title}, ${g.item.host}`}
+          text={g.item.title}
+          url={g.item.url}
+        />
+        <Text style={muted}>
+          {g.item.host} · {webPrice(g.item) || "Unverified web result"}
+        </Text>
+      </View>
+    );
+  if (g.kind === "ebay") {
+    const i = g.item;
+    return (
+      <View style={box}>
+        <Text style={muted}>eBay {i.market} · Possible match</Text>
+        <Action
+          label={`Open listing ${i.title}`}
+          text={i.title}
+          url={i.regionalUrl ?? i.url}
+        />
+        <Text style={{ color: c.foreground, fontWeight: "600" }}>
+          {listingPrice(i, s.home.displayCurrency)} before shipping
+        </Text>
+        <Text style={muted}>
+          {[
+            i.condition,
+            i.seller,
+            i.country,
+            i.shipping ? `Shipping: ${i.shipping}` : "Shipping unknown",
+            s.budget && "Budget unconfirmed",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+        <Action
+          label={`Track eBay listing ${i.title}`}
+          text="Track listing"
+          onPress={() =>
+            trackEbay(s.intent ? { ...i, partSearch: s.terms } : i)
+          }
+        />
+      </View>
+    );
+  }
+  const info = groupSummary(g, s),
+    open = !!s.expanded[g.id],
+    state = s.cache[g.id];
+  const title =
+    info.kind === "parts"
+      ? info.title
+      : g.kind === "catalog"
+        ? g.product.modelNumber
+        : "";
+  return (
+    <View style={{ marginBottom: 10 }}>
+      {children}
+      <View style={box}>
+        {info.kind === "parts" && (
+          <Text style={{ fontWeight: "700", color: c.foreground }}>
+            {title}
+          </Text>
+        )}
+        {!!info.summary && (
+          <Text style={{ color: c.foreground }}>{info.summary}</Text>
+        )}
+        <Action
+          label={`${open ? "Hide" : "Compare"} offers for ${title}`}
+          text={
+            open
+              ? "Hide offers"
+              : g.offers.length
+                ? `Compare ${g.offers.length} offer${g.offers.length === 1 ? "" : "s"}`
+                : "Check distributor prices"
+          }
+          expanded={open}
+          onPress={() => s.expand(g.id)}
+        />
+        {open && info.kind === "catalog" && (
+          <>
+            {state === "loading" ? (
+              <Text style={muted}>Checking recent prices…</Text>
+            ) : state === "error" ? (
+              <Text style={muted}>
+                Prices unavailable. Close and reopen to retry.
+              </Text>
+            ) : (
+              !info.rows.length && (
+                <Text style={muted}>
+                  No recent in-stock prices. Open the product to check sellers.
+                </Text>
+              )
+            )}
+            {info.rows.map((row) => (
+              <View key={row.url}>
+                <Action label={row.title} url={row.url} />
+                <Text style={{ color: c.foreground }}>{row.detail}</Text>
+                <Text style={muted}>{row.extra}</Text>
+              </View>
+            ))}
+          </>
+        )}
+        {open &&
+          info.kind === "parts" &&
+          info.rows.map(({ item, price, detail }) => (
+            <View
+              key={item.itemId}
+              style={{ borderTopWidth: 1, borderColor: c.border }}
+            >
+              <Action label={item.title} url={item.url} />
+              <Text style={{ color: c.foreground }}>{price}</Text>
+              <Text style={muted}>{detail}</Text>
+              <Text style={muted}>
+                Shipping, forwarding and import charges (EUR)
+              </Text>
+              <TextInput
+                accessibilityLabel={`Delivery charges for ${item.title}`}
+                value={s.costs[item.itemId] ?? ""}
+                onChangeText={(v) => s.quote(item.itemId, v)}
+                keyboardType="decimal-pad"
+                style={{
+                  color: c.foreground,
+                  borderWidth: 1,
+                  borderColor: c.border,
+                  minHeight: 44,
+                  padding: 8,
+                  borderRadius: 8,
+                }}
+              />
+              <Action
+                label={`Track RRR listing ${item.title}`}
+                text="Track manually"
+                onPress={() => trackRrr({ ...item, partSearch: s.terms })}
+              />
+            </View>
+          ))}
+      </View>
+    </View>
+  );
+}

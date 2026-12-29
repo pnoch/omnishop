@@ -7,10 +7,25 @@ import { MAX_MARKETPLACE_URL_LENGTH } from "../../shared/const";
 import { tryConsumeBudget } from "../spend-budget";
 import { searchEbay } from "../ebay-search";
 import { searchRrr } from "../rrr-search";
+import { searchWeb, recentOffers } from '../web-discovery';
+import { PRODUCT_CATALOG } from '../../shared/src/catalog';
+import { webQuery } from '../../shared/web-discovery';
 import { EBAY_SEARCH_QUERY_MAX } from "../../shared/ebay-search";
 import { RRR_SEARCH_MAX } from "../../shared/rrr-search";
 
 export const productsRouter = router({
+  cachedOffers: publicProcedure
+    .input(z.object({productId:z.string().transform(id=>PRODUCT_CATALOG.find(p=>p.id===id)).refine(p=>!!p)}))
+    .query(({ctx,input})=>{
+      checkRateLimit(ctx,'products.cachedOffers',30,60_000);
+      return input.productId ? recentOffers(input.productId) : [];
+    }),
+  searchWeb: publicProcedure
+    .input(z.object({query:z.string().transform(webQuery).pipe(z.string())}))
+    .mutation(({ctx,input})=>{
+      checkRateLimit(ctx,'products.searchWeb',5,60_000);
+      return searchWeb(input.query);
+    }),
   searchEbay: publicProcedure
     .input(
       z.object({

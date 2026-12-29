@@ -359,18 +359,73 @@ async function forwardingJourney(page: Page, baseUrl: string) {
   await page.goto(`${baseUrl}/search`);
   await page.getByRole("textbox").first().fill("CRS326");
   await expectVisible(page.getByText(/Best Buy US/), "US retailer search");
-  await page.getByLabel("Used car parts",{exact:true}).click({timeout:4000});
-  await page.getByLabel("OEM part number",{exact:true}).fill("81150-06B60");
+  await page
+    .getByLabel("Used car parts", { exact: true })
+    .click({ timeout: 4000 });
+  await page.getByLabel("OEM part number", { exact: true }).fill("81150-06B60");
   await page.getByLabel("Search used parts").click();
-  await expectVisible(page.getByText("Used parts: 81150-06B60"),"OEM search");
-  await expectVisible(page.getByText("RRR used parts"),"RRR used-parts section");
-  await expectVisible(page.getByLabel("Open RRR used-parts search"),"RRR search link");
+  await expectVisible(
+    page.getByText("81150-06B60 · Edit search"),
+    "OEM search",
+  );
+  await expectVisible(
+    page.getByText("RRR used parts"),
+    "RRR used-parts section",
+  );
+  await expectVisible(
+    page.getByLabel("Open RRR used-parts search"),
+    "RRR search link",
+  );
+  await page.getByText("81150-06B60 · Edit search").click();
   await page.getByLabel("By vehicle").click();
-  for(const [label,value] of [["Year","2018"],["Make","Toyota"],["Model","Camry"],["Part name","left headlight"]]) await page.getByLabel(label,{exact:true}).fill(value);
+  for (const [label, value] of [
+    ["Year", "2018"],
+    ["Make", "Toyota"],
+    ["Model", "Camry"],
+    ["Part name", "left headlight"],
+  ])
+    await page.getByLabel(label, { exact: true }).fill(value);
   await page.getByLabel("Search used parts").click();
-  await expectVisible(page.getByText("Used parts: 2018 Toyota Camry left headlight"),"vehicle search");
-  await expectVisible(page.getByLabel("Open RRR by vehicle"),"RRR vehicle link");
-  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw new Error("Parts overflow");
+  await expectVisible(
+    page.getByText("2018 Toyota Camry left headlight · Edit search"),
+    "vehicle search",
+  );
+  await expectVisible(
+    page.getByLabel("Open RRR by vehicle"),
+    "RRR vehicle link",
+  );
+  if (
+    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+  )
+    throw new Error("Parts overflow");
+  await page.getByLabel("Back to catalog").click();
+  const input = page.getByRole("textbox").first();
+  await input.fill("24 port 10G SFP+ switch under $600");
+  await page.getByLabel('Search the web with Brave').click({timeout:5000});
+  await expectVisible(page.getByLabel('Open Google Shopping'), 'browser shopping fallback');
+  await expectVisible(
+    page.getByText(/Price and delivery filters/),
+    "unverified budget",
+  );
+  await expectVisible(
+    page.getByLabel(/^Open MikroTik CRS326/).first(),
+    "matched switch",
+  );
+  await input.fill("2017 Volvo XC90 ERAD");
+  if(await page.getByLabel('Open Google Shopping').count())throw new Error('Stale web links');
+  await input.press("Enter");
+  await page.getByLabel("Search for 2017 Volvo XC90 electric rear axle drive").click({ timeout: 5000 });
+  await expectVisible(page.getByLabel("Search eBay UK"), "regional fallback");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+    throw new Error("Regional searches overflow the phone");
+  await page
+    .getByText("2017 Volvo XC90 ERAD · Edit search")
+    .click({ timeout: 5000 });
+  if (
+    (await page.getByLabel("Part name", { exact: true }).inputValue()) !==
+    "ERAD"
+  )
+    throw new Error("Lost part name");
 }
 
 async function main(): Promise<void> {

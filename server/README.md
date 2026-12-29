@@ -23,6 +23,18 @@ app runs without a configured backend it degrades gracefully to local-only mode.
 - `notifications.uploadConfig`, `notifications.pull`, `notifications.registerPushToken`
 - `devices.list`, `devices.current`, `devices.rename`, `devices.signOut`, `devices.cleanupStale`
 
+## Web discovery
+
+`products.searchWeb` runs on explicit request. Browser links work without credentials. For inline results set server-only `BRAVE_SEARCH_API_KEY` and `SPEND_BUDGET_PRODUCTS_SEARCHWEB` to a positive whole number of requests per rolling 24 hours. The default is zero. For example, 25 allows up to 25 calls per process per day. Restarts reset the counter and replicas have separate counters. Set a provider account limit before enabling. See [Brave Search pricing](https://brave.com/search/api/).
+
+The endpoint accepts five requests per minute per client and shares identical Brave requests in flight. It requests worldwide coverage with spell correction off. Up to six HTTPS results can include unverified prices from a single structured offer on the same URL. Snippets never establish inventory.
+
+For an exact catalog model or name, the server also looks up in-stock distributor prices less than an hour old, even when Brave is disabled. When Brave returns a Baltic Networks product link, the server can check one canonical product page for the matching SKU and a current USD offer. This check uses pinned public DNS, no redirects, a 1.6 million character limit, a 2.4 second request timeout and a two-minute cooldown after HTTP 403 or 429. Clients calculate delivery estimates using the saved destination and forwarding settings.
+
+## International eBay discovery
+
+`products.searchEbay` uses the US marketplace by default. With production `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, set `EBAY_WORLDWIDE=1` to include GB, CA and AU. This makes four Browse requests per uncached search. Sandbox and public browser fallback stay US-only. Successful queries share a five-minute cache. A partial response names unavailable markets. The first 20 unique matches are interleaved across markets before client sorting. Marketplace and item location do not establish shipping eligibility. Tracking keeps the canonical item ID and requires a USD price confirmation for foreign currency listings.
+
 ## Files
 
 - `db.ts` — Drizzle connection (`getDb()`), `upsertUser`, `getUserByOpenId`

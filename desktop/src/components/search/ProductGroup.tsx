@@ -1,0 +1,305 @@
+import { useState, type ReactNode } from "react";
+import type {
+  GroupedSearch,
+  SearchApi,
+} from "../../../../hooks/use-grouped-search";
+import type { ProductGroup } from "../../../../lib/grouped-search";
+import { groupSummary, listingPrice } from "../../../../lib/group-summary";
+import { webPrice } from "../../../../lib/search-offers";
+import { buildMarketplaceProduct } from "../../../../lib/marketplace";
+import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
+import type { EbaySearchListing } from "../../../../shared/ebay-search";
+import type { RrrSearchListing } from "../../../../shared/rrr-search";
+import { storage } from "../../storage";
+import { createTRPCClient } from "../../lib/trpc";
+import { externalLinkHandler } from "../../lib/open-external";
+
+export const desktopSearch: SearchApi = {
+  settings: () => storage.getSettings(),
+  cache: async (productId) =>
+    createTRPCClient().products.cachedOffers.query({ productId }),
+  web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
+  ebay: async (query, options) =>
+    createTRPCClient().products.searchEbay.query({ query, ...options }),
+  rrr: async (partNumber, options) =>
+    createTRPCClient().products.searchRrr.query({ partNumber, ...options }),
+};
+const button = "rounded-lg border px-3 py-2 text-sm";
+function Link({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <a
+      href={url}
+      onClick={externalLinkHandler(url)}
+      className="underline break-words"
+    >
+      {children} ↗
+    </a>
+  );
+}
+export function Tools({ s, edit }: { s: GroupedSearch; edit: () => void }) {
+  return (
+    <div className="space-y-2 text-sm">
+      {s.intent && (
+        <>
+          <button className={button} onClick={edit}>
+            {s.original} · Edit search
+          </button>
+          <p>Fitment unverified. Check the OEM number with the seller.</p>
+          {s.alternatives.map((q) => (
+            <button
+              key={q}
+              className={button}
+              onClick={() => s.refine(q === s.terms ? "" : q)}
+            >
+              {q === s.terms ? "Restore original eBay search" : `Try ${q}`}
+            </button>
+          ))}
+        </>
+      )}
+      {s.destinationConflict && (
+        <p>Check the destination in Settings. Delivered ranking is off.</p>
+      )}
+      {s.text &&
+        (!s.webMessage ? (
+          <button className={button} onClick={() => void s.search()}>
+            Search the web with Brave
+          </button>
+        ) : (
+          <p role="status">{s.webMessage}</p>
+        ))}
+      <div className="flex flex-wrap gap-3">
+        {s.fallbacks.map((l) => (
+          <Link key={l.url} url={l.url}>
+            {l.title}
+          </Link>
+        ))}
+        {s.loading && <span>Checking offers…</span>}
+        {s.ebay?.kind === "unavailable" && (
+          <button onClick={s.retryEbay}>eBay unavailable · Retry</button>
+        )}
+        {s.rrr?.kind === "unavailable" && (
+          <button onClick={s.retryRrr}>RRR unavailable · Retry</button>
+        )}
+        {s.ebay?.kind === "results" && (
+          <>
+            {!!s.ebay.unavailableMarkets?.length && (
+              <span>Unavailable: {s.ebay.unavailableMarkets.join(", ")}</span>
+            )}
+            <button className={button} onClick={s.togglePrice}>
+              {s.lowest ? "Restore eBay order" : "Sort eBay by item price"}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Review({
+  item,
+  partSearch,
+  onAdded,
+}: {
+  item: EbaySearchListing | RrrSearchListing;
+  partSearch?: string;
+  onAdded: () => void;
+}) {
+  const [review, setReview] = useState(false),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  const rrr = "source" in item;
+  const currency = rrr ? "EUR" : "USD";
+  async function save(data: FormData) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const parsed = parseMarketplaceUrl(item.url);
+      if (
+        parsed.kind !== "product" ||
+        parsed.identity.platform !== (rrr ? "rrr" : "ebay") ||
+        parsed.identity.itemId !== item.itemId
+      )
+        throw Error("Invalid listing");
+      const product = buildMarketplaceProduct({
+        identity: parsed.identity,
+        name: item.title,
+        partSearch,
+        variant: partSearch ? `Used · ${partSearch}` : (item.condition ?? ""),
+        seller: String(data.get("seller") ?? ""),
+        price: String(data.get("price") ?? ""),
+      });
+      if (await storage.addToWatchlist(product)) onAdded();
+      else setMessage("Already tracked");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not save listing");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return review ? (
+    <form
+      className="flex flex-wrap gap-3 items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save(new FormData(e.currentTarget));
+      }}
+    >
+      <label>
+        Seller
+        <input
+          aria-label="Seller"
+          className="block border rounded p-2 bg-transparent"
+          name="seller"
+          required
+          defaultValue={item.seller ?? ""}
+        />
+      </label>
+      <label>
+        Confirm price ({currency})
+        <input
+          aria-label={`Confirm price (${currency})`}
+          className="block border rounded p-2 bg-transparent"
+          name="price"
+          required
+          defaultValue={item.currency === currency ? (item.price ?? "") : ""}
+        />
+      </label>
+      <button disabled={busy} className={button}>
+        Add to watchlist
+      </button>
+      <span role="status">{message}</span>
+    </form>
+  ) : (
+    <button className={button} onClick={() => setReview(true)}>
+      {rrr ? "Review RRR listing" : "Review listing"}
+    </button>
+  );
+}
+
+export function GroupCard({
+  g,
+  s,
+  children,
+  onAdded,
+}: {
+  g: ProductGroup;
+  s: GroupedSearch;
+  children?: ReactNode;
+  onAdded: () => void;
+}) {
+  const box = "border rounded-xl p-3 space-y-2 text-sm break-words";
+  if (g.kind === "link")
+    return (
+      <article className={box}>
+        <Link url={g.item.url}>{g.item.title}</Link>
+        <p>
+          {g.item.host} · {webPrice(g.item) || "Unverified web result"}
+        </p>
+      </article>
+    );
+  if (g.kind === "ebay") {
+    const i = g.item;
+    return (
+      <article className={box}>
+        <p>eBay {i.market} · Possible match</p>
+        <Link url={i.regionalUrl ?? i.url}>{i.title}</Link>
+        <p>{listingPrice(i, s.home.displayCurrency)} before shipping</p>
+        <p>
+          {[
+            i.condition,
+            i.seller,
+            i.country,
+            i.shipping || "Shipping unknown",
+            s.budget && "Budget unconfirmed",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <Review
+          item={i}
+          partSearch={s.intent ? s.terms : undefined}
+          onAdded={onAdded}
+        />
+      </article>
+    );
+  }
+  const info = groupSummary(g, s),
+    open = !!s.expanded[g.id],
+    state = s.cache[g.id];
+  const title =
+    info.kind === "parts"
+      ? info.title
+      : g.kind === "catalog"
+        ? g.product.modelNumber
+        : "";
+  return (
+    <article className={box}>
+      {children}
+      {g.kind === "parts" && (
+        <p>
+          <strong>{g.code || title}</strong> · {g.make || "Make unconfirmed"}
+        </p>
+      )}
+      {info.summary && <p>{info.summary}</p>}
+      <button
+        className={button}
+        aria-expanded={open}
+        aria-label={`${open ? "Hide" : "Compare"} offers for ${g.kind === "parts" ? g.code || title : title}`}
+        onClick={() => s.expand(g.id)}
+      >
+        {open
+          ? "Hide offers"
+          : g.offers.length
+            ? `Compare ${g.offers.length} offer${g.offers.length === 1 ? "" : "s"}`
+            : "Check distributor prices"}
+      </button>
+      <div hidden={!open} className="space-y-3">
+        {info.kind === "catalog" ? (
+          <>
+            {state === "loading" ? (
+              <p>Checking recent prices…</p>
+            ) : state === "error" ? (
+              <p>Prices unavailable. Close and reopen to retry.</p>
+            ) : (
+              !info.rows.length && (
+                <p>
+                  No recent in-stock prices. Open the product to check sellers.
+                </p>
+              )
+            )}
+            {info.rows.map((row) => (
+              <div key={row.url}>
+                <Link url={row.url}>{row.title}</Link>
+                <p>{row.detail}</p>
+                <p>{row.extra}</p>
+              </div>
+            ))}
+          </>
+        ) : (
+          info.rows.map(({ item, price, detail }) => (
+            <div className="border-t pt-2 space-y-2" key={item.itemId}>
+              <Link url={item.url}>{item.title}</Link>
+              <p>
+                {price} · {detail}
+              </p>
+              <label className="block">
+                Shipping, forwarding and import charges (EUR){" "}
+                <input
+                  className="border rounded p-2 bg-transparent"
+                  aria-label={`Delivery charges for ${item.title}`}
+                  value={s.costs[item.itemId] ?? ""}
+                  onChange={(e) => s.quote(item.itemId, e.target.value)}
+                />
+              </label>
+              <Review
+                item={item}
+                partSearch={item.partNumber ?? s.terms}
+                onAdded={onAdded}
+              />
+            </div>
+          ))
+        )}
+      </div>
+    </article>
+  );
+}

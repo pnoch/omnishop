@@ -17,7 +17,9 @@ export function SearchResults({
   onAdd,
   onAssignTags,
   onDiscover,
+  grouped,
 }: {
+  grouped?:boolean;
   results: SearchProduct[];
   trackedIds: Set<string>;
   pendingTags: Record<string, string[]>;
@@ -54,8 +56,8 @@ export function SearchResults({
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <ProductImage productId={product.id} />
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-sm truncate">{product.name}</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{product.brand} · {product.category} · {product.modelNumber}</div>
+                <div className="font-medium text-sm break-words">{product.name}</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 break-words">{product.brand} · {product.category} · {product.modelNumber}</div>
                 {Object.keys(tagDefinitions).length > 0 && !isTracked && (
                   <button onClick={(e) => { e.stopPropagation(); onAssignTags(product.id); }} className="mt-1 text-xs text-brand-600 hover:underline">{pending.length ? `${pending.length} tag${pending.length !== 1 ? "s" : ""}` : "Assign tags"}</button>
                 )}
@@ -66,7 +68,7 @@ export function SearchResults({
           </div>
         );
       })}
-      {results.length === 0 && (
+      {!grouped && results.length === 0 && (
         <div className="text-center py-12">
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">No products found.</p>
           {!query.trim() && searchTagIds.length === 0 && (

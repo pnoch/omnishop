@@ -1,4 +1,6 @@
 import Fuse from "fuse.js";
+import { shoppingQuery } from "./shopping-query";
+import { mikrotikModels } from './mikrotik-models';
 import type { IFuseOptions } from "fuse.js";
 import type { Product } from "./types";
 
@@ -112,7 +114,7 @@ export const PRODUCT_CATALOG: Omit<
     brand: "MikroTik",
     category: "Networking Switch",
     description:
-      "24x 10G SFP+ and 2x 40G QSFP+ rack-mount cloud router switch.",
+      "24x 10G SFP+ and 2x 40G QSFP+ managed rack-mount cloud router switch.",
   },
   {
     id: "mikrotik-ccr2004",
@@ -309,11 +311,11 @@ export const PRODUCT_CATALOG: Omit<
   {
     id: "mikrotik-hap-ax3",
     name: "MikroTik hAP ax³",
-    modelNumber: "C51iUG-5HaxD2HaxD",
+    modelNumber: "C53UiG+5HPaxD2HPaxD",
     brand: "MikroTik",
     category: "Router",
     description:
-      "Dual-band Wi-Fi 6 router with quad-core CPU, 256MB RAM, 5 Gigabit ports.",
+      "Dual-band Wi-Fi 6 router with quad-core CPU, 1 GB RAM and 2.5G Ethernet.",
   },
   {
     id: "mikrotik-chateau-5g-ax",
@@ -492,6 +494,7 @@ export const PRODUCT_CATALOG: Omit<
   { id: "noctua-nf-a12x25", name: "Noctua NF-A12x25 PWM", modelNumber: "NF-A12x25", brand: "Noctua", category: "Cooling", description: "120mm premium quiet case/radiator fan." },
   { id: "noctua-nf-a14", name: "Noctua NF-A14 PWM", modelNumber: "NF-A14", brand: "Noctua", category: "Cooling", description: "140mm premium quiet case fan." },
   { id: "arctic-mx-6", name: "Arctic MX-6 Thermal Paste", modelNumber: "MX-6", brand: "Arctic", category: "Cooling", description: "High-performance CPU thermal compound, 4g." },
+  ...mikrotikModels,
 ];
 
 export const SEARCH_OPTIONS: IFuseOptions<(typeof PRODUCT_CATALOG)[number]> = {
@@ -508,18 +511,82 @@ export const SEARCH_OPTIONS: IFuseOptions<(typeof PRODUCT_CATALOG)[number]> = {
   ignoreLocation: true,
 };
 
-// No price on catalog items; fall back to name for deterministic order but keep chip parity
-export function sortCatalogByPrice(items: typeof PRODUCT_CATALOG): typeof PRODUCT_CATALOG {
-  return [...items].sort((a, b) => a.name.localeCompare(b.name));
-}
-
 function buildFuse(catalog: typeof PRODUCT_CATALOG) {
   return new Fuse(catalog, SEARCH_OPTIONS);
 }
 
-export function searchCatalog(query: string): typeof PRODUCT_CATALOG {
-  if (!query.trim()) return PRODUCT_CATALOG;
-  return buildFuse(PRODUCT_CATALOG).search(query).map((result) => result.item);
+function words(value: string): string[] {
+  return (
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/\bwi[ -]?fi(?:\s*(\d+e?))?/g, "wifi$1")
+      .replace(/\b(\d+) (sfp\+) ports?\b/g, "$1port $2")
+      .replace(/\b(\d+)(?:[ -]?ports?\b|x\b)/g, "$1port")
+      .replace(/\b(\d+)\s*g(?:bps|be)?\b/g, "$1g")
+      .match(/[\p{L}\p{N}]+\+*/gu) ?? []
+  );
+}
+
+export function searchCatalog(
+  query: string,
+  catalog = PRODUCT_CATALOG,
+): typeof PRODUCT_CATALOG {
+  if (!query.trim()) return catalog;
+  const { terms } = shoppingQuery(query);
+  const tokens = words(terms).filter((t) => t !== "with");
+  if (!tokens.length) return [];
+  const key = tokens.join("");
+  const exact = catalog.filter((p) =>
+    [p.modelNumber, p.name].some((v) => words(v).join("") === key),
+  );
+  if (exact.length) return exact;
+  if (tokens.length > 1 && /\d/.test(key) && !key.includes("+")) {
+    const spaced = catalog.filter((p) =>
+      [p.modelNumber, p.name].some(
+        (v) => words(v).join("").replaceAll("+", "") === key,
+      ),
+    );
+    if (spaced.length === 1) return spaced;
+  }
+  const ports = tokens.find((t) => /^\d+port$/.test(t));
+  const speed = tokens.find((t) => /^\d+g$/.test(t));
+  const matches = catalog.filter((p) => {
+    // A 24-port copper switch with two SFP+ uplinks is not a 24-port SFP+ switch.
+    if (ports && tokens.includes("sfp+")) {
+      const specs = words(p.description ?? "");
+      if (
+        !specs.some((field, i) => {
+          if (field !== ports) return false;
+          const group = specs.slice(i + 1, i + 3);
+          return group.includes("sfp+") && (!speed || group.includes(speed));
+        })
+      )
+        return false;
+    }
+    const fields = words(
+      `${p.brand} ${p.name} ${p.modelNumber} ${p.category} ${p.description ?? ""}`,
+    );
+    return tokens.every((t) =>
+      fields.some(
+        (f) =>
+          f === t ||
+          (t.length >= 3 &&
+            !/^(?:wifi\d+|\d+g|\d+port|sfp\+?)$/.test(t) &&
+            f.startsWith(t)),
+      ),
+    );
+  });
+  if (matches.length && (tokens.length > 1 || /\d/.test(key)))
+    return matches.sort(
+      (a, b) =>
+        Number(words(b.modelNumber).join("").startsWith(key)) -
+        Number(words(a.modelNumber).join("").startsWith(key)),
+    );
+  if (/\d/.test(key) && (tokens.length > 1 || /^[a-z]+\d{3,}/.test(key))) return [];
+  return buildFuse(catalog)
+    .search(terms)
+    .map((result) => result.item);
 }
 
 export async function getAllCatalog() {

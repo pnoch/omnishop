@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "../server/routers";
 import type { TrpcContext } from "../server/_core/context";
 import { clearRateLimitsForTests } from "../server/rate-limit";
+vi.hoisted(()=>vi.stubEnv('SPEND_BUDGET_PRODUCTS_SEARCHWEB','0'));
 
 vi.mock("../server/db", () => ({
   getDb: vi.fn(async () => null),
@@ -59,6 +60,41 @@ function authedCtx(userId = 1, deviceId: string | null = "dev-1"): TrpcContext {
 
 beforeEach(() => {
   clearRateLimitsForTests();
+});
+
+describe('products.searchWeb',()=>{
+  it('compares only recent exact in-stock distributor offers even without Brave',async()=>{
+    const {setCachedPrice,clearPriceCacheForTests}=await import('../server/price-cache');
+    const model='CRS326-24S+2Q+RM';
+    const item={price:199,currency:'EUR',url:'https://www.getic.com/product/switch',stockStatus:'in_stock' as const,fetchedAt:Date.now()};
+    try{
+      await setCachedPrice('getic-gr',model,item);
+      await setCachedPrice('linitx-uk',model,{...item,url:'https://linitx.com/p',currency:'GBP',fetchedAt:Date.now()-3600001});
+      await setCachedPrice('server2u-my',model,{...item,url:'https://server2u.com.evil.org/p',currency:'MYR'});
+      await setCachedPrice('getic-gr','CRS326-24G-2S+RM',{...item,price:99});
+      await setCachedPrice('balticnetworks-us',model,{...item,url:'https://www.balticnetworks.com/products/p',currency:'USD',stockStatus:'out_of_stock'});
+      await setCachedPrice('nasstore-eu',model,{...item,url:'https://nasstore.eu/product/p',fetchedAt:Date.now()+60000});
+      const family=await appRouter.createCaller(ctx()).products.searchWeb({query:'CRS326'});
+      expect(family.offers).toBeUndefined();
+      const result=await appRouter.createCaller(ctx()).products.searchWeb({query:model});
+      const caller=appRouter.createCaller(ctx());
+      await expect(caller.products.cachedOffers({productId:'not-a-product'})).rejects.toMatchObject({code:'BAD_REQUEST'});
+      expect(await caller.products.cachedOffers({productId:'mikrotik-crs326-24s'})).toEqual(result.offers);
+      expect(result.offers?.map(x=>x.price)).toEqual([199]);
+      expect(result.offers?.[0]).toMatchObject({productId:'mikrotik-crs326-24s',distributorId:'getic-gr'});
+    }finally{clearPriceCacheForTests()}
+  });
+  it('rejects URLs, likely VINs and oversized requests before provider access',async()=>{
+    const caller=appRouter.createCaller(ctx());
+    for(const query of ['https://example.com','parts YV1AB123456789012','x'.repeat(201)]){
+      await expect(caller.products.searchWeb({query})).rejects.toMatchObject({code:'BAD_REQUEST'});
+    }
+  });
+  it('allows guest searches with bounded requests and no API access by default',async()=>{
+    const caller=appRouter.createCaller(ctx());
+    for(let i=0;i<5;i++)expect(await caller.products.searchWeb({query:'Volvo ERAD'})).toMatchObject({kind:'disabled'});
+    await expect(caller.products.searchWeb({query:'Volvo ERAD'})).rejects.toMatchObject({code:'TOO_MANY_REQUESTS'});
+  });
 });
 
 describe("auth.me", () => {

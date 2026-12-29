@@ -1,12 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import Fuse from "fuse.js";
 import {
   PRODUCT_CATALOG,
-  SEARCH_OPTIONS,
   getAllBrands,
   getAllCategories,
   searchCatalog,
-  sortCatalogByPrice,
 } from "@shared/catalog";
 import { getDiscoveredProducts } from "@/lib/storage";
 import { dedupeByIdentity } from "@/lib/product-identity";
@@ -14,7 +11,7 @@ import { PREVIEW_LIMIT, sortPreviewByStock } from "@/lib/search-preview";
 import { countTagMatches, filterWatchlist } from "@/lib/watchlist-org";
 import type { Product } from "@/lib/types";
 
-export type CatalogSort = "relevance" | "name" | "price" | "brand";
+export type CatalogSort = "relevance" | "name" | "brand";
 
 type Options = {
   query: string;
@@ -79,8 +76,7 @@ export function useCatalogSearch({
     if (deferredQuery.trim().length === 0) {
       return sortPreviewByStock(combined).slice(0, PREVIEW_LIMIT);
     }
-    const fuse = new Fuse(combined, SEARCH_OPTIONS);
-    return fuse.search(deferredQuery).map((r) => r.item);
+    return searchCatalog(deferredQuery, combined);
   }, [deferredQuery, discoveredProducts]);
 
   const tagFilteredIds = useMemo(() => {
@@ -135,8 +131,6 @@ export function useCatalogSearch({
           (a, b) =>
             a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name),
         );
-      case "price":
-        return sortCatalogByPrice(copy);
       default:
         return copy;
     }

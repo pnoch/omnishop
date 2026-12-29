@@ -84,6 +84,14 @@ export default function PrivacyPolicyScreen() {
           watchlist, email, or other personal details into a prompt.
         </Section>
 
+        <Section colors={colors} title="Web discovery">
+          When you choose Search the web with Brave, OmniShop sends your search
+          text to our server and, if enabled, the Brave Search API. Our server
+          may check a matching product page on Baltic Networks. Browser
+          searches send the query directly to the search engine you open.
+          Leave out contact details and vehicle identification numbers.
+        </Section>
+
         <Section colors={colors} title="Price data">
           Prices are fetched from public distributor websites. We do not send
           your watchlist or account details to those sites — only the product

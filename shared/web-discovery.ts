@@ -1,0 +1,53 @@
+import { MAX_DISCOVERY_QUERY } from "./const";
+
+import type { PriceSnapshot } from "./src/types";
+export type SearchOffer = PriceSnapshot & {
+  stockStatus: "in_stock";
+  distributorId: string;
+  productId: string;
+  modelNumber: string;
+  category: string;
+};
+export type WebLink = {
+  title: string;
+  url: string;
+  host: string;
+  listed?: Pick<PriceSnapshot, "price" | "currency">;
+};
+export type WebDiscovery = { offers?: SearchOffer[] } & (
+  | { kind: "results"; links: WebLink[] }
+  | { kind: "disabled" | "limit" | "empty" | "unavailable" }
+);
+
+export function webQuery(input: string) {
+  const q = input.trim().replace(/\s+/g, " ");
+  if (
+    q.length < 2 ||
+    q.length > MAX_DISCOVERY_QUERY ||
+    q.split(" ").length > 50
+  )
+    return null;
+  if (/@|:\/\/|\bwww\.|\bvin\b|\b[A-HJ-NPR-Z0-9]{17}\b/i.test(q)) return null;
+  return q;
+}
+
+export function webFallbacks(query: string) {
+  const text = encodeURIComponent(query);
+  return [
+    {
+      title: "Google Shopping",
+      url: `https://www.google.com/search?tbm=shop&q=${text}`,
+    },
+    { title: "Brave Search", url: `https://search.brave.com/search?q=${text}` },
+  ];
+}
+
+export const webStatus = {
+  loading: "Searching the web…",
+  disabled: "Continue in your browser with this search.",
+  limit: "Search limit reached. Continue in your browser.",
+  empty: "No web matches. Try fewer words or another search engine.",
+  unavailable: "Web results are unavailable. Try a browser search.",
+  results:
+    "Results from Brave Search. Verify price, stock and fit with the seller.",
+};

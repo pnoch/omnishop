@@ -8,12 +8,18 @@ const SEARCH_SURFACES = [
 ];
 
 describe("shared search options", () => {
-  it("exports SEARCH_OPTIONS and a price sorter from shared catalog", async () => {
+  it("keeps catalog matching shared", async () => {
     const text = await readFile("shared/src/catalog.ts", "utf8");
     expect(text).toContain("SEARCH_OPTIONS");
-    expect(text).toContain("sortCatalogByPrice");
+    expect(text).toContain("searchCatalog");
     expect(text).not.toContain("searchCatalogFuzzy");
     expect(text).not.toContain("searchCatalogAsync");
+  });
+  it.each([
+    "components/search/search-list-header.tsx",
+    "desktop/src/components/search-chrome.tsx",
+  ])("does not offer price sorting without prices in %s", async (file) => {
+    expect(await readFile(file, "utf8")).not.toContain('label: "Price"');
   });
   for (const f of SEARCH_SURFACES) {
     it(`${f} uses shared options with no inline keys`, async () => {

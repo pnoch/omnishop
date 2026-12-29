@@ -1,5 +1,13 @@
 import { memo, useCallback, useMemo } from "react";
-import { Text, View, TouchableOpacity, Pressable, ActivityIndicator, Platform } from "react-native";
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  Pressable,
+  ActivityIndicator,
+  Platform,
+  useWindowDimensions,
+} from "react-native";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -24,21 +32,27 @@ export const CatalogProductCard = memo(function CatalogProductCard({
   onOpen,
 }: CatalogProductCardProps) {
   const colors = useColors();
-  const containerStyle = useMemo(() => ({
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    minHeight: 78,
-  }), [colors.surface, colors.border]);
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 390;
+  const containerStyle = useMemo(
+    () => ({
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      minHeight: 78,
+    }),
+    [colors.surface, colors.border],
+  );
   const handleAdd = useCallback(() => onAdd(product), [onAdd, product]);
   const handleOpen = useCallback(() => onOpen?.(product), [onOpen, product]);
   const handleTag = useCallback(() => {
-    if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (Platform.OS !== "web")
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onTagPress(product);
   }, [onTagPress, product]);
 
@@ -63,7 +77,7 @@ export const CatalogProductCard = memo(function CatalogProductCard({
         >
           {product.name}
         </Text>
-        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }} numberOfLines={1} ellipsizeMode="tail">
+        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>
           {product.modelNumber}
         </Text>
         {isAdding && (
@@ -77,6 +91,7 @@ export const CatalogProductCard = memo(function CatalogProductCard({
         <View
           style={{
             flexDirection: "row",
+            flexWrap: "wrap",
             alignItems: "center",
             marginTop: 4,
             gap: 6,
@@ -102,57 +117,60 @@ export const CatalogProductCard = memo(function CatalogProductCard({
               {product.brand}
             </Text>
           </View>
-          <Text style={{ color: colors.muted, fontSize: 11, flexShrink: 1 }} numberOfLines={1} ellipsizeMode="tail">
+          <Text style={{ color: colors.muted, fontSize: 11, flexShrink: 1 }}>
             {product.category}
           </Text>
         </View>
       </View>
-      {!isTracked && (
-        <TouchableOpacity activeOpacity={0.85}
-          onPress={handleTag}
+      <View style={{ flexDirection: narrow ? "column" : "row", gap: 8 }}>
+        {!isTracked && (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleTag}
+            style={{
+              minWidth: 44,
+              minHeight: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+            accessibilityLabel={`Add tags to ${product.name}`}
+            accessibilityRole="button"
+          >
+            <IconSymbol name="tag.fill" size={20} color={colors.muted} />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={handleAdd}
+          disabled={isAdding || isTracked}
           style={{
-            marginRight: 8,
-            minWidth: 44,
-            minHeight: 44,
+            backgroundColor: isTracked ? colors.success : colors.primary,
+            opacity: isAdding || isTracked ? 0.5 : 1,
+            borderRadius: 22,
+            width: 44,
+            height: 44,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: colors.border,
           }}
-          accessibilityLabel={`Add tags to ${product.name}`}
+          accessibilityLabel={
+            isTracked
+              ? `Already in watchlist: ${product.name}`
+              : `Add ${product.name} to watchlist`
+          }
           accessibilityRole="button"
         >
-          <IconSymbol name="tag.fill" size={20} color={colors.muted} />
+          {isAdding ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : isTracked ? (
+            <IconSymbol name="checkmark" size={20} color="#fff" />
+          ) : (
+            <IconSymbol name="plus" size={20} color="#fff" />
+          )}
         </TouchableOpacity>
-      )}
-      <TouchableOpacity activeOpacity={0.85}
-        onPress={handleAdd}
-        disabled={isAdding || isTracked}
-        style={{
-          backgroundColor: isTracked ? colors.success : colors.primary,
-          opacity: isAdding || isTracked ? 0.5 : 1,
-          borderRadius: 22,
-          width: 44,
-          height: 44,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-        accessibilityLabel={
-          isTracked
-            ? `Already in watchlist: ${product.name}`
-            : `Add ${product.name} to watchlist`
-        }
-        accessibilityRole="button"
-      >
-        {isAdding ? (
-          <ActivityIndicator size="small" color="#fff" />
-        ) : isTracked ? (
-          <IconSymbol name="checkmark" size={20} color="#fff" />
-        ) : (
-          <IconSymbol name="plus" size={20} color="#fff" />
-        )}
-      </TouchableOpacity>
+      </View>
     </Pressable>
   );
 });

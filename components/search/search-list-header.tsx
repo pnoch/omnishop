@@ -12,7 +12,6 @@ const CATALOG_SORT_OPTIONS: { key: CatalogSort; label: string }[] = [
   { key: "relevance", label: "Relevance" },
   { key: "name", label: "Name" },
   { key: "brand", label: "Brand" },
-  { key: "price", label: "Price" },
 ];
 
 export function SearchListHeader({
@@ -119,7 +118,7 @@ export function SearchListHeader({
           <Text
             style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}
           >
-            Filters{selectedCategory || selectedBrand ? " · active" : ""}
+            Catalog filters{selectedCategory || selectedBrand ? " · active" : ""}
           </Text>
         </TouchableOpacity>
       ) : (

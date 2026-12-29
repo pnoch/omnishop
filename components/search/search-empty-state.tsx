@@ -56,7 +56,7 @@ export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults 
         {selectedTagIds.length > 0
           ? "Try a different tag combination"
           : hasMarketplaceResults
-            ? "Check the marketplace results above, or try a different model number"
+            ? "Search the web, check marketplaces below, or try a different model number"
             : "Try a different model number or brand name"}
       </Text>
       {selectedTagIds.length === 0 && (

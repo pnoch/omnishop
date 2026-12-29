@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { formatPrice } from "@shared/currency";
+import { WebDiscoveryPanel } from './WebDiscovery';
+import type { PartsIntent } from "@shared/shopping-query";
+import { convertPrice, formatPrice } from "@shared/currency";
 import {
+  alternatePartsQueries,
+  regionalSearchLinks,
+  orderEbayOffers,
   partFields,
   partQuery,
   usedPartsUrl,
@@ -25,9 +30,19 @@ import { storage } from "../../storage";
 const field = "block w-full min-w-0 border rounded-lg p-2 bg-transparent";
 const button = "border rounded-lg px-3 py-2 font-medium disabled:opacity-50";
 
-export function UsedParts({ onAdded }: { onAdded: () => void }) {
-  const [mode, setMode] = useState<PartMode>("oem");
-  const [values, setValues] = useState<Record<string, string>>({});
+export function UsedParts({
+  onAdded,
+  initial,
+  onSubmit,
+}: {
+  onSubmit?:(text:string,intent:PartsIntent)=>void;
+  onAdded: () => void;
+  initial?: PartsIntent | null;
+}) {
+  const [mode, setMode] = useState<PartMode>(initial?.mode ?? "oem");
+  const [values, setValues] = useState<Record<string, string>>(
+    initial?.values ?? {},
+  );
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<EbaySearchResult>();
@@ -37,6 +52,7 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
   const [rrrMessage, setRrrMessage] = useState("");
   const [costs, setCosts] = useState<Record<string, string>>({});
   const [sort, setSort] = useState(false);
+  const [lowest, setLowest] = useState(false);
   const [message, setMessage] = useState("");
   const { query, error } = partQuery(mode, values);
   const reset = () => {
@@ -54,6 +70,7 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
     reset();
     setSubmitted(true);
     if (!query || busy) return;
+    if(onSubmit)return onSubmit(query,{mode,values});
     setBusy(true);
     const client = createTRPCClient();
     const ebayRequest = client.products.searchEbay
@@ -177,7 +194,32 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
         Fitment unverified. Confirm the OEM number, trim, side and condition
         with the seller. Prices are updated manually.
       </p>
+      {submitted && query && (
+        <div className="flex flex-wrap gap-3">
+          {alternatePartsQueries(query).map((term) => (
+            <a
+              key={term}
+              className="underline"
+              href={usedPartsUrl(term)}
+              onClick={externalLinkHandler(usedPartsUrl(term))}
+            >
+              {term} ↗
+            </a>
+          ))}
+          {regionalSearchLinks(query, true).map((link) => (
+            <a
+              key={link.url}
+              className="underline"
+              href={link.url}
+              onClick={externalLinkHandler(link.url)}
+            >
+              {link.label} ↗
+            </a>
+          ))}
+        </div>
+      )}
       {submitted && error && <p role="alert">{error}</p>}
+      {submitted && query && <WebDiscoveryPanel query={`used ${query}`}/>}
       {submitted && query && (
         <a
           className="block underline"
@@ -358,20 +400,45 @@ export function UsedParts({ onAdded }: { onAdded: () => void }) {
             )}
         </div>
       )}
+      {result?.kind === "results" && (
+        <>
+          {!!result.unavailableMarkets?.length && (
+            <p>Unavailable: {result.unavailableMarkets.join(", ")}</p>
+          )}
+          <button
+            className={button}
+            type="button"
+            onClick={() => setLowest(!lowest)}
+          >
+            {lowest ? "Restore relevance" : "Lowest item price"}
+          </button>
+          {lowest && (
+            <p>
+              Loaded offers only. Approximate USD order before shipping and
+              taxes. Unknown prices last.
+            </p>
+          )}
+        </>
+      )}
       {result?.kind === "results" &&
-        result.listings.map((item) => (
+        (lowest
+          ? orderEbayOffers(result.listings, "USD", convertPrice)
+          : result.listings
+        ).map((item) => (
           <article
             key={item.itemId}
             className="rounded-lg border p-3 space-y-2"
           >
             <a
               className="underline"
-              href={item.url}
-              onClick={externalLinkHandler(item.url)}
+              href={item.regionalUrl ?? item.url}
+              onClick={externalLinkHandler(item.regionalUrl ?? item.url)}
             >
               {item.title}
             </a>
             <p>
+              {item.market && `eBay ${item.market} · `}
+              {item.country && `Item in ${item.country} · `}
               {item.condition} · {item.seller || "Check seller"} ·{" "}
               {item.price != null && item.currency
                 ? formatPrice(item.price, item.currency)

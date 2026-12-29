@@ -28,6 +28,7 @@ function envLimit(name: string, fallback: number): number {
 // images are cached + single-flight, so only distinct products consume budget)
 // while still capping a runaway loop well below provider rate limits.
 export const BUDGETS = {
+  "products.searchWeb": { name: "products.searchWeb", limit: Math.floor(envLimit("products.searchWeb", 0)), windowMs: 24 * 60 * 60 * 1000 },
   "products.parse": { name: "products.parse", limit: envLimit("products.parse", 300), windowMs: 60 * 60 * 1000 },
   "insights.get": { name: "insights.get", limit: envLimit("insights.get", 300), windowMs: 60 * 60 * 1000 },
   "images.get": { name: "images.get", limit: envLimit("images.get", 200), windowMs: 60 * 60 * 1000 },

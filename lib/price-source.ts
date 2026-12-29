@@ -10,6 +10,12 @@ import { createSemaphore } from "@/lib/concurrency";
 import { isPlausiblePrice } from "@/shared/const";
 import { isMarketplaceKey } from "@/shared/marketplace-url";
 
+export async function fetchCachedOffers(productId:string){
+  if(!isServerConfigured())return [];
+  const {createTRPCClient}=await import('./trpc');
+  return createTRPCClient().products.cachedOffers.query({productId});
+}
+
 export interface ResolvedPrice extends ServerPriceResult {
   source: "server" | "device";
 }

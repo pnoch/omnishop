@@ -184,12 +184,15 @@ export function clearPriceCacheForTests(): void {
 export async function listCachedInStock(
   now: number,
   maxAgeMs: number,
+  exactModel?: string,
 ): Promise<(PriceSnapshot & { distributorId: string; modelNumber: string })[]> {
   const cutoff = now - maxAgeMs;
   // prices.get is public with an arbitrary modelNumber, so the cache can hold
   // far more than the catalog. Bound the scan to catalog models at SQL level;
   // otherwise this is an unbounded, publicly reachable scan.
-  const catalogModels = PRODUCT_CATALOG.map((p) => p.modelNumber);
+  const catalogModels = PRODUCT_CATALOG.map((p) => p.modelNumber).filter(
+    (model) => !exactModel || model === exactModel,
+  );
   const db = await getDb();
   if (!db) {
     const out: (PriceSnapshot & { distributorId: string; modelNumber: string })[] = [];

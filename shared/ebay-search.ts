@@ -1,7 +1,48 @@
 export const EBAY_SEARCH_QUERY_MAX = 150;
 export const EBAY_SEARCH_LIMIT = 20;
+export function alternatePartsQueries(query: string) {
+  if (!/\bvolvo\b/i.test(query) || !/\berad\b/i.test(query)) return [];
+  return ["electric rear axle drive", "rear electric motor"]
+    .map((term) => query.replace(/\berad\b/i, term))
+    .filter((q) => q.length <= EBAY_SEARCH_QUERY_MAX);
+}
+export const regionalMarkets = ["GB", "CA", "AU"] as const;
+export type EbayMarket = "US" | (typeof regionalMarkets)[number];
+export const ebayHosts = {
+  US: "www.ebay.com",
+  GB: "www.ebay.co.uk",
+  CA: "www.ebay.ca",
+  AU: "www.ebay.com.au",
+} satisfies Record<EbayMarket, string>;
+
+export function regionalSearchLinks(query: string, parts = false) {
+  return regionalMarkets.map((market) => ({
+    label: `Search eBay ${market === "GB" ? "UK" : market}`,
+    url: `https://${ebayHosts[market]}/sch/i.html?_nkw=${encodeURIComponent(query)}${parts ? `&_sacat=${usedPartsCategory}&LH_ItemCondition=${usedPartsCondition}` : ""}`,
+  }));
+}
+
+export function orderEbayOffers(
+  rows: EbaySearchListing[],
+  currency: string,
+  convert: (price: number, from: string, to: string) => number | null,
+) {
+  return rows
+    .map((item) => ({
+      item,
+      amount:
+        item.price !== null && item.currency
+          ? convert(item.price, item.currency, currency)
+          : null,
+    }))
+    .sort((a, b) => (a.amount ?? Infinity) - (b.amount ?? Infinity))
+    .map((row) => row.item);
+}
 
 export interface EbaySearchListing {
+  market?: EbayMarket;
+  regionalUrl?: string;
+  country?: string;
   partSearch?: string;
   itemId: string;
   title: string;
@@ -62,6 +103,7 @@ export type EbaySearchResult =
       kind: "results";
       source: "api" | "browser";
       listings: EbaySearchListing[];
+      unavailableMarkets?: EbayMarket[];
     }
   | { kind: "empty"; source: "api" | "browser" }
   | {

@@ -142,12 +142,14 @@ vi.mock("@shared/catalog", () => ({
   getAllCategories: () => [],
   getAllBrands: () => [],
   SEARCH_OPTIONS: {},
-  sortCatalogByPrice: (p: unknown[]) => p,
 }));
 vi.mock("@/lib/discover", () => ({ discoverProduct: vi.fn() }));
 vi.mock("@/lib/manual-add", () => ({ manualAddProduct: vi.fn(), DISCOVER_TIMEOUT_MS: 1000 }));
 vi.mock("@/lib/server-product-parse", () => ({ fetchParsedProduct: vi.fn() }));
-vi.mock("@/lib/server-marketplace", () => ({ fetchMarketplaceResolution: vi.fn() }));
+const webFetch=vi.hoisted(()=>vi.fn());
+const ebayFetch=vi.hoisted(()=>vi.fn(async(query:string)=>({kind:'results',source:'api',listings:[{title:`EBAY_RESULTS:${query}`,itemId:'123',condition:'Used',url:'https://www.ebay.com/itm/123',currency:'USD',price:12}]})));
+vi.mock('@/lib/price-source',()=>({fetchCachedOffers:async()=>[]}));
+vi.mock("@/lib/server-marketplace", () => ({ fetchMarketplaceResolution: vi.fn(),fetchWebDiscovery:webFetch,fetchEbaySearch:ebayFetch,fetchRrrSearch:async()=>({kind:'unavailable',reason:'blocked'}) }));
 vi.mock("@/lib/marketplace", () => ({ buildMarketplaceProduct: vi.fn(), parseManualPrice: () => 1, isMarketplaceKey: () => false }));
 vi.mock("@/shared/marketplace-url", () => ({
   isFacebookInput: () => false, isLazadaInput: () => false, isShopeeInput: () => false, isEbayInput: () => false, isMarketplaceInput: () => false,
@@ -163,6 +165,37 @@ vi.mock("@/lib/recent-searches", () => ({
 import DiscoverScreen from "@/app/(tabs)/discover";
 
 describe("Discover search integration", () => {
+  it('keeps vehicle search editable and offers retry for a blocked code search',async()=>{
+    render(<DiscoverScreen/>);
+    const input=screen.getByLabelText('Catalog search');
+    fireEvent.change(input,{target:{value:'2017 Volvo XC90 ERAD, used, delivered to Thailand'}});
+    fireEvent.keyDown(input,{key:'Enter'});
+    expect(screen.getByText(/Fitment unverified/)).toBeTruthy();
+    expect(screen.getByLabelText('Catalog search')).toBe(input);
+    expect(webFetch).not.toHaveBeenCalled();
+    fireEvent.change(input,{target:{value:'36011726'}});fireEvent.keyDown(input,{key:'Enter'});
+    expect(await screen.findByLabelText('Retry RRR search')).toBeTruthy();
+    expect(await screen.findByText('EBAY_RESULTS:36011726')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Track eBay listing/));
+    expect(screen.getByText('MANUAL_SHEET:https://www.ebay.com/itm/123')).toBeTruthy();
+  });
+  it('only runs web discovery on request and clears links after edits',async()=>{
+    webFetch.mockResolvedValueOnce({kind:'results',links:[{host:'store.example.com',title:'Camera lens',url:'https://store.example.com/lens'}]});
+    render(<DiscoverScreen/>);
+    const input=screen.getByLabelText('Catalog search');
+    fireEvent.change(input,{target:{value:'camera lens under $300'}});
+    expect(webFetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('Search the web with Brave'));
+    expect(await screen.findByText('Camera lens')).toBeTruthy();
+    expect(webFetch).toHaveBeenCalledWith('camera lens under $300');
+    fireEvent.change(input,{target:{value:'another product'}});
+    expect(screen.queryByText('Camera lens')).toBeNull();
+    webFetch.mockResolvedValueOnce({kind:'disabled'});
+    fireEvent.click(screen.getByLabelText('Search the web with Brave'));
+    expect(await screen.findByLabelText('Open Google Shopping')).toBeTruthy();
+    fireEvent.change(input,{target:{value:'https://example.org/'}});
+    expect(screen.queryByLabelText('Search the web with Brave')).toBeNull();
+  });
   beforeEach(() => {
     setKeywordSpy.mockClear();
   });

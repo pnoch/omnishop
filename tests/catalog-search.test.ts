@@ -49,8 +49,12 @@ describe("searchCatalog", () => {
   });
 
   it("ranks model number matches higher than description matches", () => {
-    const results = searchCatalog("CRS804");
-    expect(results.length).toBeGreaterThanOrEqual(2);
+    const accessory = {
+      ...PRODUCT_CATALOG[1],
+      description: "Cable for CRS804",
+    };
+    const results = searchCatalog("CRS804", [accessory, PRODUCT_CATALOG[0]]);
+    expect(results[1]).toBe(accessory);
     expect(results[0].id).toBe("mikrotik-crs804-4ddq-hrm");
   });
 });

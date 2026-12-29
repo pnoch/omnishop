@@ -1,21 +1,43 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EbaySearchResult } from "../shared/ebay-search";
 
 const state = vi.hoisted(() => ({ fetch: vi.fn(), openURL: vi.fn() }));
 vi.mock("@/lib/server-marketplace", () => ({ fetchEbaySearch: state.fetch }));
-vi.mock("@/lib/storage", () => ({ getSettings: vi.fn(async () => ({ displayCurrency: "USD" })) }));
-vi.mock("@/hooks/use-colors", () => ({ useColors: () => ({ foreground: "#111", muted: "#888", primary: "#00f", border: "#ddd", surface: "#fff" }) }));
+vi.mock("@/lib/storage", () => ({
+  getSettings: vi.fn(async () => ({ displayCurrency: "USD" })),
+}));
+vi.mock("@/hooks/use-colors", () => ({
+  useColors: () => ({
+    foreground: "#111",
+    muted: "#888",
+    primary: "#00f",
+    border: "#ddd",
+    surface: "#fff",
+  }),
+}));
 vi.mock("@/components/ui/icon-symbol", () => ({ IconSymbol: () => null }));
 vi.mock("react-native", async () => {
   const React = await import("react");
   return {
-    View: ({ children, accessibilityLabel }: { children?: React.ReactNode; accessibilityLabel?: string }) => (
-      <div aria-label={accessibilityLabel}>{children}</div>
+    View: ({
+      children,
+      accessibilityLabel,
+    }: {
+      children?: React.ReactNode;
+      accessibilityLabel?: string;
+    }) => <div aria-label={accessibilityLabel}>{children}</div>,
+    Text: ({ children }: { children?: React.ReactNode }) => (
+      <span>{children}</span>
     ),
-    Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
     Image: () => null,
     ActivityIndicator: () => <span>loading</span>,
     Linking: {
@@ -25,36 +47,139 @@ vi.mock("react-native", async () => {
       },
     },
     Platform: { OS: "android" },
-    TouchableOpacity: ({ children, onPress, accessibilityLabel }: { children?: React.ReactNode; onPress: () => void; accessibilityLabel: string }) => <button aria-label={accessibilityLabel} onClick={onPress}>{children}</button>,
+    TouchableOpacity: ({
+      children,
+      onPress,
+      accessibilityLabel,
+    }: {
+      children?: React.ReactNode;
+      onPress: () => void;
+      accessibilityLabel: string;
+    }) => (
+      <button aria-label={accessibilityLabel} onClick={onPress}>
+        {children}
+      </button>
+    ),
   };
 });
 import { EbayResultsSection } from "../components/search/ebay-results-section";
 
-const listing = { itemId: "178212205608", title: "RTX5090", url: "https://www.ebay.com/itm/178212205608", price: 1200, currency: "USD", condition: "New", seller: "seller", shipping: null, imageUrl: null };
-const result: EbaySearchResult = { kind: "results", source: "api", listings: [listing] };
+const listing = {
+  itemId: "178212205608",
+  title: "RTX5090",
+  url: "https://www.ebay.com/itm/178212205608",
+  price: 1200,
+  currency: "USD",
+  condition: "New",
+  seller: "seller",
+  shipping: null,
+  imageUrl: null,
+};
+const result: EbaySearchResult = {
+  kind: "results",
+  source: "api",
+  listings: [listing],
+};
 
-async function debounce() { await act(async () => { await vi.advanceTimersByTimeAsync(700); }); }
+async function debounce() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(700);
+  });
+}
 
 describe("eBay inline search", () => {
-  it("keeps only used offers when the server still returns mixed conditions",async()=>{
-    state.fetch.mockResolvedValueOnce({...result,listings:[listing,{...listing,title:"Lamp",condition:"Pre-Owned"}]});
-    const track=vi.fn();
-    render(<EbayResultsSection query="Camry lamp" usedParts onTrack={track}/>);
+  it('uses the active vehicle refinement for the US link', async()=>{
+    render(<EbayResultsSection query="2017 Volvo XC90 ERAD" usedParts onTrack={()=>{}}/>);
     await debounce();
-    expect(state.fetch).toHaveBeenCalledWith("Camry lamp",{usedParts:true});
+    fireEvent.click(screen.getByLabelText('Search for 2017 Volvo XC90 electric rear axle drive'));
+    await debounce();
+    fireEvent.click(screen.getByLabelText('Open used parts on eBay'));
+    expect(state.openURL).toHaveBeenCalledWith(expect.stringContaining('XC90%20electric%20rear%20axle%20drive'));
+  });
+  it("sorts loaded offers by converted price, identifies partial coverage and opens the original site", async () => {
+    state.fetch.mockResolvedValueOnce({
+      ...result,
+      unavailableMarkets: ["AU"],
+      listings: [
+        listing,
+        {
+          ...listing,
+          itemId: "42",
+          title: "UK router",
+          market: "GB",
+          country: "DE",
+          regionalUrl: "https://www.ebay.co.uk/itm/42",
+          price: 2000,
+          currency: "THB",
+        },
+      ],
+    });
+    render(<EbayResultsSection query="router" onTrack={() => {}} />);
+    await debounce();
+    fireEvent.click(screen.getByLabelText("Lowest item price"));
+    expect(
+      screen
+        .getAllByLabelText(/^Track eBay listing/)[0]
+        .getAttribute("aria-label"),
+    ).toBe("Track eBay listing UK router");
+    expect(screen.getByText(/Unavailable: AU/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Open listing UK router"));
+    expect(state.openURL).toHaveBeenCalledWith("https://www.ebay.co.uk/itm/42");
+  });
+  it("opens regional used parts searches when live listings fail", async () => {
+    state.fetch.mockResolvedValueOnce({
+      kind: "unavailable",
+      reason: "blocked",
+    });
+    render(
+      <EbayResultsSection query="Volvo ERAD" usedParts onTrack={() => {}} />,
+    );
+    await debounce();
+    fireEvent.click(screen.getByLabelText("Search eBay UK"));
+    expect(state.openURL).toHaveBeenCalledWith(
+      expect.stringContaining("www.ebay.co.uk/sch/i.html?_nkw=Volvo%20ERAD"),
+    );
+  });
+  it("keeps only used offers when the server still returns mixed conditions", async () => {
+    state.fetch.mockResolvedValueOnce({
+      ...result,
+      listings: [
+        listing,
+        { ...listing, title: "Lamp", condition: "Pre-Owned" },
+      ],
+    });
+    const track = vi.fn();
+    render(<EbayResultsSection query="Camry lamp" usedParts onTrack={track} />);
+    await debounce();
+    expect(state.fetch).toHaveBeenCalledWith("Camry lamp", { usedParts: true });
     expect(screen.queryByLabelText("Track eBay listing RTX5090")).toBeNull();
     fireEvent.click(screen.getByLabelText("Track eBay listing Lamp"));
-    expect(track).toHaveBeenCalledWith(expect.objectContaining({partSearch:"Camry lamp"}));
+    expect(track).toHaveBeenCalledWith(
+      expect.objectContaining({ partSearch: "Camry lamp" }),
+    );
   });
   it("explains a missing backend without offering a pointless retry", async () => {
-    state.fetch.mockResolvedValueOnce({ kind: "unavailable", reason: "not_configured" });
+    state.fetch.mockResolvedValueOnce({
+      kind: "unavailable",
+      reason: "not_configured",
+    });
     render(<EbayResultsSection query="msi dgx spark" onTrack={() => {}} />);
     await debounce();
-    expect(screen.getByText(/no reachable API server was configured/)).toBeTruthy();
+    expect(
+      screen.getByText(/no reachable API server was configured/),
+    ).toBeTruthy();
     expect(screen.queryByLabelText("Retry eBay search")).toBeNull();
   });
-  beforeEach(() => { vi.useFakeTimers(); state.fetch.mockReset(); state.openURL.mockReset(); state.fetch.mockResolvedValue(result); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    state.fetch.mockReset();
+    state.openURL.mockReset();
+    state.fetch.mockResolvedValue(result);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("searches the entered keyword and tracks the selected offer without pasting", async () => {
     const track = vi.fn();
@@ -69,8 +194,18 @@ describe("eBay inline search", () => {
   });
 
   it("shows the converted amount for a listing priced in another currency", async () => {
-    const thb = { ...listing, itemId: "thb-1", title: "CRS328", price: 3450, currency: "THB" };
-    state.fetch.mockResolvedValueOnce({ kind: "results", source: "api", listings: [thb] });
+    const thb = {
+      ...listing,
+      itemId: "thb-1",
+      title: "CRS328",
+      price: 3450,
+      currency: "THB",
+    };
+    state.fetch.mockResolvedValueOnce({
+      kind: "results",
+      source: "api",
+      listings: [thb],
+    });
     render(<EbayResultsSection query="crs328" onTrack={() => {}} />);
     await debounce();
     expect(screen.getByText("฿3,450.00")).toBeTruthy();
@@ -78,7 +213,10 @@ describe("eBay inline search", () => {
   });
 
   it("shows an outage with Retry instead of claiming no matches", async () => {
-    state.fetch.mockResolvedValueOnce({ kind: "unavailable", reason: "blocked" });
+    state.fetch.mockResolvedValueOnce({
+      kind: "unavailable",
+      reason: "blocked",
+    });
     render(<EbayResultsSection query="rtx5090" onTrack={() => {}} />);
     await debounce();
     expect(screen.queryByText("No eBay matches for this search.")).toBeNull();
@@ -101,7 +239,10 @@ describe("eBay inline search", () => {
   });
 
   it("offers a direct eBay search when the page fallback is blocked", async () => {
-    state.fetch.mockResolvedValueOnce({ kind: "unavailable", reason: "blocked" });
+    state.fetch.mockResolvedValueOnce({
+      kind: "unavailable",
+      reason: "blocked",
+    });
     render(<EbayResultsSection query="crs326" onTrack={() => {}} />);
     await debounce();
     fireEvent.click(screen.getByLabelText("Open this search on eBay"));
@@ -111,19 +252,33 @@ describe("eBay inline search", () => {
   });
 
   it("does not search pasted URLs", async () => {
-    render(<EbayResultsSection query="https://www.ebay.com/itm/178212205608" onTrack={() => {}} />);
+    render(
+      <EbayResultsSection
+        query="https://www.ebay.com/itm/178212205608"
+        onTrack={() => {}}
+      />,
+    );
     await debounce();
     expect(state.fetch).not.toHaveBeenCalled();
   });
 
   it("ignores an old query that finishes after newer results", async () => {
     let resolveOld: (value: EbaySearchResult) => void = () => {};
-    state.fetch.mockImplementationOnce(() => new Promise<EbaySearchResult>((resolve) => { resolveOld = resolve; }));
-    const view = render(<EbayResultsSection query="router" onTrack={() => {}} />);
+    state.fetch.mockImplementationOnce(
+      () =>
+        new Promise<EbaySearchResult>((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    const view = render(
+      <EbayResultsSection query="router" onTrack={() => {}} />,
+    );
     await debounce();
     view.rerender(<EbayResultsSection query="rtx5090" onTrack={() => {}} />);
     await debounce();
-    await act(async () => { resolveOld({ kind: "empty", source: "api" }); });
+    await act(async () => {
+      resolveOld({ kind: "empty", source: "api" });
+    });
     expect(screen.getByText("RTX5090")).toBeTruthy();
     expect(screen.queryByText("No eBay matches for this search.")).toBeNull();
   });

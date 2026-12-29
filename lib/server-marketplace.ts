@@ -8,6 +8,12 @@ import {
 } from "../shared/ebay-search";
 import { RRR_SEARCH_MAX, type RrrSearchResult } from "../shared/rrr-search";
 import { isServerConfigured } from "@/constants/oauth";
+import type {WebDiscovery} from '../shared/web-discovery';
+
+export async function fetchWebDiscovery(query:string):Promise<WebDiscovery>{
+  if(!isServerConfigured())return {kind:'disabled'};
+  return createTRPCClient().products.searchWeb.mutate({query});
+}
 
 export async function fetchEbaySearch(
   query: string,

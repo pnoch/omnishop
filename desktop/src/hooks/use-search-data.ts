@@ -1,11 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import Fuse from "fuse.js";
 import {
   PRODUCT_CATALOG,
   getAllCategories,
   getAllBrands,
-  SEARCH_OPTIONS,
-  sortCatalogByPrice,
+  searchCatalog,
 } from "@shared/catalog";
 import { storage } from "../storage";
 import { countTagMatches, filterWatchlist } from "../../../lib/watchlist-org";
@@ -74,7 +72,6 @@ export function useSearchData({
     return new Set(matching.map((p) => p.id));
   }, [watchlistProducts, searchTagIds, searchTagMode]);
 
-  const fuse = useMemo(() => new Fuse(combinedCatalog, SEARCH_OPTIONS), [combinedCatalog]);
   const deferredQuery = useDeferredValue(query);
 
   const tagCounts = useMemo(() => {
@@ -89,13 +86,13 @@ export function useSearchData({
     let base: typeof combinedCatalog;
     if (!deferredQuery.trim()) base = sortPreviewByStock(combinedCatalog).slice(0, PREVIEW_LIMIT);
     else {
-      base = fuse.search(deferredQuery).map((r) => r.item);
+      base = searchCatalog(deferredQuery, combinedCatalog);
     }
     if (searchTagIds.length > 0) {
       base = base.filter((p) => tagMatchedIds?.has(p.id) || !trackedIds.has(p.id));
     }
     return base;
-  }, [deferredQuery, fuse, combinedCatalog, searchTagIds, tagMatchedIds, trackedIds]);
+  }, [deferredQuery, combinedCatalog, searchTagIds, tagMatchedIds, trackedIds]);
 
   const categories = useMemo(() => getAllCategories(), []);
   const brands = useMemo(() => getAllBrands(), []);
@@ -115,8 +112,6 @@ export function useSearchData({
         return copy.sort((a, b) => a.name.localeCompare(b.name));
       case "brand":
         return copy.sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
-      case "price":
-        return sortCatalogByPrice(copy);
       default:
         return copy;
     }

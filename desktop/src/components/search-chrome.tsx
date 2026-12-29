@@ -20,13 +20,12 @@ export function recordRecent(query: string): string[] {
   return updated;
 }
 
-export type CatalogSort = "relevance" | "name" | "brand" | "price";
+export type CatalogSort = "relevance" | "name" | "brand";
 
 export const CATALOG_SORT_OPTIONS: { key: CatalogSort; label: string }[] = [
   { key: "relevance", label: "Relevance" },
   { key: "name", label: "Name" },
   { key: "brand", label: "Brand" },
-  { key: "price", label: "Price" },
 ];
 
 export function PillFilterRow({
