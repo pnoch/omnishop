@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
@@ -84,17 +83,11 @@ export function SearchTools({
           Check the destination in Settings. Delivered ranking is off.
         </Text>
       )}
-      {s.text &&
-        (!s.webMessage ? (
-          <Action
-            label="Search the web with Brave"
-            onPress={() => void s.search()}
-          />
-        ) : (
-          <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>
-            {s.webMessage}
-          </Text>
-        ))}
+      {!!s.webMessage && (
+        <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>
+          {s.webMessage}
+        </Text>
+      )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14 }}>
         {s.fallbacks.map((l) => (
           <Action
@@ -128,10 +121,6 @@ export function SearchTools({
               Unavailable eBay markets: {s.ebay.unavailableMarkets.join(", ")}
             </Text>
           )}
-          <Action
-            label={s.lowest ? "Restore eBay order" : "Sort eBay by item price"}
-            onPress={s.togglePrice}
-          />
         </>
       )}
     </View>
@@ -156,13 +145,11 @@ export function StoreLinks({ search }: { search: GroupedSearch }) {
 export function ProductGroupRow({
   group: g,
   search: s,
-  children,
   trackEbay,
   trackRrr,
 }: {
   group: ProductGroup;
   search: GroupedSearch;
-  children?: ReactNode;
   trackEbay: (i: EbaySearchListing) => void;
   trackRrr: (i: RrrSearchListing) => void;
 }) {
@@ -238,28 +225,41 @@ export function ProductGroupRow({
         : "";
   return (
     <View style={{ marginBottom: 10 }}>
-      {children}
       <View style={box}>
+        {info.kind === "catalog" && (
+          <View style={{ gap: 4 }}>
+            <Text
+              style={{ fontSize: 18, fontWeight: "700", color: c.foreground }}
+            >
+              Compare sellers · {title}
+            </Text>
+            <Text style={muted}>
+              {info.rows.length} seller{info.rows.length === 1 ? "" : "s"}
+            </Text>
+          </View>
+        )}
         {info.kind === "parts" && (
           <Text style={{ fontWeight: "700", color: c.foreground }}>
             {title}
           </Text>
         )}
-        {!!info.summary && (
+        {info.kind === "parts" && !!info.summary && (
           <Text style={{ color: c.foreground }}>{info.summary}</Text>
         )}
-        <Action
-          label={`${open ? "Hide" : "Compare"} offers for ${title}`}
-          text={
-            open
-              ? "Hide offers"
-              : g.offers.length
-                ? `Compare ${g.offers.length} offer${g.offers.length === 1 ? "" : "s"}`
-                : "Check distributor prices"
-          }
-          expanded={open}
-          onPress={() => s.expand(g.id)}
-        />
+        {info.kind === "parts" && (
+          <Action
+            label={`${open ? "Hide" : "Compare"} offers for ${title}`}
+            text={
+              open
+                ? "Hide offers"
+                : g.offers.length
+                  ? `Compare ${g.offers.length} offer${g.offers.length === 1 ? "" : "s"}`
+                  : "Check distributor prices"
+            }
+            expanded={open}
+            onPress={() => s.expand(g.id)}
+          />
+        )}
         {open && info.kind === "catalog" && (
           <>
             {state === "loading" ? (
@@ -276,7 +276,15 @@ export function ProductGroupRow({
               )
             )}
             {info.rows.map((row) => (
-              <View key={row.url}>
+              <View
+                key={row.url}
+                style={{
+                  borderTopWidth: 1,
+                  borderColor: c.border,
+                  paddingBottom: 10,
+                  gap: 3,
+                }}
+              >
                 <Action label={row.title} url={row.url} />
                 <Text style={{ color: c.foreground }}>{row.detail}</Text>
                 <Text style={muted}>{row.extra}</Text>

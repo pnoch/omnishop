@@ -1,9 +1,7 @@
 import { PRODUCT_CATALOG } from "@shared/catalog";
-import { SAMPLE_LISTINGS } from "@/lib/sample-data";
 import { addToWatchlist, getWatchlist } from "@/lib/storage";
 import { canAddToWatchlist, shouldEnforceFreeLimits } from "@/lib/pro-features";
 import { track } from "@/lib/telemetry";
-import type { DistributorListing } from "@/lib/types";
 
 export interface EnsureResult {
   ok: boolean;
@@ -29,7 +27,6 @@ export async function ensureWatchlistProduct(
     track("paywall_shown");
     return { ok: false, paywall: true };
   }
-  const fallbackListings: DistributorListing[] = SAMPLE_LISTINGS[product.id] ?? [];
   try {
     await addToWatchlist({
       id: product.id,
@@ -40,8 +37,7 @@ export async function ensureWatchlistProduct(
       description: catalogProduct?.description ?? "",
       isWatched: true,
       addedAt: new Date().toISOString(),
-      lastRefreshed: new Date().toISOString(),
-      listings: fallbackListings,
+      listings: [],
       tags: [],
     });
   } catch {

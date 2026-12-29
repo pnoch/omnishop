@@ -37,6 +37,7 @@ export type { StorageAdapter };
 export function createStorage(
   adapter: StorageAdapter,
   opts?: {
+    recentProfile?: () => Promise<string>;
     onChange?: (collection: Collection, itemId: string) => void;
     // Cancels a scheduled OS notification. Injected so this module never
     // statically imports expo-notifications (which the server/tests can't
@@ -50,6 +51,41 @@ export function createStorage(
   },
 ) {
   const ctx = createContext(adapter);
+  const historyKey = "recently_viewed";
+  async function recentIds(profile: string): Promise<string[]> {
+    const raw = await adapter.getItem(historyKey);
+    if (!raw) return [];
+    let value: unknown;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+    if (
+      !value ||
+      typeof value !== "object" ||
+      !("profile" in value) ||
+      value.profile !== profile ||
+      !("ids" in value) ||
+      !Array.isArray(value.ids)
+    )
+      return [];
+    return value.ids
+      .filter((id): id is string => typeof id === "string" && !!id)
+      .slice(0, 12);
+  }
+  async function getRecentProductIds() {
+    return recentIds((await opts?.recentProfile?.()) ?? "guest");
+  }
+  function recordRecentProduct(id: string) {
+    return ctx.enqueue(historyKey, async () => {
+      if (!id) return;
+      const profile = (await opts?.recentProfile?.()) ?? "guest";
+      const previous = await recentIds(profile);
+      const ids = [id, ...previous.filter((item) => item !== id)].slice(0, 12);
+      await adapter.setItem(historyKey, JSON.stringify({ profile, ids }));
+    });
+  }
   ctx.setOnChange(opts?.onChange ?? null);
   const cancelNotification = opts?.cancelNotification ?? (async () => {});
   const cancelAllNotifications =
@@ -87,7 +123,7 @@ export function createStorage(
         STORAGE_KEYS.DISCOVERED_DISTRIBUTORS,
         "distributor_health",
         "distributor_health_history",
-        "recently_viewed",
+        historyKey,
         // Search terms are user activity like recently_viewed; leaving them meant
         // the next account on the device still saw the previous one's queries.
         RECENT_SEARCHES_KEY,
@@ -229,6 +265,8 @@ export function createStorage(
 
   return {
     ...watchlist,
+    getRecentProductIds,
+    recordRecentProduct,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -280,6 +318,11 @@ export function getDefaultAdapter(): StorageAdapter {
 }
 
 export const defaultStorage = createStorage(getDefaultAdapter(), {
+  recentProfile: async () => {
+    const { getUserInfo } = await import("../_core/auth");
+    const user = await getUserInfo();
+    return user ? `account:${user.id}` : "guest";
+  },
   // Lazy so expo-notifications is only pulled in when a reminder/watch with a
   // scheduled notification is actually removed (keeps it out of server/tests).
   cancelNotification: async (notificationId) => {
@@ -298,6 +341,8 @@ export const defaultStorage = createStorage(getDefaultAdapter(), {
 
 // ─── Watchlist ───────────────────────────────────────────────────────────
 export const {
+  getRecentProductIds,
+  recordRecentProduct,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

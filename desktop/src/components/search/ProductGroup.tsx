@@ -16,6 +16,7 @@ import { externalLinkHandler } from "../../lib/open-external";
 
 export const desktopSearch: SearchApi = {
   settings: () => storage.getSettings(),
+  updateSettings: (patch) => storage.updateSettings(patch),
   cache: async (productId) =>
     createTRPCClient().products.cachedOffers.query({ productId }),
   web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
@@ -24,8 +25,9 @@ export const desktopSearch: SearchApi = {
   rrr: async (partNumber, options) =>
     createTRPCClient().products.searchRrr.query({ partNumber, ...options }),
 };
-const button = "rounded-lg border px-3 py-2 text-sm";
-function Link({ url, children }: { url: string; children: ReactNode }) {
+const button =
+  "rounded-full border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm";
+export function Link({ url, children }: { url: string; children: ReactNode }) {
   return (
     <a
       href={url}
@@ -192,15 +194,14 @@ function Review({
 export function GroupCard({
   g,
   s,
-  children,
   onAdded,
 }: {
-  g: ProductGroup;
+  g: Exclude<ProductGroup, { kind: "catalog" }>;
   s: GroupedSearch;
-  children?: ReactNode;
   onAdded: () => void;
 }) {
-  const box = "border rounded-xl p-3 space-y-2 text-sm break-words";
+  const box =
+    "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
   if (g.kind === "link")
     return (
       <article className={box}>
@@ -237,82 +238,47 @@ export function GroupCard({
       </article>
     );
   }
-  const info = groupSummary(g, s),
-    open = !!s.expanded[g.id],
-    state = s.cache[g.id];
-  const title =
-    info.kind === "parts"
-      ? info.title
-      : g.kind === "catalog"
-        ? g.product.modelNumber
-        : "";
+  const info = groupSummary(g, s);
+  if (info.kind !== "parts") return null;
+  const open = !!s.expanded[g.id];
+  const title = g.code || info.title;
   return (
     <article className={box}>
-      {children}
-      {g.kind === "parts" && (
-        <p>
-          <strong>{g.code || title}</strong> · {g.make || "Make unconfirmed"}
-        </p>
-      )}
+      <p>
+        <strong>{title}</strong> · {g.make || "Make unconfirmed"}
+      </p>
       {info.summary && <p>{info.summary}</p>}
       <button
         className={button}
         aria-expanded={open}
-        aria-label={`${open ? "Hide" : "Compare"} offers for ${g.kind === "parts" ? g.code || title : title}`}
+        aria-label={`${open ? "Hide" : "Compare"} offers for ${title}`}
         onClick={() => s.expand(g.id)}
       >
-        {open
-          ? "Hide offers"
-          : g.offers.length
-            ? `Compare ${g.offers.length} offer${g.offers.length === 1 ? "" : "s"}`
-            : "Check distributor prices"}
+        {open ? "Hide offers" : "Compare offers"}
       </button>
       <div hidden={!open} className="space-y-3">
-        {info.kind === "catalog" ? (
-          <>
-            {state === "loading" ? (
-              <p>Checking recent prices…</p>
-            ) : state === "error" ? (
-              <p>Prices unavailable. Close and reopen to retry.</p>
-            ) : (
-              !info.rows.length && (
-                <p>
-                  No recent in-stock prices. Open the product to check sellers.
-                </p>
-              )
-            )}
-            {info.rows.map((row) => (
-              <div key={row.url}>
-                <Link url={row.url}>{row.title}</Link>
-                <p>{row.detail}</p>
-                <p>{row.extra}</p>
-              </div>
-            ))}
-          </>
-        ) : (
-          info.rows.map(({ item, price, detail }) => (
-            <div className="border-t pt-2 space-y-2" key={item.itemId}>
-              <Link url={item.url}>{item.title}</Link>
-              <p>
-                {price} · {detail}
-              </p>
-              <label className="block">
-                Shipping, forwarding and import charges (EUR){" "}
-                <input
-                  className="border rounded p-2 bg-transparent"
-                  aria-label={`Delivery charges for ${item.title}`}
-                  value={s.costs[item.itemId] ?? ""}
-                  onChange={(e) => s.quote(item.itemId, e.target.value)}
-                />
-              </label>
-              <Review
-                item={item}
-                partSearch={item.partNumber ?? s.terms}
-                onAdded={onAdded}
+        {info.rows.map(({ item, price, detail }) => (
+          <div className="border-t pt-2 space-y-2" key={item.itemId}>
+            <Link url={item.url}>{item.title}</Link>
+            <p>
+              {price} · {detail}
+            </p>
+            <label className="block">
+              Shipping, forwarding and import charges (EUR){" "}
+              <input
+                className="border rounded p-2 bg-transparent"
+                aria-label={`Delivery charges for ${item.title}`}
+                value={s.costs[item.itemId] ?? ""}
+                onChange={(e) => s.quote(item.itemId, e.target.value)}
               />
-            </div>
-          ))
-        )}
+            </label>
+            <Review
+              item={item}
+              partSearch={item.partNumber ?? s.terms}
+              onAdded={onAdded}
+            />
+          </div>
+        ))}
       </div>
     </article>
   );

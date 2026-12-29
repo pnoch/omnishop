@@ -15,7 +15,8 @@ export function WatchlistEmptyPage({
   onRetry: () => void;
 }) {
   return (
-    <div className="p-6 space-y-4">
+    <div className="mx-auto max-w-5xl p-4 sm:p-6 space-y-4">
+      <h1 className="text-2xl font-bold tracking-tight">Saved</h1>
       <OfflineBanner queuedCount={queuedCount} isOffline={isOffline} />
       {listError && (
         <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-800 dark:text-red-200 flex items-center gap-2">

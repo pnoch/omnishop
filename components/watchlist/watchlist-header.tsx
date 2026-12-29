@@ -8,12 +8,6 @@ type WatchlistHeaderProps = {
   selectedCount: number;
   watchlistLength: number;
   filteredCount?: number;
-  isRefreshingAny: boolean;
-  checking: boolean;
-  checkProgress?: { current: number; total: number } | null;
-  onAnalysis: () => void;
-  onRefresh: () => void;
-  onCheckNow: () => void;
   onAdd: () => void;
   onImport?: () => void;
   onBulkDelete: () => void;
@@ -27,12 +21,6 @@ export function WatchlistHeader({
   selectedCount,
   watchlistLength,
   filteredCount,
-  isRefreshingAny,
-  checking,
-  checkProgress,
-  onAnalysis,
-  onRefresh,
-  onCheckNow,
   onAdd,
   onImport,
   onBulkDelete,
@@ -42,7 +30,6 @@ export function WatchlistHeader({
 }: WatchlistHeaderProps) {
   const colors = useColors();
   const { width } = useWindowDimensions();
-  const isCompact = width < 360;
   // On tablet/desktop there is room for visible labels; phones stay icon-only.
   const showActionLabels = Platform.OS === "web" && width >= 720;
 
@@ -132,10 +119,10 @@ export function WatchlistHeader({
   }
 
   return (
-    <View className="px-5 pt-4 pb-2">
+    <View className="px-4 pt-3 pb-3">
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
       <View style={{ flexShrink: 1 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: colors.foreground }}>Watchlist</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "800", color: colors.foreground }}>Saved</Text>
         <Text className="text-muted text-sm">
           {watchlistLength} product{watchlistLength !== 1 ? "s" : ""} tracked
           {filteredCount !== undefined && filteredCount !== watchlistLength ? ` · ${filteredCount} shown` : ""}
@@ -223,7 +210,24 @@ export function WatchlistHeader({
         </TouchableOpacity>
       </View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+    </View>
+  );
+}
+
+export function WatchlistActions({watchlistLength, isRefreshingAny, checking, checkProgress, onAnalysis, onRefresh, onCheckNow}: {
+  watchlistLength: number;
+  isRefreshingAny: boolean;
+  checking: boolean;
+  checkProgress?: { current: number; total: number } | null;
+  onAnalysis: () => void;
+  onRefresh: () => void;
+  onCheckNow: () => void;
+}) {
+  const colors = useColors();
+  const {width} = useWindowDimensions();
+  const isCompact = width < 360;
+  return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
           <TouchableOpacity activeOpacity={0.85}
             onPress={() => {
               if (Platform.OS !== "web")
@@ -333,6 +337,5 @@ export function WatchlistHeader({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
   );
 }

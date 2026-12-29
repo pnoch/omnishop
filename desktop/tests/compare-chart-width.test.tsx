@@ -5,6 +5,7 @@ import { clampChartWidth } from "../src/components/compare/SeriesChart";
 import { Compare } from "../src/pages/Compare";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   addAlert: vi.fn(),

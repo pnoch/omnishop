@@ -5,6 +5,7 @@ import { formatPrice } from "@shared/currency";
 import { alertPercentLabel } from "@/lib/alert-percent";
 import { useColors } from "@/hooks/use-colors";
 import { Card } from "@/components/ui/card";
+import { AlertProduct } from "./alert-product";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { getDistributorById } from "@shared/distributors";
 
@@ -79,28 +80,17 @@ export const AlertCard = memo(function AlertCard({
       style={{
         marginBottom: 10,
         padding: 10,
-        opacity: snoozed ? 0.7 : 1,
         borderColor: alert.triggeredAt ? colors.success + "44" : colors.border,
       }}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <View style={{ flex: 1, marginRight: 10 }}>
-          <Text
-            style={{
-              color: colors.foreground,
-              fontWeight: "600",
-              fontSize: 14,
-            }}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
-            {productName}
+      <AlertProduct productId={alert.productId} name={productName} control={!alert.triggeredAt && (
+        <Switch hitSlop={12} value={alert.isActive} onValueChange={handleToggle}
+          trackColor={{false: colors.border, true: colors.primary + "88"}}
+          thumbColor={alert.isActive ? colors.primary : colors.muted}
+          accessibilityLabel={`Toggle alert for ${productName}`} accessibilityRole="switch" />
+      )}>
+          <Text style={{fontSize:12, fontWeight:"600", color:snoozed ? colors.warningText : alert.isActive ? colors.successText : colors.muted}}>
+            {snoozed ? `Snoozed until ${new Date(alert.snoozedUntil!).toLocaleDateString(undefined, {month:"short", day:"numeric"})}` : alert.isActive ? "Active" : "Paused"}
           </Text>
           <View
             style={{
@@ -116,21 +106,13 @@ export const AlertCard = memo(function AlertCard({
               color={alert.direction === "rise" ? colors.errorText : colors.successText}
             />
             <Text
-              style={{ color: colors.muted, fontSize: 12, flexShrink: 1 }}
-              numberOfLines={1}
-              ellipsizeMode="tail"
+              style={{ color: colors.foreground, fontSize: 13, fontWeight:"600", flexShrink: 1 }}
             >
               Target: {formatPrice(alert.targetPrice, alert.currency)}
               {alertPercentLabel(alert)
                 ? ` · ${alertPercentLabel(alert)}`
                 : ""}
               {distributorLabel ? ` · ${distributorLabel}` : ""}
-              {snoozed
-                ? ` · snoozed until ${new Date(alert.snoozedUntil!).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                  })}`
-                : ""}
               {alert.triggeredAt
                 ? ` · triggered ${new Date(alert.triggeredAt).toLocaleDateString(undefined, {
                     month: "short",
@@ -139,28 +121,14 @@ export const AlertCard = memo(function AlertCard({
                 : ""}
             </Text>
           </View>
-        </View>
-        {!alert.triggeredAt && (
-          <Switch
-            hitSlop={12}
-            value={alert.isActive}
-            onValueChange={handleToggle}
-            trackColor={{
-              false: colors.border,
-              true: colors.primary + "88",
-            }}
-            thumbColor={alert.isActive ? colors.primary : colors.muted}
-            accessibilityLabel={`Toggle alert for ${productName}`}
-            accessibilityRole="switch"
-          />
-        )}
-      </View>
+      </AlertProduct>
 
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
+          flexWrap: "wrap",
           marginTop: 4,
           borderTopWidth: 1,
           borderTopColor: colors.border,

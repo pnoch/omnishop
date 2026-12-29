@@ -9,6 +9,7 @@ import { isPushSupported, hasVapidKey, getPushStatus } from "../src/lib/web-push
 const webhookMutate = vi.hoisted(() => vi.fn());
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({
@@ -167,6 +168,23 @@ afterEach(() => {
 });
 
 describe("Settings webhook alerts", () => {
+  it("moves focus between groups without losing a webhook draft and links to Rates", async () => {
+    const client = renderSettingsWithProviders();
+    try {
+      const input = await screen.findByLabelText("Webhook URL");
+      await waitFor(() => expect(input).toHaveValue("https://discord.com/api/webhooks/1/x"));
+      fireEvent.change(input, { target: { value: "https://example.org/draft" } });
+      for (const name of ["Account", "Shopping & delivery", "Appearance", "Advanced", "Notifications"]) {
+        fireEvent.click(screen.getByRole("button", { name: `Jump to ${name}` }));
+        expect(screen.getByRole("region", { name })).toHaveFocus();
+      }
+      expect(screen.getByLabelText("Webhook URL")).toHaveValue("https://example.org/draft");
+      expect(screen.getByRole("link", { name: "Exchange rates" })).toHaveAttribute("href", "/rates");
+    } finally {
+      client.clear();
+    }
+  });
+
   it("sends a test to the entered URL when signed in", async () => {
     webhookMutate.mockResolvedValue({ ok: true });
     const queryClient = renderSettingsWithProviders();

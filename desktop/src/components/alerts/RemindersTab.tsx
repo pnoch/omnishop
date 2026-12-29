@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router";
-import { Bell, Calendar, Clock, Trash2 } from "lucide-react";
+import { Calendar, Clock, Trash2 } from "lucide-react";
 import type { BackOrderReminder } from "../../../../lib/types";
 import { EmptyState } from "../EmptyState";
+import { ProductImage } from "../ProductImage";
 import { StockBadge } from "../StockBadge";
 
 export function RemindersTab({
@@ -58,9 +59,7 @@ export function RemindersTab({
                 className={`flex items-center gap-4 p-4 bg-white dark:bg-gray-800 rounded-xl border hover:shadow-sm transition-shadow animate-fadeIn ${isPast ? "border-amber-300 dark:border-amber-700" : "border-gray-200 dark:border-gray-700"}`}
                 style={{ animationDelay: `${idx * 60}ms` } as React.CSSProperties}
               >
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 shrink-0">
-                  <Clock className="w-4 h-4" />
-                </div>
+                <ProductImage productId={r.productId} size={64} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{r.productName}</p>
                   {isPast && (
@@ -112,9 +111,7 @@ export function RemindersTab({
                 className="flex items-center gap-4 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:shadow-sm transition-shadow animate-fadeIn"
                 style={{ animationDelay: `${(reminders.length + idx) * 60}ms` } as React.CSSProperties}
               >
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-300 shrink-0">
-                  <Bell className="w-4 h-4" />
-                </div>
+                <ProductImage productId={w.productId} size={64} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{w.productName}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">

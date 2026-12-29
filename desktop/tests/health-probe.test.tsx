@@ -7,6 +7,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getSettings: vi.fn(),
   getPendingHealthEvents: vi.fn(),
   savePendingHealthEvents: vi.fn(),

@@ -1,12 +1,15 @@
 import { chromium, type Locator, type Page } from "patchright";
-import { startSpa } from "./audit-shared";
+import { startSpa, supplyTestQuote } from "./audit-shared";
 
 // User-journey gate: drives the shipped SPA the way a first-time user does.
 // Layout/contrast audits only prove the pixels; this proves the flows.
 
 async function expectVisible(locator: Locator, what: string): Promise<void> {
   try {
-    await locator.first().waitFor({ state: "visible", timeout: 20_000 });
+    await locator
+      .filter({ visible: true })
+      .first()
+      .waitFor({ state: "visible", timeout: 20_000 });
   } catch {
     throw new Error(`expected ${what} to be visible`);
   }
@@ -130,15 +133,15 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
 
   await runStep("add a product from search", async () => {
     await page
-      .getByText("Add your first product", { exact: true })
+      .getByLabel("Add product", { exact: true })
       .first()
       .click({ timeout: 10_000 });
     const search = page.getByPlaceholder("Search by model number or brand...");
     await expectVisible(search, "the catalog search field");
-    await search.fill("CRS326");
+    await search.fill("CRS326-24S+2Q+RM");
     const add = page.getByLabel(/^Add .* to watchlist/);
     await expectVisible(add, "an Add to watchlist result");
-    await add.first().click();
+    await add.filter({ visible: true }).first().click();
     // The add handler navigates after the local write; wait for that so the
     // following goto cannot interrupt the pending write (a CI-only race).
     await page
@@ -157,7 +160,13 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
   });
 
   await runStep("open product detail", async () => {
-    await page.getByText("MikroTik CRS326", { exact: false }).first().click();
+    await supplyTestQuote(page);
+    const product = page
+      .getByText("MikroTik CRS326", { exact: false })
+      .filter({ visible: true })
+      .first();
+    await expectVisible(product, "the saved product");
+    await product.click();
     await page.waitForURL("**/product/**", { timeout: 20_000 });
     await page.waitForTimeout(800);
   });
@@ -234,7 +243,7 @@ async function journey(page: Page, baseUrl: string): Promise<void> {
   });
 
   await runStep("enable the watchlist drop rule", async () => {
-    await page.goto(`${baseUrl}/settings`, {
+    await page.goto(`${baseUrl}/settings?section=notifications`, {
       waitUntil: "load",
       timeout: 60_000,
     });
@@ -324,6 +333,7 @@ async function forwardingJourney(page: Page, baseUrl: string) {
   if ((await page.getByLabel("Malaysia per kg").inputValue()) !== "30")
     throw new Error("Rate missing after reload");
   await page.getByText("Cancel", { exact: true }).last().click();
+  await supplyTestQuote(page);
   await page.goto(`${baseUrl}/product/mikrotik-crs326-24s`);
   await page.getByLabel("Compare delivery routes").click();
   await page.getByLabel("Delivery: Forwarding").click({timeout:4000});

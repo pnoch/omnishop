@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import {
-  Bell,
   Pause,
   Pencil,
   RotateCcw,
@@ -14,6 +13,7 @@ import {
 import { formatPrice } from "@shared/currency";
 import { getDistributorById } from "@shared/distributors";
 import type { PriceAlert } from "../../../../lib/types";
+import { ProductImage } from "../ProductImage";
 
 export function AlertRow({
   alert,
@@ -35,6 +35,7 @@ export function AlertRow({
   const [now] = useState(() => Date.now());
   const isTriggered = !alert.isActive && alert.triggeredAt;
   const isSnoozed = !!alert.snoozedUntil && new Date(alert.snoozedUntil).getTime() > now;
+  const isPaused = !alert.isActive && !isTriggered;
   const [showSnooze, setShowSnooze] = useState(false);
   return (
     <div
@@ -46,9 +47,7 @@ export function AlertRow({
             : "border-gray-200 dark:border-gray-700"
       }`}
     >
-      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-300 shrink-0">
-        <Bell className="w-4 h-4" />
-      </div>
+      <ProductImage productId={alert.productId} size={64} />
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">
           {productName ? (
@@ -70,6 +69,23 @@ export function AlertRow({
           {isSnoozed && <span className="ml-2 text-xs font-semibold text-amber-700 dark:text-amber-400">Snoozed until {new Date(alert.snoozedUntil!).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>}
         </p>
         <p className="text-sm text-gray-500 dark:text-gray-400">
+          <span
+            className={`mr-2 font-semibold ${
+              isSnoozed
+                ? "text-amber-700 dark:text-amber-400"
+                : isPaused
+                  ? "text-gray-600 dark:text-gray-300"
+                  : "text-emerald-700 dark:text-emerald-400"
+            }`}
+          >
+            {isSnoozed
+              ? `Snoozed until ${new Date(alert.snoozedUntil!).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+              : isPaused
+                ? "Paused"
+                : isTriggered
+                  ? "Triggered"
+                  : "Active"}
+          </span>
           {isTriggered ? (
             <>
               {alert.direction && (

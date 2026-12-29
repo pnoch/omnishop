@@ -5,6 +5,7 @@ import { useReduceMotion } from "@/hooks/use-reduce-motion";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { ProductImageFallback } from "@/components/ui/product-image-fallback";
 import { fetchProductImage } from "@/lib/server-images";
+import { shoppingPhoto } from '@/lib/shopping-photos';
 
 const imageCache = new Map<string, string | null>();
 const IMAGE_CACHE_MAX = 200;
@@ -72,10 +73,10 @@ export function ProductImage({
   const [image, setImage] = useState<{ key: string; url: string | null } | null>(
     null,
   );
-  const imageUrl =
+  const imageUrl = shoppingPhoto(productId) ?? (
     image?.key === cacheKey
       ? image.url
-      : (imageCache.get(cacheKey) ?? null);
+      : (imageCache.get(cacheKey) ?? null));
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const loaded = loadedFor === cacheKey;
   const [errorFor, setErrorFor] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export function ProductImage({
     let queued = false;
     let taskRef: QueuedTask | null = null;
     opacity.setValue(0);
-    if (imageCache.has(cacheKey)) {
+    if (shoppingPhoto(productId) || imageCache.has(cacheKey)) {
       return () => {
         active = false;
       };

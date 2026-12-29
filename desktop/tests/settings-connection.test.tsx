@@ -7,6 +7,7 @@ import { Settings } from "../src/pages/Settings";
 
 // Mock storage module (mirrors the Settings trio harness in pages.test.tsx)
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({

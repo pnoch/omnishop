@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   getStockWatches: vi.fn(),

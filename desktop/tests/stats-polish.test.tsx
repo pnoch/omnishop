@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   getPriceDigestSnapshot: vi.fn(),

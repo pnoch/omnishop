@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import { DistributorHistoryModal } from "../src/components/DistributorHistoryModal";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   getStockWatches: vi.fn(),

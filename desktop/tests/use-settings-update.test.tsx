@@ -17,6 +17,7 @@ const persisted: { current: AppSettings } = {
 };
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getSettings: vi.fn(),
   // The hook delegates to the storage-serialized updateSettings (the queue
   // lives in lib/storage); the mock merges the patch like the real one.

@@ -1,6 +1,6 @@
 import type { TagDefinition } from "../../../../lib/types";
 import { TagFilterRow } from "../TagFilterRow";
-import { CATALOG_SORT_OPTIONS, PillFilterRow, type CatalogSort } from "../search-chrome";
+import { CATALOG_SORT_OPTIONS, type CatalogSort } from "../search-chrome";
 
 export function SearchFilters({
   tagDefinitions,
@@ -18,8 +18,6 @@ export function SearchFilters({
   onSelectBrand,
   catalogSort,
   onCatalogSort,
-  resultCount,
-  query,
 }: {
   tagDefinitions: Record<string, TagDefinition>;
   searchTagIds: string[];
@@ -36,11 +34,33 @@ export function SearchFilters({
   onSelectBrand: (brand: string | null) => void;
   catalogSort: CatalogSort;
   onCatalogSort: (sort: CatalogSort) => void;
-  resultCount: number;
-  query: string;
 }) {
+  const style =
+    "rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 py-2 px-3 max-w-48 text-sm font-medium";
+  function filter(
+    label: string,
+    options: string[],
+    selected: string | null,
+    select: (value: string | null) => void,
+  ) {
+    if (!selected && options.length < 2) return null;
+    return (
+      <select
+        aria-label={label}
+        className={style}
+        value={selected ?? ""}
+        onChange={(e) => select(e.target.value || null)}
+      >
+        <option value="">{label}</option>
+        {selected && !options.includes(selected) && <option>{selected}</option>}
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    );
+  }
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-2">
       {Object.keys(tagDefinitions).length > 0 && (
         <TagFilterRow
           tagDefinitions={tagDefinitions}
@@ -53,38 +73,42 @@ export function SearchFilters({
         />
       )}
 
-      <PillFilterRow label="Category" options={categories} selected={selectedCategory} onSelect={onSelectCategory} />
-      <PillFilterRow label="Brand" options={brands} selected={selectedBrand} onSelect={onSelectBrand} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Sort</span>
-        {CATALOG_SORT_OPTIONS.map((opt) => {
-          const active = catalogSort === opt.key;
-          return (
-            <button
-              key={opt.key}
-              onClick={() => onCatalogSort(opt.key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${active ? "bg-brand-600 text-white border-brand-600" : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"}`}
-              aria-label={`Sort by ${opt.label}`}
-              aria-pressed={active}
-            >
-              {opt.label}
-            </button>
+      {filter("Category", categories, selectedCategory, onSelectCategory)}
+      {filter("Brand", brands, selectedBrand, onSelectBrand)}
+      <select
+        className={style}
+        aria-label="Sort by"
+        value={catalogSort}
+        onChange={(e) => {
+          const option = CATALOG_SORT_OPTIONS.find(
+            (o) => o.key === e.target.value,
           );
-        })}
-        {(selectedCategory || selectedBrand) && (
-          <button onClick={() => { onSelectCategory(null); onSelectBrand(null); }} className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 ml-1">Clear</button>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-        <span>{resultCount} result{resultCount !== 1 ? "s" : ""}</span>
-        {query.trim() && <span className="px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-600">{query}</span>}
-      </div>
+          if (option) onCatalogSort(option.key);
+        }}
+      >
+        {CATALOG_SORT_OPTIONS.map((o) => (
+          <option key={o.key} value={o.key}>
+            Sort by {o.label}
+          </option>
+        ))}
+      </select>
+      {(selectedCategory || selectedBrand) && (
+        <button
+          onClick={() => {
+            onSelectCategory(null);
+            onSelectBrand(null);
+          }}
+          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 ml-1"
+        >
+          Clear
+        </button>
+      )}
 
       {searchTagIds.length > 0 && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 px-1">Tag filter: showing watchlist matches only — clear to see catalog</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 px-1">
+          Showing watchlist matches only.
+        </p>
       )}
-    </>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
@@ -11,6 +12,7 @@ import type { StatusFilter } from "@/lib/watchlist-org";
 import type { WatchlistGroup, WatchlistSort } from "@/lib/types";
 
 type WatchlistListHeaderProps = {
+  actions?: React.ReactNode;
   watchlistLength: number;
   summary: WatchlistSummary;
   displayCurrency: string;
@@ -38,6 +40,7 @@ type WatchlistListHeaderProps = {
 };
 
 export function WatchlistListHeader({
+  actions,
   watchlistLength,
   summary,
   displayCurrency,
@@ -64,6 +67,7 @@ export function WatchlistListHeader({
   queuedCount,
 }: WatchlistListHeaderProps) {
   const colors = useColors();
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
 <View>
 {offline && queuedCount > 0 && (
@@ -92,6 +96,43 @@ export function WatchlistListHeader({
   </View>
 )}
 {watchlistLength > 0 && (
+  <SearchBar query={query} onQueryChange={onQueryChange} />
+)}
+<ProgressBar progress={checkProgress ? checkProgress.current / checkProgress.total : 0} visible={!!(checking && checkProgress)} />
+<View style={{ flexDirection: "row", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+  {watchlistLength > 0 && (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ expanded: filtersExpanded }}
+      accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : "Filters"}
+      onPress={() => {
+        if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setToolsOpen(false);
+        onToggleFilters();
+      }}
+      style={{flexDirection:"row", alignItems:"center", gap:6, minHeight:44, paddingHorizontal:14, borderRadius:24, backgroundColor:colors.foreground}}
+    >
+      <IconSymbol name="line.3.horizontal.decrease.circle" size={17} color={colors.surface}/>
+      <Text style={{fontSize:13, fontWeight:"600", color:colors.surface}}>Sort &amp; filter{activeFilterCount ? ` · ${activeFilterCount}` : ""}</Text>
+    </TouchableOpacity>
+  )}
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityState={{ expanded: toolsOpen }}
+    accessibilityLabel="Watchlist tools"
+    onPress={() => {
+      if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (filtersExpanded) onToggleFilters();
+      setToolsOpen(!toolsOpen);
+    }}
+    style={{flexDirection:"row", alignItems:"center", gap:6, minHeight:44, paddingHorizontal:14, borderRadius:24, backgroundColor:colors.surface, borderWidth:1, borderColor:toolsOpen ? colors.primary : colors.border}}
+  >
+    <Text style={{fontSize:13, fontWeight:"600", color:colors.foreground}}>Tools</Text>
+    <IconSymbol name={toolsOpen ? "chevron.up" : "chevron.down"} size={14} color={colors.muted}/>
+  </TouchableOpacity>
+</View>
+{toolsOpen && actions}
+{toolsOpen && watchlistLength > 0 && (
   <SummaryCard
     summary={summary}
     displayCurrency={displayCurrency}
@@ -100,12 +141,11 @@ export function WatchlistListHeader({
     onViewStats={onViewStats}
   />
 )}
-{(watchlistLength >= 2 || watchlistLength > 0) && (
+{toolsOpen && watchlistLength > 0 && (
   <View
     style={{
       flexDirection: "row",
       gap: 8,
-      marginHorizontal: 16,
       marginBottom: 12,
     }}
   >
@@ -179,16 +219,7 @@ export function WatchlistListHeader({
     </TouchableOpacity>
   </View>
 )}
-{watchlistLength > 0 && (
-  <SearchBar query={query} onQueryChange={onQueryChange} />
-)}
-<ProgressBar
-  progress={
-    checkProgress ? checkProgress.current / checkProgress.total : 0
-  }
-  visible={!!(checking && checkProgress)}
-/>
-{watchlistLength > 0 && (
+{filtersExpanded && watchlistLength > 0 && (
   <SortGroupBar
     sortMode={sortMode}
     groupMode={groupMode}
@@ -197,60 +228,6 @@ export function WatchlistListHeader({
     onGroupModeChange={onGroupModeChange}
     onSortMenuToggle={onSortMenuToggle}
   />
-)}
-{watchlistLength > 0 && (
-  <TouchableOpacity
-    activeOpacity={0.7}
-    onPress={() => {
-      if (Platform.OS !== "web")
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onToggleFilters();
-    }}
-    style={{
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginHorizontal: 16,
-      marginBottom: filtersExpanded ? 8 : 10,
-      paddingHorizontal: 12,
-      minHeight: 56,
-      borderRadius: 16,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: filtersExpanded ? colors.primary : colors.border,
-    }}
-    accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : "Filters"}
-    accessibilityRole="button"
-    accessibilityState={{ expanded: filtersExpanded }}
-  >
-    <IconSymbol
-      name="line.3.horizontal.decrease.circle"
-      size={18}
-      color={filtersExpanded || activeFilterCount > 0 ? colors.primary : colors.muted}
-    />
-    <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600", flex: 1 }}>
-      Filters
-    </Text>
-    {activeFilterCount > 0 && (
-      <View
-        style={{
-          minWidth: 22,
-          height: 22,
-          borderRadius: 11,
-          backgroundColor: colors.primary,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: 6,
-        }}
-        accessibilityLabel={`${activeFilterCount} filters active`}
-      >
-        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
-          {activeFilterCount}
-        </Text>
-      </View>
-    )}
-    <IconSymbol name={filtersExpanded ? "chevron.up" : "chevron.down"} size={16} color={colors.muted} />
-  </TouchableOpacity>
 )}
 {filterPanel}
     </View>

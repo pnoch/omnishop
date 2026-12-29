@@ -7,7 +7,9 @@ import { RestockWatches } from "../src/pages/RestockWatches";
 import { formatLastRefreshed } from "../../lib/last-refreshed";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
+  getRecentProductIds: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn(),
   getSettings: vi.fn(),
   getBackOrderReminders: vi.fn(),

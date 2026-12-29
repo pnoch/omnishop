@@ -1,10 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { UsedPartsSearch } from "@/components/search/used-parts-search";
-import {
-  ProductGroupRow,
-  SearchTools,
-  StoreLinks,
-} from "@/components/search/product-group";
+import { ProductGroupRow, StoreLinks } from "@/components/search/product-group";
 import { useGroupedSearch, type SearchApi } from "@/hooks/use-grouped-search";
 import { fetchCachedOffers } from "@/lib/price-source";
 import {
@@ -12,14 +8,20 @@ import {
   fetchRrrSearch,
   fetchWebDiscovery,
 } from "@/lib/server-marketplace";
-import { getSettings } from "@/lib/storage";
+import { getSettings, updateSettings } from "@/lib/storage";
 import {
   constraintNotice,
   type PartsIntent,
   shoppingQuery,
 } from "@shared/shopping-query";
 import type { RrrSearchListing } from "@/shared/rrr-search";
-import { FlatList, View, Text, Pressable } from "react-native";
+import {
+  FlatList,
+  View,
+  Text,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 import { retailerSearchLinks } from "@shared/distributors";
 import { openListingUrl } from "@/lib/listing-utils";
 import { useColors } from "@/hooks/use-colors";
@@ -28,7 +30,10 @@ import { ScreenContainer } from "@/components/screen-container";
 import { goBackOrHome } from "@/lib/navigation";
 import { shouldEnforceFreeLimits } from "@/lib/pro-features";
 import { track } from "@/lib/telemetry";
-import type { Product } from "@/lib/types";
+import type { ProductGroup } from "@/lib/grouped-search";
+import { useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { IconButton } from "@/components/ui/icon-button";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import { TagPickerSheet } from "@/components/tag-picker-sheet";
 import { BulkImportModal } from "@/components/search/bulk-import-modal";
@@ -36,8 +41,11 @@ import { ManualAddSheet } from "@/components/search/manual-add-sheet";
 import { TrendingSection } from "@/components/home/trending-section";
 import { CatalogSearchBar } from "@/components/search/catalog-search-bar";
 import { SearchEmptyState } from "@/components/search/search-empty-state";
-import { CatalogProductCard } from "@/components/search/catalog-product-card";
-import { SearchHeader } from "@/components/search/search-header";
+import {
+  CatalogProductCard,
+  resultRows,
+} from "@/components/search/catalog-product-card";
+
 import { SearchDiscoverFooter } from "@/components/search/search-discover-footer";
 import { SearchListHeader } from "@/components/search/search-list-header";
 import { useSearchScreen } from "@/hooks/use-search-screen";
@@ -53,18 +61,37 @@ const FacebookResultsSection = lazy(() =>
 const api: SearchApi = {
   cache: fetchCachedOffers,
   settings: getSettings,
+  updateSettings,
   web: fetchWebDiscovery,
   ebay: fetchEbaySearch,
   rrr: fetchRrrSearch,
 };
-export default function SearchScreen({
-  mode = "add",
-  renderBrowse,
-}: {
+type SearchProps = {
   mode?: "add" | "discover";
   renderBrowse?: (query: string) => ReactNode;
-} = {}) {
-  const screen = useSearchScreen();
+};
+export default function SearchScreen(props: SearchProps = {}) {
+  const { q, focus } = useLocalSearchParams<{ q?: string; focus?: string }>();
+  const initialQuery = typeof q === "string" ? q : "";
+  return (
+    <SearchContent
+      key={`${focus}:${initialQuery}`}
+      {...props}
+      initialQuery={initialQuery}
+      autoFocus={focus === "1"}
+    />
+  );
+}
+function SearchContent({
+  mode = "add",
+  renderBrowse,
+  initialQuery,
+  autoFocus,
+}: SearchProps & { initialQuery: string; autoFocus: boolean }) {
+  const screen = useSearchScreen(initialQuery);
+  const { width, fontScale } = useWindowDimensions();
+  const [listWidth, setListWidth] = useState(width);
+  const insets = useSafeAreaInsets();
   const [parts, setParts] = useState(false);
   const [rrrPrefill, setRrrPrefill] = useState<RrrSearchListing | null>(null);
   const colors = useColors();
@@ -90,15 +117,7 @@ export default function SearchScreen({
     setPickerItem,
     postAddProduct,
     setPostAddProduct,
-    recentSearches,
-    selectedCategory,
-    setSelectedCategory,
-    selectedBrand,
-    setSelectedBrand,
     catalogSort,
-    setCatalogSort,
-    filtersExpanded,
-    setFiltersExpanded,
     bulkVisible,
     setBulkVisible,
     manualVisible,
@@ -108,22 +127,16 @@ export default function SearchScreen({
     ebayPrefill,
     setEbayPrefill,
     trackedIds,
-    tagDefinitions,
     selectedTagIds,
-    setSelectedTagIds,
-    tagMatchMode,
-    setTagMatchMode,
     loadData,
     handleSearchSubmit,
-    handleClearRecent,
     handleDiscover,
     handleManualAdded,
     handleAdd,
     handleTagPress,
     catalog,
   } = screen;
-  const { deferredQuery, tagCounts, categories, brands, sortedResults } =
-    catalog;
+  const { deferredQuery, sortedResults } = catalog;
   const submitted = submission?.query === query;
   const grouped = useGroupedSearch(
     query,
@@ -140,49 +153,92 @@ export default function SearchScreen({
     setQuery(value);
   };
 
+  const browse = mode === "discover" && !query.trim();
+  const single = sortedResults.length === 1;
+  const available = listWidth / fontScale;
+  const columns =
+    single || available < 350
+      ? 1
+      : available < 620
+        ? 2
+        : available < 860
+          ? 3
+          : 4;
+  const rows = resultRows(browse ? [] : grouped.groups, columns);
+  const renderGroup = (group: ProductGroup) => (
+    <ProductGroupRow
+      key={group.id}
+      group={group}
+      search={grouped}
+      trackEbay={(listing) => {
+        setRrrPrefill(null);
+        setEbayPrefill(listing);
+        setManualPrefill(listing.url);
+        setManualVisible(true);
+      }}
+      trackRrr={(listing) => {
+        setEbayPrefill(null);
+        setRrrPrefill(listing);
+        setManualPrefill(listing.url);
+        setManualVisible(true);
+      }}
+    />
+  );
   return (
     <ScreenContainer>
-      <SearchHeader
-        mode={mode}
-        onBack={() => goBackOrHome(router)}
-        onManualAdd={() => {
-          setEbayPrefill(null);
-          setManualPrefill(null);
-          setManualVisible(true);
-        }}
-        onBulkImport={() => {
-          if (shouldEnforceFreeLimits() && !isPro) {
-            track("paywall_shown");
-            setPaywallVisible(true);
-            return;
-          }
-          setBulkVisible(true);
-        }}
-      />
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          parts || (submitted && intent) ? "Back to catalog" : "Used car parts"
-        }
-        onPress={() => {
-          if (!parts && submitted && intent) changeQuery("");
-          else setParts(!parts);
-        }}
+      <View
         style={{
-          minHeight: 44,
-          justifyContent: "center",
+          flexDirection: "row",
+          alignItems: "center",
           paddingHorizontal: 16,
+          paddingVertical: 12,
+          gap: 8,
         }}
       >
-        <Text style={{ color: colors.primaryText, fontWeight: "600" }}>
-          {parts || (submitted && intent)
-            ? "‹ Back to catalog"
-            : intent
-              ? "Search used parts for this query ›"
-              : "Used car parts ›"}
-        </Text>
-      </Pressable>
+        {(mode === "add" || parts) && (
+          <IconButton
+            icon="arrow.left"
+            label={parts ? "Back to catalog" : "Go back"}
+            onPress={() => (parts ? setParts(false) : goBackOrHome(router))}
+            size={44}
+            iconSize={22}
+            color={colors.foreground}
+          />
+        )}
+        {parts ? (
+          <Text
+            style={{
+              color: colors.foreground,
+              fontWeight: "700",
+              fontSize: 20,
+            }}
+          >
+            Used car parts
+          </Text>
+        ) : (
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <CatalogSearchBar
+              inset={0}
+              autoFocus={autoFocus}
+              query={query}
+              onQueryChange={changeQuery}
+              onSearchSubmit={() => {
+                void handleSearchSubmit();
+                submit({
+                  query,
+                  manual:
+                    submission?.query === query ? submission.manual : undefined,
+                });
+              }}
+              placeholder={
+                mode === "discover"
+                  ? "Product, specs or vehicle parts"
+                  : undefined
+              }
+            />
+          </View>
+        )}
+      </View>
       {parts ? (
         <UsedPartsSearch
           initial={intent}
@@ -209,76 +265,47 @@ export default function SearchScreen({
         />
       ) : (
         <>
-          <CatalogSearchBar
-            query={query}
-            onQueryChange={changeQuery}
-            onSearchSubmit={() => {
-              void handleSearchSubmit();
-              submit({
-                query,
-                manual:
-                  submission?.query === query ? submission.manual : undefined,
-              });
-            }}
-            placeholder={
-              mode === "discover"
-                ? "Product, specs or vehicle parts"
-                : undefined
-            }
-          />
-
-          {/* Results. The filter chrome lives in the list's ListHeaderComponent so it
-          scrolls away with the content (QA round 16: as flex siblings the tag
-          chips + category/brand pill rows + sort bar consumed the whole screen
-          and squeezed the results list into a ~324px strip at the bottom). */}
           <FlatList
             showsVerticalScrollIndicator={true}
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
-            data={mode === "discover" && !query.trim() ? [] : grouped.groups}
+            data={rows}
+            onLayout={(e) => setListWidth(e.nativeEvent.layout.width)}
             keyExtractor={(item) => item.id}
-            initialNumToRender={10}
+            initialNumToRender={Math.ceil(8 / columns)}
             windowSize={5}
-            maxToRenderPerBatch={8}
+            maxToRenderPerBatch={Math.ceil(8 / columns)}
             updateCellsBatchingPeriod={50}
-            contentContainerStyle={{ paddingBottom: 24 }}
+            contentContainerStyle={{
+              paddingBottom: insets.bottom + (mode === "discover" ? 112 : 32),
+            }}
             ListHeaderComponent={
               <View>
-                {renderBrowse?.(query)}
-                <SearchTools search={grouped} edit={() => setParts(true)} />
                 <SearchListHeader
-                  mode={mode}
-                  query={query}
-                  recentSearches={recentSearches}
+                  screen={screen}
+                  search={grouped}
+                  browse={browse}
                   onSelectRecent={changeQuery}
-                  onClearRecent={handleClearRecent}
-                  tagDefinitions={tagDefinitions}
-                  selectedTagIds={selectedTagIds}
-                  tagMatchMode={tagMatchMode}
-                  tagCounts={tagCounts}
-                  onToggleTag={(tagId) =>
-                    setSelectedTagIds((prev) =>
-                      prev.includes(tagId)
-                        ? prev.filter((t) => t !== tagId)
-                        : [...prev, tagId],
-                    )
+                  edit={() => setParts(true)}
+                  backToCatalog={submitted && !!intent}
+                  onParts={() =>
+                    submitted && intent ? changeQuery("") : setParts(true)
                   }
-                  onChangeTagMode={setTagMatchMode}
-                  onClearTags={() => setSelectedTagIds([])}
-                  categories={categories}
-                  brands={brands}
-                  selectedCategory={selectedCategory}
-                  onCategoryChange={setSelectedCategory}
-                  selectedBrand={selectedBrand}
-                  onBrandChange={setSelectedBrand}
-                  catalogSort={catalogSort}
-                  onSortChange={setCatalogSort}
-                  filtersExpanded={filtersExpanded}
-                  onShowFilters={() => setFiltersExpanded(true)}
-                  onHideFilters={() => setFiltersExpanded(false)}
-                  resultCount={sortedResults.length}
+                  onManualAdd={() => {
+                    setEbayPrefill(null);
+                    setManualPrefill(null);
+                    setManualVisible(true);
+                  }}
+                  onBulkImport={() => {
+                    if (shouldEnforceFreeLimits() && !isPro) {
+                      track("paywall_shown");
+                      setPaywallVisible(true);
+                      return;
+                    }
+                    setBulkVisible(true);
+                  }}
                 />
-
+                {renderBrowse?.(query)}
                 {!!notice && (
                   <Text style={{ marginHorizontal: 16, color: colors.muted }}>
                     {notice}
@@ -356,45 +383,47 @@ export default function SearchScreen({
                 />
               </View>
             }
-            renderItem={({ item: group }) => {
-              const item = group.kind === "catalog" ? group.product : null;
-              const card = item && (
-                <CatalogProductCard
-                  product={item as Product}
-                  isTracked={trackedIds.has(item.id)}
-                  isAdding={adding === item.id}
-                  onAdd={handleAdd}
-                  onTagPress={handleTagPress}
-                  onOpen={(p) => router.push(`/product/${p.id}`)}
-                />
-              );
-              return (
-                <View style={{ paddingHorizontal: 16 }}>
-                  {!query.trim() ? (
-                    card
-                  ) : (
-                    <ProductGroupRow
-                      group={group}
-                      search={grouped}
-                      trackEbay={(listing) => {
-                        setRrrPrefill(null);
-                        setEbayPrefill(listing);
-                        setManualPrefill(listing.url);
-                        setManualVisible(true);
-                      }}
-                      trackRrr={(listing) => {
-                        setEbayPrefill(null);
-                        setRrrPrefill(listing);
-                        setManualPrefill(listing.url);
-                        setManualVisible(true);
+            renderItem={({ item: row }) => (
+              <View style={{ paddingHorizontal: 16 }}>
+                {row.kind !== "grid" ? (
+                  renderGroup(row)
+                ) : (
+                  <>
+                    <View
+                      accessibilityLabel="Catalog row"
+                      style={{
+                        flexDirection: "row",
+                        gap: 12,
+                        marginBottom: 16,
                       }}
                     >
-                      {card}
-                    </ProductGroupRow>
-                  )}
-                </View>
-              );
-            }}
+                      {row.cards.map((group) => (
+                        <CatalogProductCard
+                          key={group.id}
+                          group={group}
+                          search={grouped}
+                          single={single}
+                          isTracked={trackedIds.has(group.id)}
+                          isAdding={adding === group.id}
+                          onAdd={handleAdd}
+                          onTagPress={handleTagPress}
+                          onOpen={(p) => router.push(`/product/${p.id}`)}
+                        />
+                      ))}
+                      {Array.from(
+                        { length: columns - row.cards.length },
+                        (_, index) => (
+                          <View key={index} style={{ flex: 1 }} />
+                        ),
+                      )}
+                    </View>
+                    {row.cards
+                      .filter((group) => grouped.expanded[group.id])
+                      .map(renderGroup)}
+                  </>
+                )}
+              </View>
+            )}
           />
         </>
       )}

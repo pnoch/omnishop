@@ -4,6 +4,7 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import type { ReactNode } from "react";
+import { SAMPLE_LISTINGS } from "../lib/sample-data";
 import { useLiveProduct, useLiveWatchlist } from "../hooks/use-live-prices";
 import type {
   DistributorListing,
@@ -213,12 +214,60 @@ describe("useLiveProduct", () => {
     expect(calledListings[0].price).toBe(90);
   });
 
+  it("refreshes empty catalog products without showing or writing sample offers", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    vi.mocked(getWatchlist).mockResolvedValue([{ ...product, id, listings: [] }]);
+    vi.mocked(fetchServerPrice).mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useLiveProduct(id), { wrapper: makeWrapper() });
+    await waitFor(() => expect(fetchServerPrice).toHaveBeenCalledWith("server2u-my", "MODEL-1"));
+    expect(result.current.listings).toEqual([]);
+    expect(result.current.lastUpdatedAt).toBeNull();
+    expect(updateProductListings).not.toHaveBeenCalled();
+  });
+
+  it("keeps only real history on refresh and persists only resolved offers", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    const real = { ...listing, productId: id, distributorId: "server2u-my" };
+    vi.mocked(getWatchlist).mockResolvedValue([{ ...product, id, listings: [real] }]);
+    vi.mocked(fetchServerPrice).mockImplementation(async (dist) =>
+      dist === real.distributorId ? serverResult : new Promise(() => {}),
+    );
+    const { result } = renderHook(() => useLiveProduct(id), { wrapper: makeWrapper() });
+    await waitFor(() => expect(result.current.listings[0]?.price).toBe(90));
+    expect(result.current.listings).toHaveLength(1);
+    expect(result.current.listings[0].priceHistory.map(p => p.price)).toEqual([90]);
+    await waitFor(() => expect(updateProductListings).toHaveBeenCalledWith(id, result.current.listings));
+  });
+
   it("marks a watchlist product as tracked", async () => {
     const { result } = renderHook(() => useLiveProduct("p1"), {
       wrapper: makeWrapper(),
     });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.isTracked).toBe(true);
+  });
+
+  it("hides previously saved sample listings while keeping their refresh targets", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    vi.mocked(getWatchlist).mockResolvedValue([{ ...product, id, listings: SAMPLE_LISTINGS[id] }]);
+    vi.mocked(fetchServerPrice).mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useLiveWatchlist(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(fetchServerPrice).toHaveBeenCalledWith("server2u-my", "MODEL-1"));
+    expect(result.current.products[0].listings).toEqual([]);
+  });
+
+  it("refreshes an empty onboarding product without shifting subsequent watchlist results", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    vi.mocked(getWatchlist).mockResolvedValue([{ ...product, id, listings: [] }, product2]);
+    vi.mocked(fetchServerPrice).mockImplementation(async (dist) => {
+      if (dist === "server2u-my") return serverResult;
+      if (dist === "dist-2") return serverResult2;
+      return new Promise(() => {});
+    });
+    const { result } = renderHook(() => useLiveWatchlist(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(result.current.products.map(p => p.listings.map(l => l.price))).toEqual([[90], [80, 300]]));
+    await waitFor(() => expect(updateProductListings).toHaveBeenCalledTimes(2));
+    for (const p of result.current.products) expect(updateProductListings).toHaveBeenCalledWith(p.id, p.listings);
   });
 
   it("falls back to the catalog product for an untracked id when allowCatalog is set", async () => {

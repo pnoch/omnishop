@@ -17,6 +17,7 @@ import {
   recordSearch,
 } from "@/lib/recent-searches";
 import type { Product } from "@/lib/types";
+import type { CatalogItem } from "@/lib/grouped-search";
 import { useSearchData } from "@/hooks/use-search-data";
 import { useCatalogSearch, type CatalogSort } from "@/hooks/use-catalog-search";
 import { addCatalogProduct, discoverAndAddProduct } from "@/lib/add-product";
@@ -24,12 +25,12 @@ import { goBackOrHome } from "@/lib/navigation";
 import { isMarketplaceInput } from "@/shared/marketplace-url";
 import type { EbaySearchListing } from "@/shared/ebay-search";
 
-export function useSearchScreen() {
+export function useSearchScreen(initialQuery = "") {
   const router = useRouter();
   const { showToast } = useToast();
   const { isPro } = useEntitlements();
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [adding, setAdding] = useState<string | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [pendingTags, setPendingTags] = useState<Record<string, string[]>>({});
@@ -43,7 +44,9 @@ export function useSearchScreen() {
   const [bulkVisible, setBulkVisible] = useState(false);
   const [manualVisible, setManualVisible] = useState(false);
   const [manualPrefill, setManualPrefill] = useState<string | null>(null);
-  const [ebayPrefill, setEbayPrefill] = useState<EbaySearchListing | null>(null);
+  const [ebayPrefill, setEbayPrefill] = useState<EbaySearchListing | null>(
+    null,
+  );
   const [aiUnavailable, setAiUnavailable] = useState(false);
 
   // The default (Forge) provider only works when the server has credentials.
@@ -249,7 +252,7 @@ export function useSearchScreen() {
   );
 
   const handleTagPress = useCallback(
-    (p: Product) => {
+    (p: CatalogItem) => {
       setPickerItem({
         ...p,
         addedAt: new Date().toISOString(),

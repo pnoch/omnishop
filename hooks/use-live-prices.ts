@@ -5,7 +5,7 @@ import { SAMPLE_LISTINGS } from "@/lib/sample-data";
 import {
   composeLiveListings,
   deriveListingQueries,
-  mergeSampleHistory,
+  listingTargets,
 } from "@/lib/live-prices";
 import { getWatchlist, updateProductListings } from "@/lib/storage";
 import type { DistributorListing, Product } from "@/lib/types";
@@ -21,6 +21,28 @@ function catalogProductFor(productId: string): Product | null {
   return { ...entry, addedAt: "", isWatched: false, listings: [] };
 }
 
+// Older versions saved full demo histories. Match the entire series to avoid
+// discarding a real or manual quote just because its price matches a demo.
+function withoutSampleOffers(product: Product): Product {
+  const samples = SAMPLE_LISTINGS[product.id];
+  if (!samples || !product.listings?.length) return product;
+  const listings = product.listings.filter(listing => {
+    const sample = samples.find(s => s.distributorId === listing.distributorId);
+    if (!sample || listing.priceSource === "manual" || listing.url !== sample.url ||
+        listing.price !== sample.price || listing.currency !== sample.currency ||
+        listing.stockStatus !== sample.stockStatus || listing.priceHistory?.length !== sample.priceHistory.length) return true;
+    return !sample.priceHistory.every((point, i) => {
+      const stored = listing.priceHistory[i];
+      return stored.price === point.price && stored.currency === point.currency && stored.stockStatus === point.stockStatus;
+    });
+  });
+  return listings.length === product.listings.length ? product : { ...product, listings };
+}
+
+function targetsFor(product: Product) {
+  return isAutomaticProduct(product) ? listingTargets(product.id, product.listings ?? []) : product.listings ?? [];
+}
+
 export function useLiveProduct(
   productId: string,
   options?: { allowCatalog?: boolean },
@@ -29,7 +51,7 @@ export function useLiveProduct(
   const generationRef = useRef(0);
   const [product, setProduct] = useState<Product | null>(null);
   const [isTracked, setIsTracked] = useState(false);
-  const [seedListings, setSeedListings] = useState<DistributorListing[]>([]);
+  const seedListings = useMemo(() => product ? targetsFor(product) : [], [product]);
   const [loaded, setLoaded] = useState(false);
   const allowCatalog = options?.allowCatalog ?? false;
 
@@ -40,30 +62,11 @@ export function useLiveProduct(
     const watchlist = await getWatchlist().catch(() => []);
     if (gen !== generationRef.current) return;
     const found = watchlist.find((p) => p.id === productId);
-    const sample = SAMPLE_LISTINGS[productId] ?? [];
-    // Reset first: the persist effect must not write the previous product's
-    // listings under the new id while this load is still in flight.
+    // Reset before resolving so the persist effect cannot write the previous
+    // product's listings under the new id.
     setLoaded(false);
-    let seed: DistributorListing[];
-    if (found) {
-      const base = found.listings ?? [];
-      if (base.length === 0) {
-        seed = sample;
-        if (sample.length > 0) {
-          // A storage write failure must not reject unhandled.
-          void updateProductListings(productId, sample).catch(() => {});
-        }
-      } else {
-        seed = mergeSampleHistory(base, sample);
-      }
-      setProduct(found);
-      setIsTracked(true);
-    } else {
-      seed = sample;
-      setProduct(allowCatalog ? catalogProductFor(productId) : null);
-      setIsTracked(false);
-    }
-    setSeedListings(seed);
+    setProduct(found ? withoutSampleOffers(found) : allowCatalog ? catalogProductFor(productId) : null);
+    setIsTracked(!!found);
     setLoaded(true);
   }, [productId, allowCatalog]);
 
@@ -121,42 +124,27 @@ export function useLiveProduct(
   );
 
   useEffect(() => {
-    if (!loaded || !product || !hasLiveData) return;
+    if (!loaded || !isTracked || product?.id !== productId || !hasLiveData || !listings.length) return;
     const timer = setTimeout(() => {
       void updateProductListings(productId, listingsRef.current).catch(() => {});
     }, PERSIST_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [loaded, product, productId, persistKey, hasLiveData]);
+  }, [loaded, isTracked, product, productId, persistKey, hasLiveData, listings.length]);
 
   const refresh = useCallback(async () => {
     // A storage read failure must not reject unhandled from the "Try Again" CTA.
     const watchlist = await getWatchlist().catch(() => []);
-    if (watchlist.length === 0 && productId) {
-      // fall through: the sample listings still render
-    }
     const found = watchlist.find((p) => p.id === productId);
-    const sample = SAMPLE_LISTINGS[productId] ?? [];
-    let nextSeed: DistributorListing[];
-    if (found) {
-      const base = found.listings ?? [];
-      if (base.length === 0) nextSeed = sample;
-      else nextSeed = mergeSampleHistory(base, sample);
-    } else {
-      nextSeed = sample;
-    }
+    const next = found ? withoutSampleOffers(found) : allowCatalog ? catalogProductFor(productId) : null;
     await loadSeed();
-    const nextModel =
-      found?.modelNumber ??
-      PRODUCT_CATALOG.find((p) => p.id === productId)?.modelNumber ??
-      null;
-    const keys = nextModel && (!found || isAutomaticProduct(found))
-      ? deriveListingQueries(nextModel, nextSeed).map((q) => q.queryKey)
+    const keys = next && isAutomaticProduct(next)
+      ? deriveListingQueries(next.modelNumber, targetsFor(next)).map((q) => q.queryKey)
       : [];
     await Promise.all(
       keys.map((key) => queryClient.refetchQueries({ queryKey: key })),
     );
     return keys.some((key) => queryClient.getQueryData(key) != null);
-  }, [loadSeed, productId, queryClient]);
+  }, [allowCatalog, loadSeed, productId, queryClient]);
 
   const isRefreshingAny = results.some((r) => r.isFetching);
 
@@ -193,7 +181,7 @@ export function useLiveWatchlist() {
     // hangs on its skeleton forever.
     const list = await getWatchlist().catch(() => []);
     if (gen !== generationRef.current) return;
-    setProducts(list);
+    setProducts(list.map(withoutSampleOffers));
     setLoaded(true);
   }, []);
 
@@ -208,7 +196,7 @@ export function useLiveWatchlist() {
   const queries = useMemo(
     () =>
       products.flatMap((p) =>
-        isAutomaticProduct(p) ? deriveListingQueries(p.modelNumber, p.listings ?? []) : [],
+        isAutomaticProduct(p) ? deriveListingQueries(p.modelNumber, targetsFor(p)) : [],
       ),
     [products],
   );
@@ -236,14 +224,15 @@ export function useLiveWatchlist() {
         next.push(p);
         continue;
       }
-      const count = p.listings?.length ?? 0;
+      const targets = targetsFor(p);
+      const count = targets.length;
       const productResults = stableResults
         .slice(idx, idx + count)
         .map((r) => r.data ?? null);
       idx += count;
       next.push({
         ...p,
-        listings: composeLiveListings(p.listings ?? [], productResults),
+        listings: composeLiveListings(targets, productResults),
       });
     }
     return next;
@@ -260,12 +249,12 @@ export function useLiveWatchlist() {
       let idx = 0;
       for (const p of liveProducts) {
         if (!isAutomaticProduct(p)) continue;
-        const count = p.listings?.length ?? 0;
+        const count = targetsFor(p).length;
         const hasLive = stableResults
           .slice(idx, idx + count)
           .some((r) => r.data != null);
         idx += count;
-        if (hasLive) void updateProductListings(p.id, p.listings).catch(() => {});
+        if (hasLive && p.listings.length) void updateProductListings(p.id, p.listings).catch(() => {});
       }
     }, PERSIST_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -280,7 +269,7 @@ export function useLiveWatchlist() {
     const list = await getWatchlist().catch(() => []);
     await reload();
     const keys = list.flatMap((p) =>
-      isAutomaticProduct(p) ? deriveListingQueries(p.modelNumber, p.listings ?? []).map((q) => q.queryKey) : [],
+      isAutomaticProduct(p) ? deriveListingQueries(p.modelNumber, targetsFor(p)).map((q) => q.queryKey) : [],
     );
     if (keys.length === 0) return true;
     await Promise.all(

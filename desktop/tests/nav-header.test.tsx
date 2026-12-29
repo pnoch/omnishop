@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route, useNavigate } from "react-router";
 import { formatPrice, convertPrice } from "@shared/currency";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({ displayCurrency: "USD" }),

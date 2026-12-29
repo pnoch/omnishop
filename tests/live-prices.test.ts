@@ -6,7 +6,7 @@ import {
   composeLiveListings,
   deriveConnectionStatus,
   deriveListingQueries,
-  mergeSampleHistory,
+  listingTargets,
 } from "../lib/live-prices";
 import type {
   DistributorListing,
@@ -235,49 +235,31 @@ describe("deriveListingQueries", () => {
   });
 });
 
-describe("mergeSampleHistory", () => {
-  it("fills history on listings missing it, matching by distributorId", () => {
-    const sample = [
-      listing({
-        distributorId: "dist-1",
-        priceHistory: [point("2026-08-10T09:00:00.000Z", 100)],
-      }),
-    ];
-    const result = mergeSampleHistory([listing()], sample);
-    expect(result[0].priceHistory).toHaveLength(1);
+describe("listingTargets", () => {
+  const id = "mikrotik-crs804-4ddq-hrm";
+
+  it("retains distributor identities and URLs without any sample offer fields", () => {
+    const targets = listingTargets(id, []);
+    expect(targets[0]).toEqual({
+      distributorId: "server2u-my",
+      productId: id,
+      url: "https://server2u.com/shop/crs804-4ddq-hrm-mikrotik-crs804-4ddq-hrm-400g-master-switch-66247",
+    });
+    expect(composeLiveListings(targets, [null, serverResult({ snapshot: null })])).toEqual([]);
   });
 
-  it("leaves listings with history untouched", () => {
-    const sample = [
-      listing({
-        distributorId: "dist-1",
-        priceHistory: [point("2026-08-10T09:00:00.000Z", 100)],
-      }),
-    ];
-    const withHistory = listing({
-      priceHistory: [
-        point("2026-08-01T09:00:00.000Z", 80),
-        point("2026-08-02T09:00:00.000Z", 82),
-      ],
-    });
-    const result = mergeSampleHistory([withHistory], sample);
-    expect(result[0].priceHistory).toHaveLength(2);
-    expect(result[0].priceHistory[0].price).toBe(80);
+  it("does not backfill a single real point or duplicate its distributor", () => {
+    const real = listing({ productId: id, distributorId: "server2u-my", priceHistory: [point(new Date().toISOString(), 80)] });
+    const targets = listingTargets(id, [real]);
+    expect(targets.filter(t => t.distributorId === real.distributorId)).toEqual([real]);
+    expect(composeLiveListings(targets, [])).toEqual([real]);
   });
 
-  it("appends sample history to a 1-point real history instead of replacing it", () => {
-    const sample = [
-      listing({
-        distributorId: "dist-1",
-        priceHistory: [point("2026-08-10T09:00:00.000Z", 100)],
-      }),
-    ];
-    const onePoint = listing({
-      priceHistory: [point("2026-08-01T09:00:00.000Z", 80)],
-    });
-    const result = mergeSampleHistory([onePoint], sample);
-    expect(result[0].priceHistory).toHaveLength(2);
-    expect(result[0].priceHistory[0].price).toBe(80);
-    expect(result[0].priceHistory[1].price).toBe(100);
+  it("creates a listing only for the matching fresh result", () => {
+    const targets = listingTargets(id, []);
+    const offers = composeLiveListings(targets, [null, serverResult()]);
+    expect(offers).toHaveLength(1);
+    expect(offers[0]).toMatchObject({ distributorId: targets[1].distributorId, price: 90, stockStatus: "in_stock" });
+    expect(offers[0].priceHistory.map(p => p.price)).toEqual([90]);
   });
 });

@@ -34,13 +34,10 @@ export function TabSwitcher({ active, counts, onChange }: TabSwitcherProps) {
     <View
       style={{
         flexDirection: "row",
-        marginHorizontal: 20,
+        marginHorizontal: 12,
         marginBottom: 12,
-        backgroundColor: colors.surface,
-        borderRadius: 12,
-        padding: 4,
-        borderWidth: 1,
-        borderColor: colors.border,
+        gap: 4,
+        maxWidth: 620,
       }}
     >
       {TABS.map((tab) => (
@@ -51,18 +48,17 @@ export function TabSwitcher({ active, counts, onChange }: TabSwitcherProps) {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onChange(tab);
           }}
-          hitSlop={{ top: 6, bottom: 6 }}
           style={{
-            flex: 1,
+            flex: hideIcons && tab === "alerts" ? 0.72 : 1,
             paddingVertical: 8,
             minHeight: 44,
-            borderRadius: 9,
+            borderRadius: 24,
             alignItems: "center",
             flexDirection: "row",
             justifyContent: "center",
             gap: 4,
             backgroundColor:
-              active === tab ? colors.primary : "transparent",
+              active === tab ? colors.foreground : "transparent",
           }}
           accessibilityLabel={`${TAB_LABELS[tab]} tab${counts[tab] > 0 ? `, ${counts[tab]}` : ""}${active === tab ? ", selected" : ""}`}
           accessibilityRole="tab"
@@ -72,20 +68,19 @@ export function TabSwitcher({ active, counts, onChange }: TabSwitcherProps) {
             <IconSymbol
               name={TAB_ICONS[tab]}
               size={15}
-              color={active === tab ? "#fff" : colors.foreground}
+              color={active === tab ? colors.surface : colors.foreground}
               style={active === tab ? undefined : { opacity: 0.55 }}
             />
           )}
           <Text
             style={{
-              color: active === tab ? "#fff" : colors.foreground,
-              opacity: active === tab ? 1 : 0.7,
+              color: active === tab ? colors.surface : colors.foreground,
               fontWeight: "600",
               fontSize: hideIcons ? 12 : 13,
             }}
             numberOfLines={1}
           >
-            {TAB_LABELS[tab]}
+            {hideIcons && tab === "notifications" ? "Inbox" : TAB_LABELS[tab]}
           </Text>
           {counts[tab] > 0 && (
             <View
@@ -97,12 +92,12 @@ export function TabSwitcher({ active, counts, onChange }: TabSwitcherProps) {
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor:
-                  active === tab ? "#ffffff33" : colors.primary + "18",
+                  active === tab ? colors.surface + "22" : colors.primary + "18",
               }}
             >
               <Text
                 style={{
-                  color: active === tab ? "#fff" : colors.primaryText,
+                  color: active === tab ? colors.surface : colors.primaryText,
                   fontSize: 11,
                   fontWeight: "700",
                 }}

@@ -59,23 +59,33 @@ import { ProSection } from "@/components/settings/pro-section";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { LoginModal } from "@/components/settings/login-modal";
 import { SectionHeader } from "@/components/settings/section-header";
+import { SettingsNav } from "@/components/settings/settings-nav";
 import {
-  SettingsNav,
+  parseSection,
+  sectionAt,
+  type SectionOffsets,
   type SettingsSectionKey,
-  type SettingsSectionLink,
-} from "@/components/settings/settings-nav";
+} from "@/components/settings/navigation";
 
-const SECTION_LINKS: SettingsSectionLink[] = [
-  { key: "connection", label: "Connection" },
-  { key: "account", label: "Account" },
-  { key: "data", label: "Data" },
-  { key: "notifications", label: "Notifications" },
-  { key: "display", label: "Display" },
-  { key: "shipping", label: "Ship to" },
-  { key: "monitoring", label: "Monitoring" },
-  { key: "advanced", label: "Advanced" },
-  { key: "about", label: "About" },
-];
+function SettingsAnchor({
+  name,
+  onMeasure,
+  children,
+}: {
+  name: SettingsSectionKey;
+  onMeasure: (key: SettingsSectionKey, event: LayoutChangeEvent) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      nativeID={`settings-${name}`}
+      tabIndex={Platform.OS === "web" ? -1 : undefined}
+      onLayout={(event) => onMeasure(name, event)}
+    >
+      {children}
+    </View>
+  );
+}
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -91,16 +101,14 @@ export default function SettingsScreen() {
     refresh: refreshSettings,
   } = useSettings();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const sectionOffsets = useRef<Partial<Record<SettingsSectionKey, number>>>({});
+  const sectionOffsets = useRef<SectionOffsets>({});
   const params = useLocalSearchParams<{ section?: string }>();
-  const rawSection = Array.isArray(params.section) ? params.section[0] : params.section;
-  const requestedSection =
-    (SECTION_LINKS.find((link) => link.key === rawSection)?.key as
-      | SettingsSectionKey
-      | undefined) ?? null;
-  const paramJumped = useRef<SettingsSectionKey | null>(null);
+  const rawSection = Array.isArray(params.section)
+    ? params.section[0]
+    : params.section;
+  const requestedSection = parseSection(rawSection);
   const [activeSection, setActiveSection] =
-    useState<SettingsSectionKey | null>("connection");
+    useState<SettingsSectionKey>("account");
   const [webNotificationHint, setWebNotificationHint] = useState<string | null>(
     null,
   );
@@ -112,7 +120,8 @@ export default function SettingsScreen() {
   const [reenabling, setReenabling] = useState(false);
   const { isPro } = useEntitlements();
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const { health: monitoring, refresh: refreshMonitoring } = useMonitoringHealth();
+  const { health: monitoring, refresh: refreshMonitoring } =
+    useMonitoringHealth();
   const { syncMeta, syncing, syncStatus, handleSyncNow } = useSettingsSync(
     isAuthenticated,
     configured,
@@ -172,7 +181,10 @@ export default function SettingsScreen() {
       } catch {
         if (Platform.OS !== "web")
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        showAlert("Failed to save", "Could not save setting. Please try again.");
+        showAlert(
+          "Failed to save",
+          "Could not save setting. Please try again.",
+        );
         return;
       }
       if (key === "checkInterval") {
@@ -207,11 +219,15 @@ export default function SettingsScreen() {
         // successful check" (refresh-listing.ts writes it only on a successful
         // parse), so stamping it made a Failed distributor show "OK / Last
         // checked: today" with no prices actually fetched.
-        const { clearDistributorBreaker } = await import("@/lib/scrapers/breaker-clear");
+        const { clearDistributorBreaker } =
+          await import("@/lib/scrapers/breaker-clear");
         await clearDistributorBreaker(distributorId);
       } catch (e) {
         log.error("[Settings] handleReenableDistributor failed", e);
-        showAlert("Failed", "Could not re-enable distributor. Please try again.");
+        showAlert(
+          "Failed",
+          "Could not re-enable distributor. Please try again.",
+        );
       } finally {
         setReenabling(false);
       }
@@ -232,7 +248,10 @@ export default function SettingsScreen() {
       await refreshMonitoring();
     } catch (e) {
       log.error("[Settings] handleReenableMonitoring failed", e);
-      showAlert("Failed", "Could not re-enable background monitoring. Please try again.");
+      showAlert(
+        "Failed",
+        "Could not re-enable background monitoring. Please try again.",
+      );
     }
   }, [refreshMonitoring, monitoring.status]);
 
@@ -249,49 +268,64 @@ export default function SettingsScreen() {
     { value: "daily", label: "Once a day" },
   ];
 
-  const handleSectionLayout = useCallback(
-    (key: SettingsSectionKey) => (event: LayoutChangeEvent) => {
-      const y = event.nativeEvent.layout.y;
-      sectionOffsets.current[key] = y;
-      // A link from Sourcing/Plan order lands here with ?section=display.
-      // Jump once that section has a measured offset.
-      if (key === requestedSection && paramJumped.current !== key) {
-        paramJumped.current = key;
-        requestAnimationFrame(() => {
-          scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: false });
-          setActiveSection(key);
-        });
+  const jumpToSection = useCallback(
+    (key: SettingsSectionKey, animated = true) => {
+      const offset = sectionOffsets.current[key];
+      if (offset == null) return;
+      if (Platform.OS === "web") {
+        document
+          .getElementById(`settings-${key}`)
+          ?.focus({ preventScroll: true });
       }
-    },
-    [requestedSection],
-  );
-
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      // The sticky nav consumes the top ~60px; pick the last section whose
-      // top has passed that line.
-      const y = event.nativeEvent.contentOffset.y + 72;
-      let current: SettingsSectionKey = "connection";
-      for (const key of Object.keys(sectionOffsets.current) as SettingsSectionKey[]) {
-        const offset = sectionOffsets.current[key];
-        if (offset != null && offset <= y) current = key;
-      }
-      setActiveSection(current);
+      scrollRef.current?.scrollTo({ y: Math.max(0, offset - 8), animated });
+      setActiveSection(key);
     },
     [],
   );
 
-  const jumpToSection = useCallback((key: SettingsSectionKey) => {
-    const offset = sectionOffsets.current[key];
-    if (offset == null) return;
-    // Land the section heading just below the sticky nav.
-    scrollRef.current?.scrollTo({ y: Math.max(0, offset - 8), animated: true });
-  }, []);
+  const pendingJump = useRef(requestedSection);
+  const measureSection = useCallback(
+    (key: SettingsSectionKey, event: LayoutChangeEvent) => {
+      sectionOffsets.current[key] = event.nativeEvent.layout.y;
+      if (key === requestedSection && pendingJump.current === key) {
+        pendingJump.current = null;
+        requestAnimationFrame(() => jumpToSection(key, false));
+      }
+    },
+    [requestedSection, jumpToSection],
+  );
+
+  useEffect(() => {
+    if (
+      loading ||
+      !requestedSection ||
+      sectionOffsets.current[requestedSection] == null
+    ) {
+      pendingJump.current = requestedSection;
+      return;
+    }
+    pendingJump.current = null;
+    jumpToSection(requestedSection, false);
+  }, [loading, requestedSection, jumpToSection]);
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setActiveSection(
+        sectionAt(
+          sectionOffsets.current,
+          event.nativeEvent.contentOffset.y + 24,
+        ),
+      );
+    },
+    [],
+  );
 
   if (loading) {
     return (
       <ScreenContainer>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
           <ActivityIndicator size="large" color={colors.primaryText} />
         </View>
       </ScreenContainer>
@@ -303,12 +337,32 @@ export default function SettingsScreen() {
       <PageHeader
         title="Settings"
         onBack={wide ? undefined : () => goBackOrHome(router)}
+        actions={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Exchange rates"
+            onPress={() => router.push("/(tabs)/rates")}
+            style={{
+              minHeight: 44,
+              paddingHorizontal: 14,
+              borderRadius: 24,
+              justifyContent: "center",
+              backgroundColor: colors.primary + "16",
+            }}
+          >
+            <Text
+              style={{
+                color: colors.primaryText,
+                fontWeight: "700",
+                fontSize: 14,
+              }}
+            >
+              {settings.displayCurrency} · Rates
+            </Text>
+          </Pressable>
+        }
       />
-      <SettingsNav
-        links={SECTION_LINKS}
-        active={activeSection}
-        onJump={jumpToSection}
-      />
+      <SettingsNav active={activeSection} onJump={jumpToSection} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         ref={scrollRef}
@@ -322,66 +376,80 @@ export default function SettingsScreen() {
           alignSelf: "center",
         }}
       >
-        <View onLayout={handleSectionLayout("connection")}>
-          <ConnectionSection />
-        </View>
+        <SettingsAnchor name="account" onMeasure={measureSection}>
+          {configured ? (
+            <>
+              <AccountSection
+                isAuthenticated={isAuthenticated}
+                user={user}
+                syncMeta={syncMeta}
+                syncing={syncing}
+                onSyncNow={handleSyncNow}
+                onSignOut={logout}
+                onSignIn={handleSignIn}
+                syncStatus={syncStatus}
+              />
 
-        <View onLayout={handleSectionLayout("account")}>
-        {configured ? (
-          <>
-            <AccountSection
-              isAuthenticated={isAuthenticated}
-              user={user}
-              syncMeta={syncMeta}
-              syncing={syncing}
-              onSyncNow={handleSyncNow}
-              onSignOut={logout}
-              onSignIn={handleSignIn}
-              syncStatus={syncStatus}
-            />
-
-            <DeviceManagementSection
-              user={user}
-              isAuthenticated={isAuthenticated}
-              colors={colors}
-            />
-          </>
-        ) : (
-          <View style={{ marginHorizontal: 16, marginTop: 8, gap: 6 }}>
-            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
-              Sign-in and cross-device sync need a server URL. Prices still work
-              locally.
-            </Text>
-            <Pressable
-              onPress={() => jumpToSection("connection")}
-              accessibilityRole="button"
-              accessibilityLabel="Open the connection settings"
-              style={{ minHeight: 44, justifyContent: "center" }}
-            >
+              <DeviceManagementSection
+                user={user}
+                isAuthenticated={isAuthenticated}
+                colors={colors}
+              />
+            </>
+          ) : (
+            <View style={{ marginHorizontal: 16, marginTop: 8, gap: 6 }}>
               <Text
-                style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}
+                style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}
               >
-                Set it in Connection
+                Sign-in and cross-device sync need a server URL. Prices still
+                work locally.
               </Text>
-            </Pressable>
-          </View>
-        )}
-        </View>
+              <Pressable
+                onPress={() => jumpToSection("connection")}
+                accessibilityRole="button"
+                accessibilityLabel="Open the connection settings"
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text
+                  style={{
+                    color: colors.primaryText,
+                    fontSize: 13,
+                    fontWeight: "600",
+                  }}
+                >
+                  Set it in Connection
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </SettingsAnchor>
 
-        <View onLayout={handleSectionLayout("data")}>
-          <DataSection />
-        </View>
+        <SettingsAnchor name="connection" onMeasure={measureSection}>
+          <ConnectionSection />
+        </SettingsAnchor>
 
-        <View onLayout={handleSectionLayout("notifications")}>
-        <NotificationsSection
-          key={`${user?.id ?? "local"}|${settings.alertWebhookUrl ?? ""}`}
-          settings={settings}
-          updateSetting={updateSetting}
-          onTestNotification={handleTestNotification}
-          webNotificationHint={webNotificationHint}
-          setWebNotificationHint={setWebNotificationHint}
-        />
-        </View>
+        <SettingsAnchor name="shipping" onMeasure={measureSection}>
+          <LocationSection settings={settings} updateSetting={updateSetting} />
+        </SettingsAnchor>
+
+        <SettingsAnchor name="monitoring" onMeasure={measureSection}>
+          <MonitoringSection
+            settings={settings}
+            updateSetting={updateSetting}
+            regions={regions}
+            intervals={intervals}
+          />
+        </SettingsAnchor>
+        <SettingsAnchor name="notifications" onMeasure={measureSection}>
+          <NotificationsSection
+            key={`${user?.id ?? "local"}|${settings.alertWebhookUrl ?? ""}`}
+            settings={settings}
+            updateSetting={updateSetting}
+            onTestNotification={handleTestNotification}
+            webNotificationHint={webNotificationHint}
+            setWebNotificationHint={setWebNotificationHint}
+          />
+        </SettingsAnchor>
 
         {Platform.OS === "android" && (
           <>
@@ -397,48 +465,79 @@ export default function SettingsScreen() {
           </>
         )}
 
-        <View onLayout={handleSectionLayout("display")}>
+        <SettingsAnchor name="display" onMeasure={measureSection}>
           <DisplaySection settings={settings} updateSetting={updateSetting} />
-        </View>
+        </SettingsAnchor>
 
-        <View onLayout={handleSectionLayout("shipping")}>
-          <LocationSection settings={settings} updateSetting={updateSetting} />
-        </View>
+        <SettingsAnchor name="advanced" onMeasure={measureSection}>
+          <SectionHeader title="Advanced" />
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 8,
+              marginHorizontal: 16,
+            }}
+          >
+            {(
+              [
+                ["data", "Data & backup"],
+                ["about", "About & reset"],
+              ] as const
+            ).map(([key, label]) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                onPress={() => jumpToSection(key)}
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: 14,
+                  borderRadius: 22,
+                  backgroundColor: colors.surface,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    color: colors.primaryText,
+                    fontSize: 13,
+                    fontWeight: "600",
+                  }}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <ScraperStatusSection
+            products={products}
+            onReenableDistributor={handleReenableDistributor}
+          />
+          <LlmSettingsSection
+            key={`${user?.id ?? "local"}|${settings.llmApiKey ?? ""}|${settings.llmModel ?? ""}|${settings.llmOllamaUrl ?? ""}`}
+            settings={settings}
+            onUpdate={updateSetting}
+          />
 
-        <View onLayout={handleSectionLayout("monitoring")}>
-        <MonitoringSection
-          settings={settings}
-          updateSetting={updateSetting}
-          regions={regions}
-          intervals={intervals}
-        />
+          <CollaborativeWatchlistSection
+            isAuthenticated={isAuthenticated}
+            onSignIn={handleSignIn}
+          />
 
-        <ScraperStatusSection
-          products={products}
-          onReenableDistributor={handleReenableDistributor}
-        />
-        </View>
+          <ProSection onUpgrade={openPaywall} />
+        </SettingsAnchor>
 
-        <View onLayout={handleSectionLayout("advanced")}>
-        <LlmSettingsSection
-          key={`${user?.id ?? "local"}|${settings.llmApiKey ?? ""}|${settings.llmModel ?? ""}|${settings.llmOllamaUrl ?? ""}`}
-          settings={settings}
-          onUpdate={updateSetting}
-        />
+        <SettingsAnchor name="data" onMeasure={measureSection}>
+          <DataSection />
+        </SettingsAnchor>
 
-        <CollaborativeWatchlistSection
-          isAuthenticated={isAuthenticated}
-          onSignIn={handleSignIn}
-        />
-
-        <ProSection onUpgrade={openPaywall} />
-        </View>
-
-        <View onLayout={handleSectionLayout("about")}>
+        <SettingsAnchor name="about" onMeasure={measureSection}>
           <SectionHeader title="About" />
           <AboutSection onDataCleared={reloadData} />
           <SiteSessionsSection />
-        </View>
+        </SettingsAnchor>
       </ScrollView>
 
       <PaywallScreen

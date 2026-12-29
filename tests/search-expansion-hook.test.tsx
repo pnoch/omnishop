@@ -5,6 +5,18 @@ import { useGroupedSearch, type SearchApi } from "../hooks/use-grouped-search";
 import type { EbaySearchResult } from "../shared/ebay-search";
 import { PRODUCT_CATALOG } from "@shared/catalog";
 afterEach(cleanup);
+it("saves shopping preferences without closing the comparison", async () => {
+  const p = PRODUCT_CATALOG[0];
+  const patch = { shipToCountry: "TH", displayCurrency: "THB" };
+  const api = { ...provider(), updateSettings: vi.fn(async () => patch) };
+  const h = renderHook(() => useGroupedSearch("CRS804", [p], false, api));
+  await act(async () => h.result.current.expand(h.result.current.groups[0].id));
+  const expanded = h.result.current.expanded;
+  await act(async () => h.result.current.setPreferences(patch));
+  expect(api.updateSettings).toHaveBeenCalledWith(patch);
+  expect(h.result.current.home).toMatchObject(patch);
+  expect(h.result.current.expanded).toEqual(expanded);
+});
 const q = "2017 Volvo XC90 ERAD";
 it("immediately includes a fresh distributor check made after opening search", async () => {
   vi.useFakeTimers();

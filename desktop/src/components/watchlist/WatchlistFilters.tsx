@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import type { TagDefinition, WatchlistGroup } from "../../../../lib/types";
 import type { FilterKey } from "../../hooks/use-watchlist-view";
 import { WatchlistSummaryCard } from "./WatchlistSummaryCard";
@@ -78,8 +80,18 @@ export function WatchlistFilters({
   listError: string | null;
   onRetryList: () => void;
 }) {
+  const [manual, setManual] = useState<boolean | null>(null);
+  const expanded = manual ?? inStockOnly;
+  const active = [filter !== "all", inStockOnly, showAcquired, priceMinInput || priceMaxInput, regionFilter !== "all", selectedTagIds.length, groupMode !== "off"].filter(Boolean).length;
   return (
     <>
+      <div className="flex items-center gap-3">
+        <WatchlistSearchInput query={query} onQueryChange={onQueryChange} />
+        <button type="button" aria-expanded={expanded} onClick={() => setManual(!expanded)}
+          className="flex items-center gap-2 rounded-full bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-semibold px-4 py-2.5">
+          <SlidersHorizontal className="w-4 h-4"/> Filters{active ? ` · ${active}` : ""}
+        </button>
+      </div>
       <WatchlistSummaryCard
         summary={summary}
         displayCurrency={displayCurrency}
@@ -87,6 +99,7 @@ export function WatchlistFilters({
         onFilterChange={onFilterChange}
       />
 
+      {expanded && <>
       <WatchlistFilterControls
         filter={filter}
         onFilterChange={onFilterChange}
@@ -120,7 +133,7 @@ export function WatchlistFilters({
         onManageTags={onManageTags}
       />
 
-      <WatchlistSearchInput query={query} onQueryChange={onQueryChange} />
+      </>}
 
       {listError && (
         <WatchlistListError listError={listError} onRetry={onRetryList} />

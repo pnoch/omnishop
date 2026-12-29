@@ -13,6 +13,7 @@ import {
 } from "../src/lib/web-push";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({

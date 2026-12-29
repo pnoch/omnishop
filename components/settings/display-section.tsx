@@ -3,6 +3,7 @@ import { Pressable, Switch, Text, View } from "react-native";
 import { CURRENCIES } from "@shared/currency";
 import { getCountry } from "@shared/countries";
 import { useColors } from "@/hooks/use-colors";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { ForwardingCountries } from "@/components/forwarding-countries";
@@ -21,9 +22,10 @@ type Props = {
 
 export function DisplaySection({ settings, updateSetting }: Props) {
   const colors = useColors();
+  const scheme = useColorScheme();
   return (
     <>
-      <SectionHeader title="Display" />
+      <SectionHeader title="Appearance" />
       <View
         style={{
           backgroundColor: colors.surface,
@@ -34,6 +36,12 @@ export function DisplaySection({ settings, updateSetting }: Props) {
           overflow: "hidden",
         }}
       >
+        <SettingRow
+          icon="moon.fill"
+          label="Theme"
+          description="Follows your device"
+          right={<Text style={{ color: colors.foreground }}>{scheme === "dark" ? "Dark" : "Light"}</Text>}
+        />
         <PillPicker
           icon="dollarsign.circle.fill"
           label="Display Currency"

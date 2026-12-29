@@ -6,6 +6,7 @@ import {
 } from "@/lib/storage";
 import { fetchPriceInsight } from "@/lib/server-insights";
 import { fetchProductImage } from "@/lib/server-images";
+import { shoppingPhoto } from '@/lib/shopping-photos';
 import { pickImageSourceUrls } from "@/lib/product-stock";
 import {
   localAlternatives,
@@ -48,7 +49,8 @@ export function useProductDetailData({
       if (!id) return;
       setInsight(null);
       setInsightLoading(true);
-      setProductImage(null);
+      const photo=shoppingPhoto(id);
+      setProductImage(photo ?? null);
       setProductImageFallback(null);
       // Local data first: the screen must paint without waiting on the
       // optional server enrichment (LLM insight, generated image).
@@ -75,6 +77,7 @@ export function useProductDetailData({
         .catch(() => {
           if (!signal?.cancelled) setInsightLoading(false);
         });
+      if (photo) return;
       void fetchProductImage(id, {
         sourceUrls: imageSourceKey ? imageSourceKey.split("|") : undefined,
         thumbWidth: 512,

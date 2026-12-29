@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { DISCOVER_TIMEOUT_MS } from "../../lib/manual-add";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   getDiscoveredProducts: vi.fn(),

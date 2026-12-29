@@ -1,284 +1,281 @@
-import { Platform, Text, TouchableOpacity, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
+import type { GroupedSearch } from "@/hooks/use-grouped-search";
+import type { useSearchScreen } from "@/hooks/use-search-screen";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { RecentSearches } from "@/components/search/recent-searches";
 import { TagFilterRow } from "@/components/tag-filter-row";
-import { PillFilterRow } from "@/components/search/pill-filter-row";
-import type { CatalogSort } from "@/hooks/use-catalog-search";
-import type { TagDefinition } from "@/lib/types";
+import { RecentSearches } from "./recent-searches";
+import { PillFilterRow } from "./pill-filter-row";
+import { ShoppingPreferences } from "./search-header";
+import { SearchTools } from "./product-group";
 
-const CATALOG_SORT_OPTIONS: { key: CatalogSort; label: string }[] = [
-  { key: "relevance", label: "Relevance" },
-  { key: "name", label: "Name" },
-  { key: "brand", label: "Brand" },
-];
+function Chip({
+  label,
+  text = label,
+  onPress,
+  active = false,
+  children,
+}: {
+  label: string;
+  text?: string;
+  onPress: () => void;
+  active?: boolean;
+  children?: ReactNode;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      onPress={() => {
+        if (Platform.OS !== "web")
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      style={{
+        minHeight: 44,
+        paddingHorizontal: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        flexDirection: "row",
+        gap: 6,
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: active ? c.foreground : c.border,
+        backgroundColor: active ? c.foreground : c.surface,
+      }}
+    >
+      {children}
+      <Text
+        style={{
+          color: active ? c.surface : c.foreground,
+          fontWeight: "600",
+          fontSize: 13,
+        }}
+      >
+        {text}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function SearchListHeader({
-  mode,
-  query,
-  recentSearches,
+  screen,
+  search,
+  browse,
   onSelectRecent,
-  onClearRecent,
-  tagDefinitions,
-  selectedTagIds,
-  tagMatchMode,
-  tagCounts,
-  onToggleTag,
-  onChangeTagMode,
-  onClearTags,
-  categories,
-  brands,
-  selectedCategory,
-  onCategoryChange,
-  selectedBrand,
-  onBrandChange,
-  catalogSort,
-  onSortChange,
-  filtersExpanded,
-  onShowFilters,
-  onHideFilters,
-  resultCount,
+  onManualAdd,
+  onBulkImport,
+  onParts,
+  backToCatalog,
+  edit,
 }: {
-  mode: "add" | "discover";
-  query: string;
-  recentSearches: string[];
-  onSelectRecent: (query: string) => void;
-  onClearRecent: () => void;
-  tagDefinitions: Record<string, TagDefinition>;
-  selectedTagIds: string[];
-  tagMatchMode: "any" | "all";
-  tagCounts: Record<string, number>;
-  onToggleTag: (tagId: string) => void;
-  onChangeTagMode: (mode: "any" | "all") => void;
-  onClearTags: () => void;
-  categories: string[];
-  brands: string[];
-  selectedCategory: string | null;
-  onCategoryChange: (category: string | null) => void;
-  selectedBrand: string | null;
-  onBrandChange: (brand: string | null) => void;
-  catalogSort: CatalogSort;
-  onSortChange: (sort: CatalogSort) => void;
-  filtersExpanded: boolean;
-  onShowFilters: () => void;
-  onHideFilters: () => void;
-  resultCount: number;
+  screen: ReturnType<typeof useSearchScreen>;
+  search: GroupedSearch;
+  browse: boolean;
+  onSelectRecent: (q: string) => void;
+  onManualAdd: () => void;
+  onBulkImport: () => void;
+  onParts: () => void;
+  backToCatalog: boolean;
+  edit: () => void;
 }) {
-  const colors = useColors();
-  if (mode !== "add" && !query.trim()) return null;
-
+  const c = useColors();
+  const [sort, setSort] = useState(false);
+  const {
+    query,
+    filtersExpanded,
+    setFiltersExpanded,
+    selectedCategory,
+    selectedBrand,
+    selectedTagIds,
+    catalogSort,
+    catalog,
+  } = screen;
+  const filters = [selectedCategory, selectedBrand, ...selectedTagIds].filter(
+    Boolean,
+  ).length;
+  const active = filtersExpanded || filters > 0;
+  const matches = catalog.tagFilteredResults;
+  const categories = [
+    ...new Set(
+      matches
+        .filter((p) => !selectedBrand || p.brand === selectedBrand)
+        .map((p) => p.category),
+    ),
+  ];
+  const brands = [
+    ...new Set(
+      matches
+        .filter((p) => !selectedCategory || p.category === selectedCategory)
+        .map((p) => p.brand),
+    ),
+  ];
+  const count = catalog.sortedResults.length;
   return (
-    <View>
-      {query.length === 0 && (
-        <RecentSearches
-          searches={recentSearches}
-          onSelect={onSelectRecent}
-          onClear={onClearRecent}
+    <View style={{ gap: 6 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+      >
+        {!browse && (
+          <>
+            <Chip
+              label={filtersExpanded ? "Hide filters" : "Show filters"}
+              text={filters ? `Filters · ${filters}` : "Filters"}
+              active={active}
+              onPress={() => setFiltersExpanded(!filtersExpanded)}
+            >
+              <IconSymbol
+                name="slider.horizontal.3"
+                size={16}
+                color={active ? c.surface : c.foreground}
+              />
+            </Chip>
+            <Chip
+              label="Sort catalog"
+              active={sort}
+              text={
+                catalogSort === "relevance"
+                  ? "Sort by ⌄"
+                  : `By ${catalogSort} ⌄`
+              }
+              onPress={() => setSort(!sort)}
+            />
+          </>
+        )}
+        {search.text && !search.webMessage && (
+          <Chip
+            label="Search the web with Brave"
+            text="Search web ↗"
+            onPress={() => void search.search()}
+          />
+        )}
+        <Chip
+          label={backToCatalog ? "Back to catalog" : "Used car parts"}
+          text={backToCatalog ? "‹ Back to catalog" : "Used car parts"}
+          onPress={onParts}
         />
-      )}
-
-      {Object.keys(tagDefinitions).length > 0 && (
-        <TagFilterRow
-          tagDefinitions={tagDefinitions}
-          selectedTagIds={selectedTagIds}
-          tagMatchMode={tagMatchMode}
-          counts={tagCounts}
-          onToggleTag={onToggleTag}
-          onChangeMode={onChangeTagMode}
-          onClearAll={onClearTags}
+        <Chip
+          label="Add product manually or import marketplace link"
+          text="Manual add"
+          onPress={onManualAdd}
         />
-      )}
-
-      {/* Category / Brand filters — collapsed behind a toggle while searching
-          so the ~40 chips don't push results below the fold. */}
-      {query.trim().length > 0 && !filtersExpanded ? (
-        <TouchableOpacity
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Show filters"
-          onPress={() => {
-            if (Platform.OS !== "web")
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onShowFilters();
-          }}
+        <Chip
+          label="Bulk import products"
+          text="Bulk import"
+          onPress={onBulkImport}
+        />
+        {search.ebay?.kind === "results" && (
+          <Chip
+            label={
+              search.lowest ? "Restore eBay order" : "Sort eBay by item price"
+            }
+            onPress={search.togglePrice}
+          />
+        )}
+      </ScrollView>
+      {!browse && sort && (
+        <View
           style={{
             flexDirection: "row",
-            alignItems: "center",
+            flexWrap: "wrap",
             gap: 6,
             paddingHorizontal: 16,
-            paddingBottom: 10,
           }}
         >
-          <IconSymbol
-            name="slider.horizontal.3"
-            size={16}
-            color={colors.primaryText}
-          />
-          <Text
-            style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}
-          >
-            Catalog filters{selectedCategory || selectedBrand ? " · active" : ""}
-          </Text>
-        </TouchableOpacity>
-      ) : (
+          {(["relevance", "name", "brand"] as const).map((key) => (
+            <Chip
+              key={key}
+              active={catalogSort === key}
+              label={`Sort by ${key}`}
+              text={key[0].toUpperCase() + key.slice(1)}
+              onPress={() => {
+                screen.setCatalogSort(key);
+                setSort(false);
+              }}
+            />
+          ))}
+        </View>
+      )}
+      {!browse && filtersExpanded && (
         <>
+          {Object.keys(screen.tagDefinitions).length > 0 && (
+            <TagFilterRow
+              tagDefinitions={screen.tagDefinitions}
+              selectedTagIds={selectedTagIds}
+              tagMatchMode={screen.tagMatchMode}
+              counts={catalog.tagCounts}
+              onToggleTag={(id) =>
+                screen.setSelectedTagIds((prev) =>
+                  prev.includes(id)
+                    ? prev.filter((x) => x !== id)
+                    : [...prev, id],
+                )
+              }
+              onChangeMode={screen.setTagMatchMode}
+              onClearAll={() => screen.setSelectedTagIds([])}
+            />
+          )}
           <PillFilterRow
             label="Category"
             options={categories}
             selected={selectedCategory}
-            onSelect={onCategoryChange}
-            colors={colors}
+            onSelect={screen.setSelectedCategory}
+            colors={c}
           />
           <PillFilterRow
             label="Brand"
             options={brands}
             selected={selectedBrand}
-            onSelect={onBrandChange}
-            colors={colors}
+            onSelect={screen.setSelectedBrand}
+            colors={c}
           />
-          {query.trim().length > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Hide filters"
-              onPress={onHideFilters}
-              style={{ paddingHorizontal: 16, paddingBottom: 10 }}
-            >
-              <Text
-                style={{
-                  color: colors.muted,
-                  fontSize: 13,
-                  fontWeight: "600",
+          {!!filters && (
+            <View style={{ alignSelf: "flex-start", marginLeft: 16 }}>
+              <Chip
+                label="Clear filters"
+                onPress={() => {
+                  screen.setSelectedCategory(null);
+                  screen.setSelectedBrand(null);
+                  screen.setSelectedTagIds([]);
                 }}
-              >
-                Hide filters
-              </Text>
-            </TouchableOpacity>
+              />
+            </View>
           )}
         </>
       )}
-
-      {/* Catalog sort bar — parity with watchlist SortGroupBar */}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingHorizontal: 16,
-          paddingBottom: 10,
-          flexWrap: "wrap",
-        }}
-      >
+      <ShoppingPreferences search={search} />
+      {!query && !browse && (
+        <RecentSearches
+          searches={screen.recentSearches}
+          onSelect={onSelectRecent}
+          onClear={screen.handleClearRecent}
+        />
+      )}
+      <SearchTools search={search} edit={edit} />
+      {!browse && count > 0 && (
         <Text
-          style={{
-            color: colors.muted,
-            fontSize: 11,
-            fontWeight: "700",
-            textTransform: "uppercase",
-            letterSpacing: 0.6,
-          }}
-        >
-          Sort
-        </Text>
-        {CATALOG_SORT_OPTIONS.map((opt) => {
-          const active = catalogSort === opt.key;
-          return (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              key={opt.key}
-              onPress={() => {
-                if (Platform.OS !== "web")
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onSortChange(opt.key);
-              }}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                minHeight: 44,
-                justifyContent: "center",
-                borderRadius: 16,
-                backgroundColor: active ? colors.primary : colors.surface,
-                borderWidth: 1,
-                borderColor: active ? colors.primary : colors.border,
-              }}
-              accessibilityRole="radio"
-              accessibilityLabel={`Sort by ${opt.label.toLowerCase()}`}
-              accessibilityState={{ selected: active }}
-            >
-              <Text
-                style={{
-                  color: active ? "#fff" : colors.muted,
-                  fontSize: 13,
-                  fontWeight: "600",
-                }}
-              >
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-        {(selectedCategory || selectedBrand) && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => {
-              onCategoryChange(null);
-              onBrandChange(null);
-            }}
-            style={{ padding: 4 }}
-            accessibilityLabel="Clear category/brand filter"
-            accessibilityRole="button"
-          >
-            <Text
-              style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}
-            >
-              Clear
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {selectedTagIds.length > 0 && (
-        <View
+          accessibilityRole="header"
           style={{
             marginHorizontal: 16,
+            marginTop: 6,
             marginBottom: 12,
-            padding: 10,
-            borderRadius: 10,
-            backgroundColor: colors.primary + "14",
-            borderWidth: 1,
-            borderColor: colors.primary + "33",
-          }}
-        >
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            Tag filter: showing watchlist matches only — clear to see catalog
-          </Text>
-        </View>
-      )}
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          marginBottom: 10,
-          paddingHorizontal: 16,
-        }}
-      >
-        <Text
-          style={{
-            color: colors.muted,
-            fontSize: 12,
-            fontWeight: "600",
-            textTransform: "uppercase",
-            letterSpacing: 0.8,
+            color: c.foreground,
+            fontWeight: "800",
+            fontSize: 21,
           }}
         >
           {query.trim()
-            ? `${resultCount} catalog result${resultCount !== 1 ? "s" : ""}`
-            : "All Products"}
+            ? `${count} model${count === 1 ? "" : "s"}`
+            : "Browse products"}
         </Text>
-      </View>
+      )}
     </View>
   );
 }

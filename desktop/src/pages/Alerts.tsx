@@ -127,14 +127,21 @@ export function Alerts() {
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto max-w-5xl p-4 sm:p-6 space-y-5">
       {toast && (
         <div role="status" className="fixed bottom-6 right-6 bg-gray-900 dark:bg-gray-700 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-[60] animate-fadeIn">
           {toast}
         </div>
       )}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Alerts & Reminders</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Alerts & Reminders
+          </h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Price targets, reminders and restock watches in one place.
+          </p>
+        </div>
         <button
           onClick={() => navigate("/restock-watches")}
           className="px-3 py-1.5 rounded-lg text-sm font-medium bg-brand-600 text-white hover:bg-brand-700 transition-colors"
@@ -145,7 +152,7 @@ export function Alerts() {
       </div>
 
       {/* Tab bar — 3 tabs including Notifications (desktop routes to system tray) */}
-      <div className="flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg w-fit">
+      <div className="flex flex-wrap gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-full w-fit max-w-full">
         <button
           onClick={() => setTab("alerts")}
           className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -154,6 +161,7 @@ export function Alerts() {
               : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100"
           }`}
           aria-label="Show price alerts"
+          aria-pressed={tab === "alerts"}
         >
           <Bell className="w-4 h-4 inline-block mr-1.5" />
           Alerts{activeAlertCount > 0 ? ` (${activeAlertCount})` : ""}
@@ -166,6 +174,7 @@ export function Alerts() {
               : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100"
           }`}
           aria-label="Show reminders and stock watches"
+          aria-pressed={tab === "reminders"}
         >
           <Clock className="w-4 h-4 inline-block mr-1.5" />
           Reminders{reminders.length + watches.length > 0 ? ` (${reminders.length + watches.length})` : ""}
@@ -178,6 +187,7 @@ export function Alerts() {
               : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100"
           }`}
           aria-label="Show notifications"
+          aria-pressed={tab === "notifications"}
         >
           <BellRing className="w-4 h-4 inline-block mr-1.5" />
           Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}

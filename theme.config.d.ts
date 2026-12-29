@@ -10,6 +10,7 @@ export const themeColors: {
   muted: { light: string; dark: string };
   border: { light: string; dark: string };
   success: { light: string; dark: string };
+  hero: { light: string; dark: string };
   warning: { light: string; dark: string };
   error: { light: string; dark: string };
   card: { light: string; dark: string };

@@ -72,8 +72,8 @@ export function WatchlistSectionList({
       updateCellsBatchingPeriod={50}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingBottom: 24,
+        paddingHorizontal: 16,
+        paddingBottom: 104,
         flexGrow: 1,
       }}
       stickySectionHeadersEnabled={false}

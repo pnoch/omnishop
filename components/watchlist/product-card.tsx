@@ -70,12 +70,7 @@ export const ProductCard = memo(function ProductCard({
   const colors = useColors();
   const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
-  // Phones get a compact right column: the same information in fewer stacked
-  // rows, so the card is ~44px shorter and the name/model get the width back.
-  const compact = width < 430;
-  // Very narrow phones cannot fit a 112px price column beside the name, so the
-  // identity block gets the full width and the price row moves under it.
-  const stackedCard = width < 400;
+  const compact = width < 500;
   const acquired = isAcquired(product);
   const cardOpacity = useState(
     () => new Animated.Value(acquired ? 0.55 : 1),
@@ -132,8 +127,8 @@ export const ProductCard = memo(function ProductCard({
   const cardStyle = useMemo(
     () => ({
       backgroundColor: selected ? colors.primary + "0F" : colors.surface,
-      borderRadius: 16,
-      padding: 16,
+      borderRadius: 20,
+      padding: 12,
       marginBottom: 12,
       borderWidth: selected ? 2 : selectionMode ? 2 : 1,
       borderColor: selected
@@ -266,6 +261,7 @@ export const ProductCard = memo(function ProductCard({
             flexDirection: "row",
             justifyContent: "space-between",
             alignItems: "flex-start",
+            flexWrap: "wrap",
           }}
         >
           {selectionMode && (
@@ -306,15 +302,13 @@ export const ProductCard = memo(function ProductCard({
               </Animated.View>
             </Animated.View>
           )}
-          {!stackedCard && (
             <ProductImage
               productId={product.id}
               sourceUrls={pickImageSourceUrls(product.listings)}
-              size={48}
+              size={64}
               marginRight={10}
             />
-          )}
-          <View style={{ flex: 1, marginRight: 10 }}>
+          <View style={{ flex: 1, marginRight: compact ? 0 : 10 }}>
             <Pressable
               onPress={onPress}
               onLongPress={onLongPress}
@@ -324,7 +318,7 @@ export const ProductCard = memo(function ProductCard({
                 product.name,
                 bestPrice
                   ? formatPrice(bestPrice.price, bestPrice.currency)
-                  : null,
+                  : "No price",
                 // Derive from the same value the badge renders: the inline rollup
                 // here announced "out of stock" for an all-unknown product whose
                 // badge says "Unknown".
@@ -352,7 +346,7 @@ export const ProductCard = memo(function ProductCard({
                 style={{
                   color: colors.foreground,
                   fontWeight: "700",
-                  fontSize: 15,
+                  fontSize: 16,
                 }}
                 numberOfLines={2}
                 ellipsizeMode="tail"
@@ -379,28 +373,6 @@ export const ProductCard = memo(function ProductCard({
                   ? `${product.marketplace.seller} · Manual price`
                   : `${product.brand} · ${product.category}`}
               </Text>
-            )}
-            {compact && (
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  marginTop: 5,
-                  flexWrap: "wrap",
-                }}
-              >
-                <StockBadge status={bestStatus} />
-                {distributorCount > 0 && (
-                  <Text
-                    style={{ color: colors.muted, fontSize: 11 }}
-                    numberOfLines={1}
-                  >
-                    {distributorCount} distributor
-                    {distributorCount !== 1 ? "s" : ""}
-                  </Text>
-                )}
-              </View>
             )}
             {!product.marketplace &&
               (product.listings ?? []).length === 0 &&
@@ -480,9 +452,12 @@ export const ProductCard = memo(function ProductCard({
           </View>
           <View
             style={{
-              alignItems: "flex-end",
-              gap: compact ? 4 : 6,
-              maxWidth: stackedCard ? undefined : compact ? 112 : undefined,
+              alignItems: compact ? "center" : "flex-end",
+              flexDirection: compact ? "row" : "column",
+              flexWrap: "wrap",
+              width: compact ? "100%" : undefined,
+              marginTop: compact ? 10 : 0,
+              gap: 8,
             }}
           >
             {!compact && (
@@ -493,15 +468,15 @@ export const ProductCard = memo(function ProductCard({
                 )}
               </View>
             )}
-            {bestPrice && (
+            {bestPrice ? (
               <View
-                style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 4, maxWidth: "100%" }}
               >
                 <Text
                   style={{
-                    color: colors.primaryText,
-                    fontWeight: "700",
-                    fontSize: 16,
+                    color: colors.foreground,
+                    fontWeight: "800",
+                    fontSize: 18,
                   }}
                 >
                   {formatPrice(bestPrice.price, bestPrice.currency)}
@@ -522,7 +497,10 @@ export const ProductCard = memo(function ProductCard({
                   </Animated.Text>
                 )}
               </View>
-            )}
+            ) : !onFindPrices || distributorCount > 0 || product.marketplace ? (
+              <Text style={{ color: colors.muted, fontSize: 14, fontWeight: "600" }}>No price</Text>
+            ) : null}
+            {compact && <StockBadge status={bestStatus} />}
             {sparklineData && (
               <PriceSparkline
                 data={sparklineData}
@@ -547,6 +525,7 @@ export const ProductCard = memo(function ProductCard({
                   justifyContent: "center",
                   gap: 4,
                   paddingHorizontal: 10,
+                  marginLeft: compact ? "auto" : 0,
                   minWidth: 44,
                   borderRadius: 14,
                   minHeight: 44,

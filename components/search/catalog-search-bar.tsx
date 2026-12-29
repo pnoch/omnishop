@@ -11,6 +11,7 @@ interface CatalogSearchBarProps {
   /** Discover browses the catalog; Add Product looks for a specific part. */
   placeholder?: string;
   inset?: number;
+  autoFocus?: boolean;
 }
 
 export function CatalogSearchBar({
@@ -18,6 +19,7 @@ export function CatalogSearchBar({
   onQueryChange,
   onSearchSubmit,
   inset = 16,
+  autoFocus = false,
   placeholder = "Search by model number or brand...",
 }: CatalogSearchBarProps) {
   const colors = useColors();
@@ -46,15 +48,16 @@ export function CatalogSearchBar({
     <Animated.View
       style={{
         marginHorizontal: inset,
-        marginBottom: 16,
+        marginBottom: inset === 0 ? 0 : 16,
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: colors.surface,
-        borderRadius: 14,
+        borderRadius: 26,
         borderWidth: 1,
         borderColor,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingLeft: 14,
+        paddingRight: query ? 0 : 14,
+        minHeight: 48,
         gap: 8,
       }}
     >
@@ -64,8 +67,15 @@ export function CatalogSearchBar({
         onChangeText={onQueryChange}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
-        style={{ flex: 1, color: colors.foreground, fontSize: 15 }}
-        autoFocus={false}
+        accessibilityLabel="Catalog search"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 44,
+          color: colors.foreground,
+          fontSize: 16,
+        }}
+        autoFocus={autoFocus}
         returnKeyType="search"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -75,12 +85,19 @@ export function CatalogSearchBar({
         }}
       />
       {query.length > 0 && (
-        <TouchableOpacity activeOpacity={0.7} onPress={() => onQueryChange("")} accessibilityLabel="Clear search" accessibilityRole="button">
-          <IconSymbol
-            name="xmark.circle.fill"
-            size={18}
-            color={colors.muted}
-          />
+        <TouchableOpacity
+          style={{
+            width: 44,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          activeOpacity={0.7}
+          onPress={() => onQueryChange("")}
+          accessibilityLabel="Clear search"
+          accessibilityRole="button"
+        >
+          <IconSymbol name="xmark.circle.fill" size={18} color={colors.muted} />
         </TouchableOpacity>
       )}
     </Animated.View>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {recordRecentProduct} from '@/lib/storage';
 import { Stack, router } from "expo-router";
 import { goBackOrHome } from "@/lib/navigation";
 import { deriveHeaderStockStatus } from "@/lib/product-header-status";
@@ -128,6 +129,10 @@ export default function ProductDetailScreen() {
   // small scroll keeps its controls out of the accessibility tree (and tab
   // order) until it is actually visible.
   const [stickyActive, setStickyActive] = useState(false);
+  const viewedId = product?.id;
+  useEffect(()=>{
+    if(viewedId && viewedId===id)void recordRecentProduct(viewedId).catch(()=>{});
+  },[viewedId,id]);
   useEffect(() => {
     const listenerId = scrollY.addListener(({ value }) => {
       setStickyActive((wasActive) => (wasActive ? value > 8 : value > 24));

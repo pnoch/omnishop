@@ -18,11 +18,10 @@ export function SearchBar({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        marginHorizontal: 16,
         marginBottom: 10,
         paddingHorizontal: 12,
-        minHeight: 40,
-        borderRadius: 12,
+        minHeight: 46,
+        borderRadius: 24,
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: focused ? colors.primary : colors.border,
@@ -33,6 +32,7 @@ export function SearchBar({
         value={query}
         onChangeText={onQueryChange}
         placeholder="Search watchlist..."
+        accessibilityLabel="Search watchlist"
         placeholderTextColor={colors.muted}
         returnKeyType="search"
         onFocus={() => setFocused(true)}

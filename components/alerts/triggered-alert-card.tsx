@@ -2,6 +2,7 @@ import { memo, useMemo, useCallback } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { Card } from "@/components/ui/card";
+import { AlertProduct } from "./alert-product";
 import { PriceAlert } from "@/lib/types";
 import { formatPrice } from "@shared/currency";
 import { alertPercentLabel } from "@/lib/alert-percent";
@@ -75,17 +76,7 @@ export const TriggeredAlertCard = memo(function TriggeredAlertCard({
         borderColor: colors.success + "44",
       }}
     >
-      <Text
-        style={{
-          color: colors.foreground,
-          fontWeight: "600",
-          fontSize: 14,
-        }}
-        numberOfLines={1}
-        ellipsizeMode="tail"
-      >
-        {productName}
-      </Text>
+      <AlertProduct productId={alert.productId} name={productName}>
       <View
         style={{
           flexDirection: "row",
@@ -101,8 +92,6 @@ export const TriggeredAlertCard = memo(function TriggeredAlertCard({
         />
         <Text
           style={{ color: colors.muted, fontSize: 12, flexShrink: 1 }}
-          numberOfLines={1}
-          ellipsizeMode="tail"
         >
           Target: {formatPrice(alert.targetPrice, alert.currency)}
           {alertPercentLabel(alert)
@@ -118,12 +107,14 @@ export const TriggeredAlertCard = memo(function TriggeredAlertCard({
           })}`}
         </Text>
       </View>
+      </AlertProduct>
 
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
+          flexWrap: "wrap",
           marginTop: 4,
           borderTopWidth: 1,
           borderTopColor: colors.border,

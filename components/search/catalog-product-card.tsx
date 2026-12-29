@@ -1,177 +1,229 @@
-import { memo, useCallback, useMemo } from "react";
 import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  Pressable,
   Text,
   View,
-  TouchableOpacity,
-  Pressable,
-  ActivityIndicator,
-  Platform,
-  useWindowDimensions,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { useColors } from "@/hooks/use-colors";
+import { formatPrice } from "@shared/currency";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { ProductImage } from "@/components/search/product-image";
-import { Product } from "@/lib/types";
+import { useColors } from "@/hooks/use-colors";
+import type { GroupedSearch } from "@/hooks/use-grouped-search";
+import type { CatalogItem, ProductGroup } from "@/lib/grouped-search";
+import { compareSearchOffers } from "@/lib/search-offers";
+import { shoppingPhoto } from "@/lib/shopping-photos";
+import { ProductImage } from "./product-image";
 
-interface CatalogProductCardProps {
-  product: Product;
-  isTracked: boolean;
-  isAdding: boolean;
-  onAdd: (item: Product) => void;
-  onTagPress: (item: Product) => void;
-  onOpen?: (item: Product) => void;
+type CatalogGroup = Extract<ProductGroup, { kind: "catalog" }>;
+type ResultRow =
+  | { kind: "grid"; id: string; cards: CatalogGroup[] }
+  | Exclude<ProductGroup, CatalogGroup>;
+
+export function resultRows(groups: ProductGroup[], columns: number) {
+  const rows: ResultRow[] = [];
+  for (const group of groups) {
+    const previous = rows.at(-1);
+    if (group.kind !== "catalog") rows.push(group);
+    else if (previous?.kind === "grid" && previous.cards.length < columns)
+      previous.cards.push(group);
+    else rows.push({ kind: "grid", id: `grid:${group.id}`, cards: [group] });
+  }
+  return rows;
 }
 
-export const CatalogProductCard = memo(function CatalogProductCard({
-  product,
+export function CatalogProductCard({
+  group,
+  search,
+  single,
   isTracked,
   isAdding,
   onAdd,
   onTagPress,
   onOpen,
-}: CatalogProductCardProps) {
-  const colors = useColors();
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = width / fontScale < 390;
-  const containerStyle = useMemo(
-    () => ({
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: 14,
-      marginBottom: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      minHeight: 78,
-    }),
-    [colors.surface, colors.border],
-  );
-  const handleAdd = useCallback(() => onAdd(product), [onAdd, product]);
-  const handleOpen = useCallback(() => onOpen?.(product), [onOpen, product]);
-  const handleTag = useCallback(() => {
-    if (Platform.OS !== "web")
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onTagPress(product);
-  }, [onTagPress, product]);
-
+}: {
+  group: CatalogGroup;
+  search: GroupedSearch;
+  single: boolean;
+  isTracked: boolean;
+  isAdding: boolean;
+  onAdd: (item: CatalogItem) => void;
+  onTagPress: (item: CatalogItem) => void;
+  onOpen: (item: CatalogItem) => void;
+}) {
+  const c = useColors();
+  const { product: p, id } = group;
+  const photo = shoppingPhoto(id);
+  const rows = compareSearchOffers(group.offers, search.home);
+  const first = rows[0];
+  const delivered = first && Number.isFinite(first.total);
+  const price = delivered ? first.total : first?.item;
+  const currency = search.home.displayCurrency || "USD";
+  const open = !!search.expanded[id];
+  const toggle = () => search.expand(id);
+  const label = open
+    ? "Hide offers"
+    : rows.length
+      ? `Compare ${rows.length} seller${rows.length === 1 ? "" : "s"}`
+      : "Check prices";
+  const action = {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
   return (
-    <Pressable
-      onPress={handleOpen}
-      disabled={!onOpen}
-      accessibilityRole="button"
-      accessibilityLabel={`Open ${product.name}`}
-      style={containerStyle}
-    >
-      <ProductImage productId={product.id} />
-      <View style={{ flex: 1, marginRight: 12, justifyContent: "center" }}>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View sellers for ${p.name}`}
+          onPress={toggle}
+          style={{
+            height: single ? 220 : 164,
+            borderRadius: 20,
+            backgroundColor: c.border + "80",
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+          }}
+        >
+          {photo ? (
+            <Image
+              resizeMode="contain"
+              source={{ uri: photo }}
+              style={{ width: "92%", height: "86%" }}
+            />
+          ) : (
+            <ProductImage
+              productId={id}
+              size={single ? 176 : 108}
+              marginRight={0}
+            />
+          )}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isTracked ? `Open saved ${p.name}` : `Add ${p.name} to watchlist`
+          }
+          disabled={isAdding}
+          onPress={() => (isTracked ? onOpen(p) : onAdd(p))}
+          style={{ ...action, position: "absolute", top: 6, right: 6 }}
+        >
+          {isAdding ? (
+            <ActivityIndicator color={c.primaryText} />
+          ) : isTracked ? (
+            <IconSymbol name="heart.fill" size={21} color={c.primaryText} />
+          ) : (
+            <Text style={{ color: c.foreground, fontSize: 25 }}>♡</Text>
+          )}
+        </Pressable>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${p.name}`}
+        onPress={() => onOpen(p)}
+        style={{ paddingVertical: 8, gap: 3 }}
+      >
+        <Text style={{ color: c.muted, fontSize: 12 }}>
+          {p.brand} · {p.category}
+        </Text>
         <Text
           style={{
-            color: colors.foreground,
-            fontWeight: "600",
-            fontSize: 15,
+            color: c.foreground,
+            fontSize: single ? 20 : 15,
+            fontWeight: "700",
           }}
-          numberOfLines={2}
-          ellipsizeMode="tail"
         >
-          {product.name}
+          {p.modelNumber}
         </Text>
-        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>
-          {product.modelNumber}
-        </Text>
-        {isAdding && (
-          <Text
-            style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}
-            accessibilityLiveRegion="polite"
-          >
-            Checking distributor prices…
+        {!p.name.includes(p.modelNumber) && (
+          <Text style={{ color: c.foreground, fontSize: 13 }}>{p.name}</Text>
+        )}
+      </Pressable>
+      <View style={{ marginTop: "auto", gap: 3 }}>
+        {Number.isFinite(price) ? (
+          <>
+            <Text
+              style={{
+                color: c.foreground,
+                fontSize: single ? 19 : 16,
+                fontWeight: "800",
+              }}
+            >
+              {delivered ? "Est." : "From"} {formatPrice(price, currency)}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>
+              {delivered
+                ? `With shipping · ${search.home.includeImportEstimate ? "import estimate enabled" : "before duties"}`
+                : search.home.shipToCountry
+                  ? "Before shipping · delivery unknown"
+                  : "Before shipping"}
+            </Text>
+          </>
+        ) : (
+          <Text style={{ color: c.muted, fontSize: 13 }}>
+            {isAdding
+              ? "Checking distributor prices…"
+              : search.cache[id] === "loading"
+                ? "Checking prices…"
+                : first
+                  ? "See seller prices"
+                  : "No recent price"}
           </Text>
         )}
         <View
           style={{
             flexDirection: "row",
-            flexWrap: "wrap",
             alignItems: "center",
+            gap: 4,
             marginTop: 4,
-            gap: 6,
           }}
         >
-          <View
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${open ? "Hide" : "Compare"} offers for ${p.modelNumber}`}
+            accessibilityState={{ expanded: open }}
+            onPress={toggle}
             style={{
-              backgroundColor: colors.primary + "22",
-              borderRadius: 8,
-              paddingHorizontal: 8,
-              paddingVertical: 2,
+              flex: 1,
+              minHeight: 46,
+              justifyContent: "center",
+              borderRadius: 24,
+              backgroundColor: single ? c.primary : "transparent",
             }}
           >
             <Text
               style={{
-                color: colors.primaryText,
-                fontSize: 11,
-                fontWeight: "600",
+                color: single ? "white" : c.primaryText,
+                fontWeight: "700",
+                textAlign: single ? "center" : "left",
+                fontSize: single ? 15 : 13,
               }}
-              numberOfLines={1}
-              ellipsizeMode="tail"
             >
-              {product.brand}
+              {label} {open ? "⌃" : "›"}
             </Text>
-          </View>
-          <Text style={{ color: colors.muted, fontSize: 11, flexShrink: 1 }}>
-            {product.category}
-          </Text>
+          </Pressable>
+          {!isTracked && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Add tags to ${p.name}`}
+              style={action}
+              onPress={() => {
+                if (Platform.OS !== "web")
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onTagPress(p);
+              }}
+            >
+              <IconSymbol name="tag.fill" size={17} color={c.muted} />
+            </Pressable>
+          )}
         </View>
       </View>
-      <View style={{ flexDirection: narrow ? "column" : "row", gap: 8 }}>
-        {!isTracked && (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleTag}
-            style={{
-              minWidth: 44,
-              minHeight: 44,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 22,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-            accessibilityLabel={`Add tags to ${product.name}`}
-            accessibilityRole="button"
-          >
-            <IconSymbol name="tag.fill" size={20} color={colors.muted} />
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleAdd}
-          disabled={isAdding || isTracked}
-          style={{
-            backgroundColor: isTracked ? colors.success : colors.primary,
-            opacity: isAdding || isTracked ? 0.5 : 1,
-            borderRadius: 22,
-            width: 44,
-            height: 44,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          accessibilityLabel={
-            isTracked
-              ? `Already in watchlist: ${product.name}`
-              : `Add ${product.name} to watchlist`
-          }
-          accessibilityRole="button"
-        >
-          {isAdding ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : isTracked ? (
-            <IconSymbol name="checkmark" size={20} color="#fff" />
-          ) : (
-            <IconSymbol name="plus" size={20} color="#fff" />
-          )}
-        </TouchableOpacity>
-      </View>
-    </Pressable>
+    </View>
   );
-});
-CatalogProductCard.displayName = "CatalogProductCard";
+}

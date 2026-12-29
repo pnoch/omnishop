@@ -1,14 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Search, Upload, PenLine } from "lucide-react";
-import { PRODUCT_CATALOG } from "@shared/catalog";
+import { useNavigate } from "react-router";
+import { SearchFilters } from "./search/SearchFilters";
 import { Modal } from "./Modal";
 import { useCatalogSearch } from "../hooks/use-catalog-search";
-import {
-  RECENT_KEY,
-  recordRecent,
-  CATALOG_SORT_OPTIONS,
-  PillFilterRow,
-} from "./search-chrome";
+import { RECENT_KEY, recordRecent } from "./search-chrome";
 import { TagPickerDialog } from "./search/TagPickerDialog";
 import { BulkImportDialog } from "./search/BulkImportDialog";
 import { SearchModalResults } from "./search/SearchModalResults";
@@ -21,13 +17,21 @@ export function SearchModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const navigate = useNavigate();
   const {
     query,
     setQuery,
     recentSearches,
     setRecentSearches,
     discoveredProducts,
+    availableCategories,
     categories,
+    availableBrands,
+    searchTagIds,
+    setSearchTagIds,
+    searchTagMode,
+    setSearchTagMode,
+    tagCounts,
     brands,
     selectedCategory,
     setSelectedCategory,
@@ -102,12 +106,32 @@ export function SearchModal({
   return (
     <>
       <Modal open={open} onClose={onClose} title="Search Products">
-        <div className="flex items-center gap-2 mb-3">
-          <button onClick={() => setBulkOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700" aria-label="Bulk import">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <button
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700"
+            aria-label="Bulk import"
+          >
             <Upload className="w-4 h-4" /> Bulk Import
           </button>
-          <button onClick={() => openManual("")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700" aria-label="Manual add">
+          <button
+            onClick={() => openManual("")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700"
+            aria-label="Manual add"
+          >
             <PenLine className="w-4 h-4" /> Manual Add
+          </button>
+          <button
+            className="rounded-full bg-brand-600 text-white px-3 py-2 text-xs font-semibold ml-auto"
+            onClick={() => {
+              if (query.trim()) setRecentSearches(recordRecent(query));
+              onClose();
+              navigate(
+                `/search?${new URLSearchParams({ q: query, focus: "1" })}`,
+              );
+            }}
+          >
+            Open full search
           </button>
         </div>
         <div className="relative mb-3">
@@ -116,49 +140,71 @@ export function SearchModal({
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setRecentSearches(recordRecent(query)); }}
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && query.trim())
+                setRecentSearches(recordRecent(query));
+            }}
+            className="w-full pl-10 pr-4 py-3 rounded-full bg-gray-100 dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
             placeholder="Search by name, model, or brand..."
             aria-label="Search products by name, model, or brand"
           />
         </div>
         {query.length === 0 && recentSearches.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-3 items-center">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Recent:</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              Recent:
+            </span>
             {recentSearches.map((q) => (
-              <button key={q} onClick={() => setQuery(q)} className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-xs hover:bg-gray-200 dark:hover:bg-gray-600">{q}</button>
+              <button
+                key={q}
+                onClick={() => setQuery(q)}
+                className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-xs hover:bg-gray-200 dark:hover:bg-gray-600"
+              >
+                {q}
+              </button>
             ))}
-            <button onClick={() => { localStorage.removeItem(RECENT_KEY); setRecentSearches([]); }} className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-600 ml-1">Clear</button>
+            <button
+              onClick={() => {
+                localStorage.removeItem(RECENT_KEY);
+                setRecentSearches([]);
+              }}
+              className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-600 ml-1"
+            >
+              Clear
+            </button>
           </div>
         )}
         {discoveredProducts.length > 0 && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{discoveredProducts.length} discovered products included · up to 50</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            {discoveredProducts.length} discovered products included · up to 50
+          </p>
         )}
         <div className="flex flex-col gap-2 mb-3">
-          <PillFilterRow label="Category" options={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
-          <PillFilterRow label="Brand" options={brands} selected={selectedBrand} onSelect={setSelectedBrand} />
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Sort</span>
-            {CATALOG_SORT_OPTIONS.map((opt) => {
-              const active = catalogSort === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  onClick={() => setCatalogSort(opt.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${active ? "bg-brand-600 text-white border-brand-600" : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"}`}
-                  aria-label={`Sort by ${opt.label}`}
-                  aria-pressed={active}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-            {(selectedCategory || selectedBrand) && (
-              <button onClick={() => { setSelectedCategory(null); setSelectedBrand(null); }} className="text-xs text-gray-500 dark:text-gray-400 ml-1">Clear</button>
-            )}
-          </div>
+          <SearchFilters
+            categories={availableCategories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            brands={availableBrands}
+            selectedBrand={selectedBrand}
+            onSelectBrand={setSelectedBrand}
+            catalogSort={catalogSort}
+            onCatalogSort={setCatalogSort}
+            tagDefinitions={tagDefinitions}
+            tagCounts={tagCounts}
+            searchTagIds={searchTagIds}
+            searchTagMode={searchTagMode}
+            onChangeTagMode={setSearchTagMode}
+            onClearTags={() => setSearchTagIds([])}
+            onToggleTag={(id) =>
+              setSearchTagIds((ids) =>
+                ids.includes(id) ? ids.filter((t) => t !== id) : [...ids, id],
+              )
+            }
+          />
         </div>
-        <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">{sortedResults.length} result{sortedResults.length !== 1 ? "s" : ""}</div>
+        <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+          {sortedResults.length} result{sortedResults.length !== 1 ? "s" : ""}
+        </div>
         <SearchModalResults
           results={sortedResults}
           trackedIds={trackedIds}
@@ -168,11 +214,18 @@ export function SearchModal({
           discovering={discovering}
           discoverError={discoverError}
           onAssignTags={setTagPickerFor}
-          onAdd={(product) => void handleAdd(product as (typeof PRODUCT_CATALOG)[number])}
+          onAdd={handleAdd}
+          onOpen={(id) => {
+            onClose();
+            navigate(`/product/${id}`);
+          }}
           onDiscover={() => void handleDiscover()}
         />
         {toast && (
-          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-gray-900 text-white px-4 py-2 text-sm font-medium shadow-lg" role="alert">
+          <div
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-gray-900 text-white px-4 py-2 text-sm font-medium shadow-lg"
+            role="alert"
+          >
             {toast}
           </div>
         )}

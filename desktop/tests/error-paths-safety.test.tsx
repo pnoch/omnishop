@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({ displayCurrency: "USD" }),

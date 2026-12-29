@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn().mockResolvedValue([]),
   getAlerts: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({ displayCurrency: "USD" }),
@@ -111,6 +112,21 @@ beforeEach(() => {
 });
 
 describe("past-due reminder pills", () => {
+  it("marks the chosen tab and offers rearm for triggered alerts", async () => {
+    mockStorage.getAlerts.mockResolvedValue([
+      { id: "a", productId: "p", targetPrice: 100, currency: "USD", createdAt: "2026-01-01", isActive: false },
+      { id: "b", productId: "p", targetPrice: 110, currency: "USD", createdAt: "2026-01-01", triggeredAt: "2026-02-01", isActive: false },
+    ]);
+    const qc = renderAlerts();
+    const reminders = await screen.findByLabelText("Show reminders and stock watches");
+    expect(reminders).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByLabelText("Show price alerts"));
+    expect(reminders).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Paused")).toBeVisible();
+    await userEvent.click(screen.getByLabelText("Rearm price alert"));
+    await waitFor(() => expect(mockStorage.rearmAlert).toHaveBeenCalledWith("b"));
+    qc.clear();
+  });
   it("marks overdue reminders Past Due", async () => {
     const now = new Date().toISOString();
     mockStorage.getBackOrderReminders.mockResolvedValue([

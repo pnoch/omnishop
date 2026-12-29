@@ -54,18 +54,28 @@ async function mirrorToFile(key: string, value: unknown): Promise<void> {
     }
     if (key === "price_alerts") {
       const { computeAlertMutations } = await import("./lib/alert-mutations");
-      const next = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+      const next = Array.isArray(value)
+        ? (value as Record<string, unknown>[])
+        : [];
       if (!alertsMirrorSeeded) {
         // Seed from disk so a deletion made before the first save is detected.
-        const current = await invoke<unknown>("read_value_for_key", { key: "price_alerts" });
+        const current = await invoke<unknown>("read_value_for_key", {
+          key: "price_alerts",
+        });
         lastMirroredAlerts = Array.isArray(current)
           ? (current as Record<string, unknown>[])
           : [];
         alertsMirrorSeeded = true;
       }
-      const { upserts, removes } = computeAlertMutations(lastMirroredAlerts, next);
+      const { upserts, removes } = computeAlertMutations(
+        lastMirroredAlerts,
+        next,
+      );
       if (upserts.length === 0 && removes.length === 0) return;
-      const merged = await invoke<string>("apply_alert_mutations", { upserts, removes });
+      const merged = await invoke<string>("apply_alert_mutations", {
+        upserts,
+        removes,
+      });
       // Track the renderer's array, not Rust's merged copy: the merged array can
       // carry poller-owned fields the UI never read, which a later diff would
       // otherwise "remove" with a null patch.
@@ -105,7 +115,9 @@ const tauriAwareAdapter = {
     if (isTauri && key === "price_alerts") {
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        const val = await invoke<unknown>("read_value_for_key", { key: "price_alerts" });
+        const val = await invoke<unknown>("read_value_for_key", {
+          key: "price_alerts",
+        });
         if (Array.isArray(val)) {
           lastMirroredAlerts = val as Record<string, unknown>[];
           alertsMirrorSeeded = true;
@@ -151,4 +163,13 @@ const tauriAwareAdapter = {
   },
 };
 
-export const storage = createStorage(isTauri ? tauriAwareAdapter : localStorageAdapter);
+export const storage = createStorage(
+  isTauri ? tauriAwareAdapter : localStorageAdapter,
+  {
+    recentProfile: async () => {
+      const { getUserInfo } = await import("./hooks/use-auth");
+      const user = getUserInfo();
+      return user ? `account:${user.id}` : "guest";
+    },
+  },
+);

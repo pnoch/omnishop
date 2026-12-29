@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useWatchlist } from "../src/hooks/use-storage";
 
-const mockStorage = vi.hoisted(() => ({ getWatchlist: vi.fn() }));
+const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}), getWatchlist: vi.fn() }));
 
 vi.mock("../src/storage", () => ({ storage: mockStorage }));
 vi.mock("../src/background", () => ({

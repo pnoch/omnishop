@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { Product } from "../../lib/types";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
 }));

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   groupResults,
   searchTerms,
@@ -40,6 +40,9 @@ import { SAMPLE_LISTINGS } from "../lib/sample-data";
 export interface SearchApi {
   cache: (id: string) => Promise<SearchOffer[]>;
   settings: () => Promise<Partial<AppSettings>>;
+  updateSettings?: (
+    patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
+  ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
   ebay: (
     query: string,
@@ -129,6 +132,16 @@ export function useGroupedSearch(
   relevance = true,
 ) {
   const [settings, setSettings] = useState<Partial<AppSettings>>({});
+  const revision = useRef(0);
+  async function setPreferences(
+    patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
+  ) {
+    if (!api.updateSettings)
+      throw new Error("Cannot save shopping preferences");
+    const saved = await api.updateSettings(patch);
+    revision.current++;
+    setSettings(saved);
+  }
   const request = searchTerms(query);
   const { delivery, budget } = request;
   const intent = manual ?? request.intent;
@@ -159,9 +172,10 @@ export function useGroupedSearch(
   const { settings: loadSettings, ebay, rrr } = api;
   useEffect(() => {
     let active = true;
+    const loadingRevision = revision.current;
     void loadSettings()
       .then((s) => {
-        if (active) setSettings(s);
+        if (active && loadingRevision === revision.current) setSettings(s);
       })
       .catch(() => {});
     return () => {
@@ -415,6 +429,8 @@ export function useGroupedSearch(
   return {
     ...state,
     ebay: visible,
+    preferences: settings,
+    setPreferences,
     condition,
     compare: compare && !conflict && catalog.length > 0,
     comparisonMessage: home.shipToCountry

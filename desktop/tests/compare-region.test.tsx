@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import { Compare } from "../src/pages/Compare";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   addAlert: vi.fn(),

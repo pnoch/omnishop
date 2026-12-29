@@ -15,7 +15,7 @@ vi.mock("@/lib/pro-features", () => ({
   shouldEnforceFreeLimits: () => state.enforceLimits,
   canAddToWatchlist: () => state.canAdd,
 }));
-vi.mock("@/lib/sample-data", () => ({ SAMPLE_LISTINGS: {} }));
+
 
 import { ensureWatchlistProduct } from "../lib/ensure-watchlist-product";
 
@@ -40,6 +40,14 @@ describe("ensureWatchlistProduct", () => {
     expect(state.addToWatchlist).toHaveBeenCalledWith(
       expect.objectContaining({ id: "p1", isWatched: true }),
     );
+  });
+
+  it("adds catalog products without offers or a fabricated refresh time", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    await ensureWatchlistProduct({ ...product, id }, false);
+    const saved = state.addToWatchlist.mock.calls[0][0];
+    expect(saved).toMatchObject({ id, listings: [] });
+    expect(saved).not.toHaveProperty("lastRefreshed");
   });
 
   it("does nothing when the product is already watchlisted", async () => {

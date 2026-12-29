@@ -1,11 +1,7 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useState } from "react";
 import { UsedParts } from "../components/search/UsedParts";
-import {
-  GroupCard,
-  Tools,
-  desktopSearch,
-} from "../components/search/ProductGroup";
+import { Tools, desktopSearch } from "../components/search/ProductGroup";
 import { useGroupedSearch } from "../../../hooks/use-grouped-search";
 import {
   constraintNotice,
@@ -21,20 +17,36 @@ import { ManualAddDialog } from "../components/search/ManualAddDialog";
 import { SearchResults } from "../components/search/SearchResults";
 import { SearchHeader } from "../components/search/SearchHeader";
 import { SearchFilters } from "../components/search/SearchFilters";
+import { SearchPreferences } from "../components/search/SearchPreferences";
 import { RECENT_KEY, recordRecent } from "../components/search-chrome";
 
 export function Search() {
+  const location = useLocation();
+  return (
+    <SearchPage
+      key={location.search}
+      params={new URLSearchParams(location.search)}
+    />
+  );
+}
+
+function SearchPage({ params }: { params: URLSearchParams }) {
   const navigate = useNavigate();
+  const initialQuery = params.get("q") ?? "";
   const [parts, setParts] = useState(false);
   const search = useCatalogSearch({
-    onAdded: () => navigate("/watchlist"),
+    initialQuery,
+    focusOnLoad: !initialQuery || params.get("focus") === "1",
     onDiscovered: (productId) => navigate(`/product/${productId}`),
   });
 
-  const [submission, submit] = useState<{
-    query: string;
-    manual?: PartsIntent;
-  }>();
+  const [submission, submit] = useState<
+    | {
+        query: string;
+        manual?: PartsIntent;
+      }
+    | undefined
+  >(initialQuery ? { query: initialQuery } : undefined);
   const changeQuery = (value: string) => {
     submit(undefined);
     search.setQuery(value);
@@ -55,7 +67,6 @@ export function Search() {
     pendingTags: search.pendingTags,
     tagDefinitions: search.tagDefinitions,
     query: search.query,
-    searchTagIds: search.searchTagIds,
     discovering: search.discovering,
     discoverError: search.discoverError,
     onOpen: (id: string) => navigate(`/product/${id}`),
@@ -66,17 +77,12 @@ export function Search() {
   const request = shoppingQuery(search.query);
   const notice = constraintNotice(request);
   return (
-    <div className="p-6 space-y-4 max-w-4xl mx-auto">
-      <button
-        className="inline-flex min-h-11 items-center text-sm font-medium underline"
-        onClick={() => setParts(!parts)}
-      >
-        {parts
-          ? "Back to catalog"
-          : intent
-            ? "Search used parts for this query"
-            : "Used car parts"}
-      </button>
+    <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
+      {parts && (
+        <button onClick={() => setParts(false)} className="min-h-11 underline">
+          Back to catalog
+        </button>
+      )}
       {parts ? (
         <UsedParts
           initial={intent}
@@ -93,6 +99,10 @@ export function Search() {
       ) : (
         <>
           <SearchHeader
+            onParts={() => setParts(true)}
+            partsLabel={
+              intent ? "Search used parts for this query" : "Used car parts"
+            }
             query={search.query}
             onQuery={changeQuery}
             recentSearches={search.recentSearches}
@@ -114,9 +124,7 @@ export function Search() {
             discoveredCount={search.discoveredProducts.length}
           />
 
-          <Tools s={grouped} edit={() => setParts(true)} />
-          <details open={!search.query.trim()}>
-            <summary>Catalog filters and sorting</summary>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchFilters
               tagDefinitions={search.tagDefinitions}
               searchTagIds={search.searchTagIds}
@@ -131,40 +139,23 @@ export function Search() {
               }
               onChangeTagMode={search.setSearchTagMode}
               onClearTags={() => search.setSearchTagIds([])}
-              categories={search.categories}
+              categories={search.availableCategories}
               selectedCategory={search.selectedCategory}
               onSelectCategory={search.setSelectedCategory}
-              brands={search.brands}
+              brands={search.availableBrands}
               selectedBrand={search.selectedBrand}
               onSelectBrand={search.setSelectedBrand}
               catalogSort={search.catalogSort}
               onCatalogSort={search.setCatalogSort}
-              resultCount={search.sortedResults.length}
-              query={search.query}
             />
-          </details>
+            <SearchPreferences s={grouped} />
+          </div>
+          <Tools s={grouped} edit={() => setParts(true)} />
           {notice && <p>{notice}</p>}
-          {search.query.trim() &&
-            grouped.groups.map((g) => (
-              <GroupCard
-                key={g.id}
-                g={g}
-                s={grouped}
-                onAdded={() => navigate("/watchlist")}
-              >
-                {g.kind === "catalog" && (
-                  <SearchResults
-                    {...resultProps}
-                    query=""
-                    results={[g.product]}
-                  />
-                )}
-              </GroupCard>
-            ))}
           <SearchResults
             {...resultProps}
-            results={search.query.trim() ? [] : search.sortedResults}
-            grouped={grouped.loading || grouped.groups.length > 0}
+            s={grouped}
+            onAdded={() => navigate("/watchlist")}
           />
           {(grouped.stores.length > 0 ||
             retailerSearchLinks(request.terms).length > 0) && (

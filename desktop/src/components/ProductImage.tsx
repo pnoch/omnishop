@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getApiBaseUrl } from "../lib/api-base";
+import { shoppingPhoto } from '../../../lib/shopping-photos';
 
 const imageCache = new Map<string, string | null>();
 
@@ -12,14 +13,14 @@ export function ProductImage({
   size?: number;
 }) {
   const [image, setImage] = useState<{ productId: string; url: string | null } | null>(null);
-  const imageUrl =
+  const imageUrl = shoppingPhoto(productId) ?? (
     image?.productId === productId
       ? image.url
-      : (imageCache.get(productId) ?? null);
+      : (imageCache.get(productId) ?? null));
   const [loadingProductId, setLoadingProductId] = useState<string | null>(() =>
     imageCache.has(productId) ? null : productId,
   );
-  const loading = loadingProductId === productId && !!getApiBaseUrl();
+  const loading = !imageUrl && loadingProductId === productId && !!getApiBaseUrl();
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const imgError = errorFor === productId;
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -39,7 +40,7 @@ export function ProductImage({
   const thumbWidth = size >= 64 ? 192 : 96;
 
   useEffect(() => {
-    if (imageCache.has(productId)) return;
+    if (shoppingPhoto(productId) || imageCache.has(productId)) return;
     let active = true;
     const base = getApiBaseUrl();
     if (!base) return;

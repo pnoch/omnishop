@@ -5,6 +5,13 @@ import { join } from "node:path";
 const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 
 describe("concierge onboarding wiring", () => {
+  it("does not prefill offers or claim a refresh before the first quote", () => {
+    const src = read("components/onboarding/concierge-screen.tsx");
+    expect(src).not.toContain("sample-data");
+    expect(src).not.toContain("lastRefreshed");
+    expect(src).toContain("listings: []");
+  });
+
   it("layout renders concierge for first-run", () => {
     expect(read("app/_layout.tsx")).toContain("ConciergeScreen");
   });

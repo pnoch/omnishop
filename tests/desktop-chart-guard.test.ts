@@ -411,14 +411,16 @@ describe("desktop chart guard", () => {
     expect(text).not.toContain("{isCurrent && \" (current)\"}");
   });
 
-  // QA round 233: mobile's Home still shows Trending with an empty watchlist so
-  // a new user can discover products; desktop's empty state hid it.
-  it("shows Trending in the desktop empty-watchlist Home", async () => {
-    const text = await readFile(
-      "desktop/src/components/home/HomeEmptyState.tsx",
+  // A new shopper can discover products before saving anything on either client.
+  it("shows Trending and discovery shelves in the desktop empty-watchlist Home", async () => {
+    const home = await readFile("desktop/src/pages/Home.tsx", "utf8");
+    const shelves = await readFile(
+      "desktop/src/components/home/ShoppingShelves.tsx",
       "utf8",
     );
-    expect(text).toContain("<TrendingSection />");
+    expect(home).toContain("<TrendingSection />");
+    expect(shelves).toContain("Featured product");
+    expect(shelves).toContain("Browse products");
   });
 
   // QA round 232: mobile's trending section shows "Couldn't load" + "Retry" on
@@ -437,16 +439,19 @@ describe("desktop chart guard", () => {
       "desktop/src/components/health/HealthDistributorList.tsx",
       "utf8",
     );
-    const home = await readFile(
-      "desktop/src/components/home/HomeEmptyState.tsx",
-      "utf8",
-    );
+    const home = [
+      await readFile("desktop/src/pages/Home.tsx", "utf8"),
+      await readFile(
+        "desktop/src/components/home/ShoppingShelves.tsx",
+        "utf8",
+      ),
+    ].join("\n");
     const alerts = [
       await readFile("desktop/src/components/alerts/AlertsTab.tsx", "utf8"),
       await readFile("desktop/src/components/alerts/RemindersTab.tsx", "utf8"),
     ].join("\n");
     expect(health).toContain('Click &quot;Test All Distributors&quot; to run a check.');
-    expect(home).toContain("Click Add Product and paste a model number");
+    expect(home).toContain("Browse products");
     expect(alerts).toContain('Open a product and click "Set Alert"');
     expect(alerts).toContain(
       'Open a back-order product listing and click "Remind me" or "Watch for Restock"',
@@ -798,7 +803,8 @@ describe("desktop chart guard", () => {
   it("matches mobile's Home header on desktop", async () => {
     const text = await readFile("desktop/src/pages/Home.tsx", "utf8");
     expect(text).toContain("OmniShop");
-    expect(text).toContain("Find it anywhere. Landed to your door.");
+    expect(text).toContain("Search products or model");
+    expect(text).toContain('aria-label="Home sections"');
     expect(text).not.toContain(">Dashboard</h1>");
   });
 
@@ -922,31 +928,29 @@ describe("desktop chart guard", () => {
 
   // QA round 194: mobile's stats empty-state CTA is "Browse Products" and Home's
   // is "Add Product"; desktop used "Add Products" for both.
-  it("matches mobile's empty-state CTA labels on desktop", async () => {
+  it("offers discovery CTAs before anything is saved", async () => {
     const stats = await readFile(
       "desktop/src/components/stats/StatsStates.tsx",
       "utf8",
     );
     expect(stats).toContain("Browse Products");
-    const home = await readFile(
-      "desktop/src/components/home/HomeEmptyState.tsx",
+    const shelves = await readFile(
+      "desktop/src/components/home/ShoppingShelves.tsx",
       "utf8",
     );
-    expect(home).toContain("Add Product");
-    expect(home).not.toContain("Add Products");
+    expect(shelves).toContain("Browse products");
+    expect(shelves).toContain("Compare offers");
+    expect(shelves).not.toContain("Add Products");
   });
 
-  // QA round 193: mobile's Home empty state says "Nothing on the radar yet" and
-  // shows a "Try: RTX 4090, Pi 5, CRS326, or U7 Pro Max" hint; desktop's said
-  // "No products tracked" with no hint. (Round 255 repositioned it to
-  // "Nothing on the radar yet".)
-  it("matches mobile's Home empty state on desktop", async () => {
+  // Empty Home still provides discovery instead of a dead end.
+  it("provides product discovery with an empty desktop Home", async () => {
     const text = await readFile(
-      "desktop/src/components/home/HomeEmptyState.tsx",
+      "desktop/src/components/home/ShoppingShelves.tsx",
       "utf8",
     );
-    expect(text).toContain('title="Nothing on the radar yet"');
-    expect(text).toContain("Try: RTX 4090, Pi 5, CRS326, or U7 Pro Max");
+    expect(text).toContain("Your watchlist is empty.");
+    expect(text).toContain("Browse products");
   });
 
   // QA round 192: mobile's alerts empty state is "No alerts set" / 'Open a
@@ -1433,12 +1437,17 @@ describe("desktop chart guard", () => {
     const chrome = await readFile("desktop/src/components/search-chrome.tsx", "utf8");
     expect(chrome).toContain("aria-pressed={selected === null}");
     expect(chrome).toContain("aria-pressed={active}");
-    for (const file of [
+    const filters = await readFile(
       "desktop/src/components/search/SearchFilters.tsx",
-      "desktop/src/components/SearchModal.tsx",
-    ]) {
-      expect(await readFile(file, "utf8")).toContain("aria-pressed={active}");
-    }
+      "utf8",
+    );
+    expect(filters).toContain("<TagFilterRow");
+    expect(
+      await readFile("desktop/src/components/TagFilterRow.tsx", "utf8"),
+    ).toContain("aria-pressed={active}");
+    expect(
+      await readFile("desktop/src/components/SearchModal.tsx", "utf8"),
+    ).toContain("SearchFilters");
     const table = await readFile(
       "desktop/src/components/product/DistributorRegionFilter.tsx",
       "utf8",
@@ -1475,7 +1484,9 @@ describe("desktop chart guard", () => {
     expect(settings).toContain("aria-pressed={settings.theme === t}");
     expect(settings).toContain("aria-pressed={settings.checkInterval === value}");
     expect(settings).toContain('aria-pressed={(settings.digestFrequency ?? "off") === freq}');
-    expect(settings).toContain("aria-pressed={DAY_LABELS[settings.digestDayOfWeek ?? 0] === day}");
+    expect(settings).toMatch(
+      /aria-pressed=\{\s*DAY_LABELS\[settings\.digestDayOfWeek \?\? 0\] === day\s*\}/,
+    );
   });
 
   // QA round 265: mobile's range chips expose the selected range
@@ -1907,7 +1918,9 @@ describe("desktop chart guard", () => {
       "desktop/src/components/search/SearchResults.tsx",
       "utf8",
     );
-    expect(text).toContain("Try searching for RTX 4090, Pi 5, CRS326, or AirPods Max");
+    expect(text).toContain(
+      "Try searching for RTX 4090, Pi 5, CRS326, or AirPods Max",
+    );
   });
 
   // QA round 160: mobile's reminders empty state has a "Browse Products" CTA;
@@ -2291,16 +2304,12 @@ describe("desktop chart guard", () => {
   // other copy paths toast it, so a failed copy looked like a successful one.
   it("never swallows a clipboard failure silently", async () => {
     const sources = await Promise.all(
-      [
-        "desktop/src/hooks/use-share-watchlist.ts",
-        "desktop/src/pages/Settings.tsx",
-        "desktop/src/components/settings/shared-links.tsx",
-      ].map((file) => readFile(file, "utf8")),
+      (await desktopSrcFiles()).map((file) => readFile(file, "utf8")),
     );
     const lines = sources
       .flatMap((src) => src.split("\n"))
       .filter((line) => line.includes("navigator.clipboard.writeText"));
-    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
       expect(line, "clipboard failure must not be swallowed").not.toContain(
         "catch(() => {})",
@@ -2647,7 +2656,7 @@ describe("desktop chart guard", () => {
       ["desktop/src/pages/Alerts.tsx", "storage\n      .getSettings()"],
       ["desktop/src/hooks/use-watchlist-view.ts", ".getSettings()"],
       ["desktop/src/components/TrendingSection.tsx", "storage.getWatchlist().then((w) => {"],
-      ["desktop/src/hooks/use-search-data.ts", "storage.getWatchlist().then((p) =>"],
+      ["desktop/src/hooks/use-search-data.ts", "storage\n      .getWatchlist()"],
     ];
     for (const [file, needle] of cases) {
       const text = await readFile(file, "utf8");

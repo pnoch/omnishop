@@ -132,7 +132,7 @@ try {
   });
 
   await step("watchlist lists the seeded product", async () => {
-    await nav("Watchlist").click();
+    await nav("Saved").click();
     await page.waitForURL(/#\/watchlist$/, { timeout: 15_000 });
     await visible(page.getByText(product.name, { exact: true }));
   });

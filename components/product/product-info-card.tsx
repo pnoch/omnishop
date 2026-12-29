@@ -45,6 +45,7 @@ export function ProductInfoCard({
   const colors = useColors();
   const { width: windowWidth } = useWindowDimensions();
   const compactHero = windowWidth < 600;
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [imageErrorFor, setImageErrorFor] = useState<string | null>(null);
   const [fallbackFor, setFallbackFor] = useState<string | null>(null);
   const usingFallback =
@@ -89,7 +90,9 @@ export function ProductInfoCard({
 
   const bestPriceDisplay = useMemo(() => {
     const best = getBestPrice(visibleListings, displayCurrency);
-    return best ? formatPrice(best.price, displayCurrency) : "N/A";
+    return best
+      ? formatPrice(best.price, displayCurrency)
+      : "Price unavailable";
   }, [visibleListings, displayCurrency]);
 
   const lastRefreshedData = useMemo(() => {
@@ -129,7 +132,7 @@ export function ProductInfoCard({
       style={{
         marginHorizontal: 16,
         backgroundColor: colors.surface,
-        borderRadius: 16,
+        borderRadius: 24,
         padding: 16,
         borderWidth: 1,
         borderColor: colors.border,
@@ -184,143 +187,181 @@ export function ProductInfoCard({
           }}
         >
           <IconSymbol name="photo" size={18} color={colors.muted} />
-          <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1} ellipsizeMode="tail">
+          <Text
+            style={{ color: colors.muted, fontSize: 12 }}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             No image yet
           </Text>
         </View>
       )}
-      <View
+      <Text style={{ color: colors.muted, fontSize: 12 }}>
+        Best price before shipping
+      </Text>
+      <Text
         style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 10,
+          color: colors.foreground,
+          fontSize: 24,
+          fontWeight: "700",
+          marginVertical: 4,
         }}
       >
-        <View
-          style={{
-            backgroundColor: primary22,
-            borderRadius: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 5,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.primaryText,
-              fontWeight: "600",
-              fontSize: 13,
-            }}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
-            {product.brand}
-          </Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, marginLeft: 8 }}>
-          <Text style={{ color: colors.muted, fontSize: 13, flexShrink: 1 }} numberOfLines={1} ellipsizeMode="tail">
-            {product.category}
-          </Text>
-          {onEditDetails && (
-            <TouchableOpacity activeOpacity={0.7}
-              onPress={onEditDetails}
-              hitSlop={8}
-              style={{ padding: 2 }}
-              accessibilityLabel="Edit product details"
-              accessibilityRole="button"
-            >
-              <IconSymbol name="pencil" size={14} color={colors.muted} />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-      <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }} numberOfLines={4} ellipsizeMode="tail">
-        {product.description || "No description available."}
+        {bestPriceDisplay}
       </Text>
-      <View style={{ marginTop: 12, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
-        {[
-          { label: "Brand", value: product.brand },
-          { label: "Model", value: product.modelNumber },
-          { label: "Category", value: product.category },
-          ...(product.imageUrl ? [{ label: "Image", value: "Available" }] : []),
-        ].map((row, idx) => (
+      <Text style={{ color: colors.muted, fontSize: 13 }}>
+        {inStockCount} in stock · {listings.length} distributors
+      </Text>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ expanded: detailsOpen }}
+        onPress={() => setDetailsOpen((v) => !v)}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 44,
+        }}
+      >
+        <Text style={{ color: colors.primaryText, fontWeight: "600" }}>
+          Product details
+        </Text>
+        <IconSymbol
+          name={detailsOpen ? "chevron.up" : "chevron.down"}
+          size={16}
+          color={colors.primaryText}
+        />
+      </TouchableOpacity>
+      {detailsOpen && (
+        <>
           <View
-            key={row.label}
             style={{
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
-              paddingHorizontal: 12,
-              paddingVertical: 9,
-              backgroundColor: idx % 2 === 0 ? colors.background : colors.surface,
+              marginBottom: 10,
             }}
           >
-            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>{row.label}</Text>
-            <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1, marginLeft: 8 }} numberOfLines={1} ellipsizeMode="tail">{row.value}</Text>
+            <View
+              style={{
+                backgroundColor: primary22,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+              }}
+            >
+              <Text
+                style={{
+                  color: colors.primaryText,
+                  fontWeight: "600",
+                  fontSize: 13,
+                }}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {product.brand}
+              </Text>
+            </View>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                flexShrink: 1,
+                marginLeft: 8,
+              }}
+            >
+              <Text
+                style={{ color: colors.muted, fontSize: 13, flexShrink: 1 }}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {product.category}
+              </Text>
+              {onEditDetails && (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={onEditDetails}
+                  hitSlop={8}
+                  style={{ padding: 2 }}
+                  accessibilityLabel="Edit product details"
+                  accessibilityRole="button"
+                >
+                  <IconSymbol name="pencil" size={14} color={colors.muted} />
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
-        ))}
-      </View>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          marginTop: 14,
-          paddingTop: 14,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-        }}
-      >
-        <View>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            Distributors
-          </Text>
           <Text
+            style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}
+            numberOfLines={4}
+            ellipsizeMode="tail"
+          >
+            {product.description || "No description available."}
+          </Text>
+          <View
             style={{
-              color: colors.foreground,
-              fontWeight: "700",
-              fontSize: 20,
+              marginTop: 12,
+              borderRadius: 10,
+              overflow: "hidden",
+              borderWidth: 1,
+              borderColor: colors.border,
             }}
           >
-            {listings.length}
-          </Text>
-        </View>
-        <View>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            In Stock
-          </Text>
-          <Text
-            style={{
-              color: inStockCount > 0 ? colors.successText : colors.muted,
-              fontWeight: "700",
-              fontSize: 20,
-            }}
-          >
-            {inStockCount}
-          </Text>
-        </View>
-        <View>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            Best Price
-          </Text>
-          <Text
-            style={{
-              color: colors.primaryText,
-              fontWeight: "700",
-              fontSize: 20,
-            }}
-          >
-            {bestPriceDisplay}
-          </Text>
-        </View>
-      </View>
+            {[
+              { label: "Brand", value: product.brand },
+              { label: "Model", value: product.modelNumber },
+              { label: "Category", value: product.category },
+              ...(product.imageUrl
+                ? [{ label: "Image", value: "Available" }]
+                : []),
+            ].map((row, idx) => (
+              <View
+                key={row.label}
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  backgroundColor:
+                    idx % 2 === 0 ? colors.background : colors.surface,
+                }}
+              >
+                <Text
+                  style={{
+                    color: colors.muted,
+                    fontSize: 12,
+                    fontWeight: "600",
+                  }}
+                >
+                  {row.label}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.foreground,
+                    fontSize: 13,
+                    fontWeight: "600",
+                    flexShrink: 1,
+                    marginLeft: 8,
+                  }}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {row.value}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
       {/* Last Refreshed Indicator */}
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
-          marginTop: 12,
-          paddingTop: 12,
+          paddingTop: 10,
           borderTopWidth: 1,
           borderTopColor: colors.border,
         }}
@@ -347,6 +388,7 @@ export function ProductInfoCard({
             flexDirection: "row",
             alignItems: "center",
             gap: 6,
+            flexWrap: "wrap",
             marginTop: 10,
             paddingTop: 10,
             borderTopWidth: 1,
@@ -387,7 +429,10 @@ export function ProductInfoCard({
                 fontSize: 14,
               }}
             >
-              {formatPrice(currencyConverterData.convertedPrice, displayCurrency)}
+              {formatPrice(
+                currencyConverterData.convertedPrice,
+                displayCurrency,
+              )}
             </Text>
             {currencyConverterData.bestListing.currency !== displayCurrency &&
               (() => {
@@ -397,9 +442,11 @@ export function ProductInfoCard({
                   displayCurrency,
                 );
                 return rate !== null ? (
-                  <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>
-                    1 {currencyConverterData.bestListing.currency} = {rate.toFixed(4)}{" "}
-                    {displayCurrency}
+                  <Text
+                    style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}
+                  >
+                    1 {currencyConverterData.bestListing.currency} ={" "}
+                    {rate.toFixed(4)} {displayCurrency}
                   </Text>
                 ) : null;
               })()}

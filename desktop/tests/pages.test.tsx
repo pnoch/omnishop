@@ -8,6 +8,8 @@ import { Settings } from "../src/pages/Settings";
 
 // Mock storage module
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
+  getRecentProductIds: vi.fn().mockResolvedValue([]),
   getWatchlist: vi.fn().mockResolvedValue([
     {
       id: "p1",

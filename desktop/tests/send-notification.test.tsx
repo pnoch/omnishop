@@ -3,6 +3,7 @@ import { sendDesktopNotification } from "../src/notifications";
 import { invoke } from "@tauri-apps/api/core";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getSettings: vi.fn(),
 }));
 

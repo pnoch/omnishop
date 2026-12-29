@@ -91,6 +91,59 @@ export async function startSpa(dist = "dist-web"): Promise<{
   };
 }
 
+// The offline SPA has no price service. Supply a quote only after the real save,
+// so the browser journey can exercise price-dependent alerts and delivery.
+export async function supplyTestQuote(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("psf-storage");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("kv", "readwrite");
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error ?? new Error("Missing saved CRS326"));
+          };
+          const store = tx.objectStore("kv");
+          const key = "watchlist_products";
+          const req = store.get(key);
+          req.onsuccess = () => {
+            const products = JSON.parse(req.result?.value ?? "[]");
+            const product = products.find(
+              (p: { id: string }) => p.id === "mikrotik-crs326-24s",
+            );
+            if (!product) {
+              tx.abort();
+              return;
+            }
+            const lastChecked = new Date().toISOString();
+            product.listings = ["in_stock", "back_order"].map(
+              (stockStatus, index) => ({
+                productId: product.id,
+                distributorId: index ? "linitx-uk" : "getic-gr",
+                currency: index ? "GBP" : "EUR",
+                price: index ? 510 : 480,
+                stockStatus,
+                lastChecked,
+                priceHistory: [],
+                url: index
+                  ? "https://linitx.com/test"
+                  : "https://getic.com/test",
+              }),
+            );
+            store.put({ key, value: JSON.stringify(products) });
+          };
+        };
+      }),
+  );
+}
+
 /**
  * Best-effort state so list/card-heavy screens actually render. The audit still
  * runs if a step fails (e.g. a future copy change), but prints what is missing.
@@ -123,20 +176,28 @@ export async function seedApp(
     }
   });
   await step("open search", () =>
-    page.getByLabel("Add product").first().click({ timeout: 10_000 }),
+    page
+      .getByLabel("Add product")
+      .filter({ visible: true })
+      .first()
+      .click({ timeout: 10_000 }),
   );
   await step("search catalog", async () => {
-    await page
+    const field = page
       .getByPlaceholder("Search by model number or brand...")
-      .fill("CRS326");
+      .filter({ visible: true })
+      .first();
+    await field.fill("CRS326-24S+2Q+RM");
     await page.waitForTimeout(700);
     await page
       .getByLabel(/^Add .* to watchlist/)
+      .filter({ visible: true })
       .first()
       .click({ timeout: 5_000 });
     await page.waitForTimeout(800);
   });
   await step("open product", async () => {
+    await supplyTestQuote(page);
     await page.goto(`${baseUrl}/watchlist`, {
       waitUntil: "load",
       timeout: 60_000,
@@ -144,6 +205,7 @@ export async function seedApp(
     await page.waitForTimeout(600);
     await page
       .getByText("MikroTik CRS326", { exact: false })
+      .filter({ visible: true })
       .first()
       .click({ timeout: 5_000 });
     await page.waitForTimeout(800);
@@ -152,13 +214,22 @@ export async function seedApp(
     page
       .getByRole("button")
       .filter({ hasText: "Set alert at" })
+      .filter({ visible: true })
       .first()
       .click({ timeout: 3_000 }),
   );
   await step("open reminder", () =>
-    page.getByLabel("Remind me").first().click({ timeout: 3_000 }),
+    page
+      .getByLabel("Remind me")
+      .filter({ visible: true })
+      .first()
+      .click({ timeout: 3_000 }),
   );
   await step("save reminder", () =>
-    page.getByLabel("Set reminder").click({ timeout: 3_000 }),
+    page
+      .getByLabel("Set reminder")
+      .filter({ visible: true })
+      .first()
+      .click({ timeout: 3_000 }),
   );
 }

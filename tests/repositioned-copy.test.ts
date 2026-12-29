@@ -29,12 +29,13 @@ describe("repositioned copy", () => {
     expect(src).toContain("CRS804 during a global shortage");
   });
 
-  it("desktop mirrors the onboarding + home copy", () => {
+  it("desktop mirrors the onboarding and product discovery copy", () => {
     expect(read("desktop/src/components/OnboardingModal.tsx")).toContain("Find It Anywhere");
     const home = read("desktop/src/pages/Home.tsx");
-    const empty = read("desktop/src/components/home/HomeEmptyState.tsx");
-    expect(home).toContain("Find it anywhere. Landed to your door.");
-    expect(empty).toContain("Nothing on the radar yet");
+    const discovery = read("desktop/src/components/home/ShoppingShelves.tsx");
+    expect(home).toContain("Search products or model");
+    expect(discovery).toContain("Featured product");
+    expect(discovery).toContain("Your watchlist is empty.");
   });
 
   it("pins the onboarding bodies on both platforms", () => {

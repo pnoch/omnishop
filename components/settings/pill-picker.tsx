@@ -54,14 +54,15 @@ export function PillPicker({
           flexDirection: "row",
           flexWrap: "wrap",
           gap: 8,
-          paddingLeft: 48,
         }}
       >
         {options.map((opt) => (
-          <TouchableOpacity activeOpacity={0.85}
+          <TouchableOpacity
+            activeOpacity={0.85}
             key={opt}
             onPress={() => {
-              if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              if (Platform.OS !== "web")
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onSelect(opt);
             }}
             style={{
@@ -71,15 +72,18 @@ export function PillPicker({
               justifyContent: "center",
               borderRadius: 999,
               backgroundColor:
-                value === opt ? colors.primary : colors.border,
+                value === opt ? colors.foreground : colors.background,
             }}
             accessibilityLabel={`Select ${opt} for ${label}`}
             accessibilityRole="radio"
-            accessibilityState={{ selected: value === opt }}
+            accessibilityState={{
+              checked: value === opt,
+              selected: value === opt,
+            }}
           >
             <Text
               style={{
-                color: value === opt ? "#fff" : colors.foreground,
+                color: value === opt ? colors.background : colors.foreground,
                 fontWeight: "600",
                 fontSize: 13,
               }}

@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { formatLastRefreshed } from "@/lib/last-refreshed";
 import type { Product } from "@/lib/types";
@@ -32,42 +32,36 @@ export function ProductCardFooter({
   onTagPress: (e?: GestureResponderEvent) => void;
   onDeletePress: (e?: GestureResponderEvent) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 500;
   const colorMap = {
     green: colors.successText,
     yellow: colors.warningText,
     red: colors.errorText,
     gray: colors.muted,
   };
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 12,
-        paddingTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0, marginRight: 6 }}>
-        <Text
-          style={{ color: colors.muted, fontSize: 12 }}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          {distributorCount > 0
-            ? `${distributorCount} distributor${distributorCount !== 1 ? "s" : ""} tracked`
-            : "No distributor prices yet"}
-        </Text>
-        <Text
-          style={{ color: colorMap[refreshColorKey], fontSize: 11 }}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          Updated {formatLastRefreshed(product.lastRefreshed)}
-        </Text>
-      </View>
+  const summary = (
+    <>
+      <Text
+        style={{ color: colors.muted, fontSize: 12 }}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        {distributorCount > 0
+          ? `${distributorCount} distributor${distributorCount !== 1 ? "s" : ""} tracked`
+          : "No distributor prices yet"}
+      </Text>
+      <Text
+        style={{ color: colorMap[refreshColorKey], fontSize: 11 }}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        Updated {formatLastRefreshed(product.lastRefreshed)}
+      </Text>
+    </>
+  );
+  const actions = (
+    <>
       {onToggleAlert && (
         <IconActionButton
           name={hasAlert ? "bell.fill" : "bell"}
@@ -88,7 +82,9 @@ export function ProductCardFooter({
           size={16}
           color={acquired ? colors.success : colors.muted}
           onPress={onToggleAcquiredPress}
-          accessibilityLabel={acquired ? "Mark as not acquired" : "Mark as acquired"}
+          accessibilityLabel={
+            acquired ? "Mark as not acquired" : "Mark as acquired"
+          }
           accessibilityState={{ selected: acquired }}
           style={{ marginRight: 4 }}
         />
@@ -109,6 +105,77 @@ export function ProductCardFooter({
         accessibilityLabel="Delete product"
         accessibilityHint="Removes this product from your watchlist"
       />
+    </>
+  );
+
+  if (compact) {
+    return (
+      <View
+        style={{
+          marginTop: 8,
+          paddingTop: 8,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          gap: 2,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+          }}
+        >
+          <Text
+            style={{ color: colors.muted, fontSize: 12, flexShrink: 1 }}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {distributorCount > 0
+              ? `${distributorCount} distributor${distributorCount !== 1 ? "s" : ""} tracked`
+              : "No distributor prices yet"}
+          </Text>
+          <Text
+            style={{
+              color: colorMap[refreshColorKey],
+              fontSize: 11,
+              flexShrink: 0,
+            }}
+            numberOfLines={1}
+          >
+            Updated {formatLastRefreshed(product.lastRefreshed)}
+          </Text>
+        </View>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "flex-end",
+          }}
+        >
+          {actions}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: 8,
+        paddingTop: 4,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+      }}
+    >
+      <View style={{ flex: 1, marginRight: 6, minWidth: 0 }}>
+        {summary}
+      </View>
+      {actions}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { SAMPLE_LISTINGS } from "./sample-data";
 import { PRICE_HISTORY_DAYS } from "@/shared/const";
 import { appendPricePoint, mergePriceHistory } from "@/lib/price-history";
 import { resolvePrice } from "@/lib/price-source";
@@ -67,46 +68,47 @@ export function applyServerPrice(
   };
 }
 
+type ListingTarget = DistributorListing | Pick<DistributorListing, "distributorId" | "productId" | "url">;
+
+export function listingTargets(productId: string, listings: DistributorListing[]): ListingTarget[] {
+  const targets: ListingTarget[] = [...listings];
+  for (const { distributorId, url } of SAMPLE_LISTINGS[productId] ?? []) {
+    if (!listings.some(l => l.distributorId === distributorId)) {
+      targets.push({ productId, distributorId, url });
+    }
+  }
+  return targets;
+}
+
 export function composeLiveListings(
-  seeds: DistributorListing[],
+  seeds: ListingTarget[],
   results: (ServerPriceResult | null)[],
 ): DistributorListing[] {
-  return seeds.map((s, i) => applyServerPrice(s, results[i] ?? null));
+  return seeds.flatMap((seed, i) => {
+    const result = results[i] ?? null;
+    if ("price" in seed) return applyServerPrice(seed, result);
+    const snapshot = result?.snapshot;
+    if (!isFreshPriceSnapshot(snapshot)) return [];
+    return applyServerPrice({
+      ...seed,
+      price: snapshot.price,
+      currency: snapshot.currency,
+      stockStatus: snapshot.stockStatus,
+      lastChecked: new Date(snapshot.fetchedAt).toISOString(),
+      priceHistory: [],
+    }, result);
+  });
 }
 
 export function deriveListingQueries(
   modelNumber: string,
-  listings: DistributorListing[],
+  listings: ListingTarget[],
 ) {
   return listings.map((listing) => ({
-    enabled: listing.priceSource !== "manual" && !isMarketplaceKey(modelNumber),
+    enabled: !("priceSource" in listing && listing.priceSource === "manual") && !isMarketplaceKey(modelNumber),
     queryKey: ["price", listing.distributorId, modelNumber] as const,
     queryFn: () => resolvePrice(listing.distributorId, modelNumber),
     staleTime: PRICE_STALE_TIME_MS,
     retry: 1,
   }));
-}
-
-export function mergeSampleHistory(
-  listings: DistributorListing[],
-  sampleListings: DistributorListing[],
-): DistributorListing[] {
-  return listings.map((l) => {
-    if (l.priceHistory && l.priceHistory.length >= 2) return l;
-    const sample = sampleListings.find(
-      (s) => s.distributorId === l.distributorId,
-    );
-    if (!sample) return l;
-    if (l.priceHistory && l.priceHistory.length === 1) {
-      return {
-        ...l,
-        priceHistory: mergePriceHistory(
-          l.priceHistory,
-          sample.priceHistory ?? [],
-          PRICE_HISTORY_DAYS,
-        ),
-      };
-    }
-    return { ...l, priceHistory: [...(sample.priceHistory ?? [])] };
-  });
 }

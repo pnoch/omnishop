@@ -19,7 +19,6 @@ import {
   updateSettings,
 } from "@/lib/storage";
 import { clampSelection, defaultAlertTarget } from "@/lib/concierge";
-import { SAMPLE_LISTINGS, freshenSampleListings } from "@/lib/sample-data";
 import { getCountry } from "@shared/countries";
 import { PRODUCT_CATALOG, searchCatalog } from "@shared/catalog";
 import type { Forwarder, Product } from "@/lib/types";
@@ -30,19 +29,11 @@ const RESULT_LIMIT = 15;
 type CatalogEntry = (typeof PRODUCT_CATALOG)[number];
 
 function toProduct(entry: CatalogEntry): Product {
-  const now = new Date().toISOString();
   return {
     ...entry,
-    addedAt: now,
-    // The sample listings are fresh; without this the detail falls back to
-    // "Last refreshed: Never" until the first live query returns.
-    lastRefreshed: now,
+    addedAt: new Date().toISOString(),
     isWatched: true,
-    // Seed the known sample listings so the first screen shows prices and
-    // stock instead of "0 distributors / No data" until a live refresh lands.
-    listings: SAMPLE_LISTINGS[entry.id]
-      ? freshenSampleListings(SAMPLE_LISTINGS[entry.id]!)
-      : [],
+    listings: [],
     tags: [],
   };
 }

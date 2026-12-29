@@ -12,17 +12,19 @@ import { recordRecent, type CatalogSort } from "../components/search-chrome";
 type CatalogProduct = (typeof PRODUCT_CATALOG)[number];
 
 export function useCatalogSearch({
+  initialQuery = "",
   reloadKey,
   focusOnLoad = true,
   onAdded,
   onDiscovered,
 }: {
+  initialQuery?: string;
   reloadKey?: unknown;
   focusOnLoad?: boolean;
   onAdded?: (product: CatalogProduct) => void;
   onDiscovered?: (productId: string) => void;
 } = {}) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [searchTagIds, setSearchTagIds] = useState<string[]>([]);
   const [searchTagMode, setSearchTagMode] = useState<"any" | "all">("any");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);

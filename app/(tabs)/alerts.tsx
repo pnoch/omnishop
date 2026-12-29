@@ -22,7 +22,6 @@ import { useCriterionWatches } from "@/hooks/use-criterion-watches";
 import { useAlertEditDraft } from "@/hooks/use-alert-edit-draft";
 import { AlertsHeader } from "@/components/alerts/alerts-header";
 import { NotificationPermissionBanner } from "@/components/alerts/notification-permission-banner";
-import { AlertsFab } from "@/components/alerts/alerts-fab";
 import { CriterionWatchesSection } from "@/components/alerts/criterion-watches-section";
 import { AlertsListHeader } from "@/components/alerts/alerts-list-header";
 import { AlertsListEmpty } from "@/components/alerts/alerts-list-empty";
@@ -100,6 +99,7 @@ export default function AlertsScreen() {
   return (
     <ScreenContainer>
       <AlertsHeader
+        onAdd={activeTab === "notifications" ? undefined : () => router.push("/search")}
         onRestockWatches={() => {
           if (Platform.OS !== "web")
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -123,7 +123,7 @@ export default function AlertsScreen() {
           updateCellsBatchingPeriod={50}
           removeClippedSubviews
           contentContainerStyle={{
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingBottom: 96 + insets.bottom,
             flexGrow: 1,
           }}
@@ -176,7 +176,7 @@ export default function AlertsScreen() {
           updateCellsBatchingPeriod={50}
           removeClippedSubviews
           contentContainerStyle={{
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingBottom: 96 + insets.bottom,
             flexGrow: 1,
           }}
@@ -312,12 +312,6 @@ export default function AlertsScreen() {
         productName={snoozeTarget ? getProductName(snoozeTarget.productId) : ""}
         onSelect={handleApplySnooze}
         onClose={closeSnooze}
-      />
-
-      <AlertsFab
-        visible={activeTab !== "notifications"}
-        bottomInset={insets.bottom}
-        onPress={() => router.push("/search")}
       />
 
       <PriceAlertModal

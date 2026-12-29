@@ -45,10 +45,12 @@ export function ProductHeader({
       </button>
 
       {/* Product Header */}
-      <div className="flex items-start gap-4">
-        <ProductImage productId={product.id} size={96} />
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">{product.name}</h1>
+      <div className="flex flex-col items-start gap-5 rounded-3xl bg-white p-5 shadow-sm sm:flex-row dark:bg-gray-800">
+        <div className="grid w-full shrink-0 place-items-center rounded-2xl bg-gray-50 py-3 sm:w-48 dark:bg-gray-900">
+          <ProductImage productId={product.id} size={156} />
+        </div>
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {product.brand} · {product.category} · {product.modelNumber}
           </p>
@@ -107,21 +109,21 @@ export function ProductHeader({
 
       {/* Stats row — mobile's ProductInfoCard shows Distributors / In Stock /
           Best Price; desktop only had the Best Price card. */}
-      <div className="grid grid-cols-3 gap-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+      <div className="grid grid-cols-2 gap-4 rounded-2xl bg-gray-100 p-4 sm:grid-cols-[2fr_1fr_1fr] dark:bg-gray-800">
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Distributors</p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">Distributors</p>
           <p className="text-xl font-bold">{visibleListings.length}</p>
         </div>
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">In Stock</p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">In Stock</p>
           <p className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
             {visibleListings.filter((l) => l.stockStatus === "in_stock").length}
           </p>
         </div>
-        <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Best Price</p>
-          <p className="text-xl font-bold text-brand-600 dark:text-brand-300">
-            {best ? formatPrice(best.price, best.currency) : "N/A"}
+        <div className="order-first col-span-2 sm:col-span-1">
+          <p className="text-xs text-gray-600 dark:text-gray-300">Best Price · Before shipping</p>
+          <p className="text-xl font-bold text-brand-700 dark:text-brand-300">
+            {best ? formatPrice(best.price, best.currency) : "Price unavailable"}
           </p>
         </div>
       </div>

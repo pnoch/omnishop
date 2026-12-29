@@ -112,6 +112,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("useProductDetailData", () => {
+  it("shows the bundled switch photo offline without invoking image enrichment", async () => {
+    const id = "mikrotik-crs804-4ddq-hrm";
+    const { result } = setup({ id, product: { ...product, id } });
+    await waitFor(() =>
+      expect(result.current.productImage).toMatch(/^data:image\/webp/),
+    );
+    expect(mocks.fetchImage).not.toHaveBeenCalled();
+  });
   it("paints local data and then enriches insight and image", async () => {
     const { result } = setup();
 

@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import {
   deliveryFilters,
   billedWeight,
@@ -75,6 +75,10 @@ export function ProductDetail() {
   const [deliveryFilter, setDeliveryFilter] = useState<DeliveryFilter>("all");
   const summaryRef = useRef<HTMLDivElement>(null);
   const [historyFor, setHistoryFor] = useState<DistributorListing | null>(null);
+  const viewedId = product?.id;
+  useEffect(()=>{
+    if(viewedId && viewedId===id)void storage.recordRecentProduct(viewedId).catch(()=>{});
+  },[viewedId,id]);
 
   const {
     visibleListings,
@@ -169,7 +173,7 @@ export function ProductDetail() {
   const savedParcel =
     destination?.parcelEstimates?.[parcelKey(destination, product.id)];
   return (
-    <div className="p-6 space-y-6 max-w-4xl">
+    <div className="mx-auto p-4 sm:p-6 space-y-5 max-w-5xl">
       {toast && (
         <div
           role="status"

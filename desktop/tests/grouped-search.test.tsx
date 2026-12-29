@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, renderHook } from "@testing-library/react";
 import { useSearchData } from "../src/hooks/use-search-data";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Routes, Route } from "react-router";
+import { SearchModal } from "../src/components/SearchModal";
 import { it, expect, vi } from "vitest";
 import { Search } from "../src/pages/Search";
 it("never exposes the previous model under an edited query", () => {
@@ -25,8 +26,15 @@ it("never exposes the previous model under an edited query", () => {
   h.rerender("cheap 24-port 10G switch");
   expect(seen).not.toContain("CRS804-4DDQ-hRM");
 });
+const api = vi.hoisted(() => ({
+  add: vi.fn(async () => true),
+  update: vi.fn(async (patch: object) => ({ ...patch })),
+  cache: vi.fn(async () => []),
+}));
 vi.mock("../src/storage", () => ({
   storage: {
+    addToWatchlist: api.add,
+    updateSettings: api.update,
     getSettings: async () => ({ displayCurrency: "EUR", shipToCountry: "TH" }),
     getWatchlist: async () => [],
     getDiscoveredProducts: async () => [],
@@ -35,6 +43,19 @@ vi.mock("../src/storage", () => ({
 vi.mock("../src/lib/trpc", () => ({
   createTRPCClient: () => ({
     products: {
+      searchWeb: {
+        mutate: async () => ({
+          kind: "results",
+          links: [
+            {
+              title: "Another switch",
+              host: "example.com",
+              url: "https://example.com/switch",
+            },
+          ],
+        }),
+      },
+      cachedOffers: { query: api.cache },
       searchRrr: {
         query: async () => ({
           kind: "results",
@@ -73,6 +94,68 @@ vi.mock("../src/lib/trpc", () => ({
     },
   }),
 }));
+it("focuses a linked single model, checks prices on demand and opens a saved heart", async () => {
+  render(
+    <MemoryRouter initialEntries={["/search?q=CRS804-4DDQ-hRM&focus=1"]}>
+      <Routes>
+        <Route path="/search" element={<Search />} />
+        <Route path="/product/:id" element={<p>Saved detail</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const input = screen.getByLabelText("Search products");
+  expect(input).toHaveValue("CRS804-4DDQ-hRM");
+  expect(await screen.findByRole("heading", { name: "1 model" })).toBeVisible();
+  expect(input).toHaveFocus();
+  expect(
+    screen.getByAltText("MikroTik CRS804-4DDQ-hRM").closest("article"),
+  ).toHaveClass("col-span-full");
+  expect(api.cache).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Compare offers for CRS804-4DDQ-hRM" }),
+  );
+  expect(await screen.findByText(/No recent in-stock prices/)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: /Add MikroTik CRS804.* to watchlist/ }),
+  );
+  expect(api.add).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "mikrotik-crs804-4ddq-hrm" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Open saved MikroTik CRS804/ }),
+  );
+  expect(screen.getByText("Saved detail")).toBeVisible();
+});
+it("continues quick search into a responsive catalog grid with full-width expansion", async () => {
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<SearchModal open onClose={() => {}} />} />
+        <Route path="/search" element={<Search />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText(/Search products by name/), {
+    target: { value: "Switch" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Open full search" }));
+  expect(screen.getByLabelText("Search products")).toHaveValue("Switch");
+  const cards = screen.getAllByRole("article");
+  expect(cards.length).toBeGreaterThan(1);
+  expect(cards[0].parentElement).toHaveClass("grid");
+  expect(cards[0]).not.toHaveClass("col-span-full");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Search the web with Brave" }),
+  );
+  expect(
+    (await screen.findByText(/Another switch/)).closest("article"),
+  ).toHaveClass("col-span-full");
+  fireEvent.click(
+    screen.getAllByRole("button", { name: /Compare offers for/ })[0],
+  );
+  expect(cards[0]).toHaveClass("col-span-full");
+  expect(await screen.findByText(/No recent in-stock prices/)).toBeVisible();
+});
 it("shows which query found a refurbished listing", async () => {
   render(
     <MemoryRouter>
@@ -110,6 +193,19 @@ it("groups OEM offers, retaining individual review actions and delivery charges"
   expect(screen.getAllByText("Review RRR listing")).toHaveLength(2);
   fireEvent.change(screen.getByLabelText("Delivery charges for Motor one"), {
     target: { value: "50" },
+  });
+  expect(button.closest("article")).toHaveClass("col-span-full");
+  const ship = screen.getByLabelText("Ship to country");
+  expect(ship).toHaveValue("TH");
+  fireEvent.change(ship, { target: { value: "SG" } });
+  expect(await screen.findByText(/Manual estimate .* to SG/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Display currency"), {
+    target: { value: "USD" },
+  });
+  expect(await screen.findAllByText(/≈ .* USD/)).toHaveLength(2);
+  expect(api.update).toHaveBeenLastCalledWith({
+    shipToCountry: "SG",
+    displayCurrency: "USD",
   });
   fireEvent.click(button);
   fireEvent.click(button);

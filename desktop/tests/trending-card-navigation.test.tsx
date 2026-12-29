@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import { TrendingSection } from "../src/components/TrendingSection";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   addToWatchlist: vi.fn(),
 }));

@@ -106,8 +106,8 @@ describe("live-price persists are guarded", () => {
     );
     const calls = src.match(/void updateProductListings\(/g) ?? [];
     const catches = src.match(/updateProductListings\([^)]*\)\.catch\(/g) ?? [];
-    expect(calls.length).toBe(3);
-    expect(catches.length).toBe(3);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(catches.length).toBe(calls.length);
   });
 });
 

@@ -13,6 +13,7 @@ const themeColors = {
   muted: { light: "#64748B", dark: "#94A3B8" },
   border: { light: "#E2E8F0", dark: "#1E2D4A" },
   success: { light: "#00C896", dark: "#00C896" },
+  hero: { light: "#073B33", dark: "#073B33" },
   warning: { light: "#F59E0B", dark: "#FBBF24" },
   error: { light: "#EF4444", dark: "#F87171" },
   card: { light: "#FFFFFF", dark: "#161E33" },

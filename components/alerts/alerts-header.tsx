@@ -1,20 +1,25 @@
 import { Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { Heading } from "@/components/ui/heading";
+import { AlertsFab } from "./alerts-fab";
 
 export function AlertsHeader({
   onRestockWatches,
+  onAdd,
 }: {
+  onAdd?: () => void;
   onRestockWatches: () => void;
 }) {
   const colors = useColors();
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
+    <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
       <View
         style={{
           flexDirection: "row",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: 8,
+          flexWrap: "wrap",
         }}
       >
         <Heading
@@ -22,10 +27,9 @@ export function AlertsHeader({
           numberOfLines={1}
           style={{
             color: colors.foreground,
-            fontSize: 23,
-            fontWeight: "700",
-            flexShrink: 1,
-            marginRight: 8,
+            fontSize: 28,
+            fontWeight: "800",
+            marginRight: "auto",
           }}
         >
           Alerts
@@ -35,21 +39,23 @@ export function AlertsHeader({
           accessibilityLabel="Restock Watches"
           accessibilityRole="button"
           onPress={onRestockWatches}
-          hitSlop={8}
           style={{
             paddingHorizontal: 12,
             paddingVertical: 6,
             minHeight: 44,
             justifyContent: "center",
-            borderRadius: 16,
-            backgroundColor: colors.primary,
+            borderRadius: 22,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
             flexShrink: 0,
           }}
         >
-          <Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>
+          <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}>
             Restock watches
           </Text>
         </TouchableOpacity>
+        {onAdd && <AlertsFab onPress={onAdd} />}
       </View>
     </View>
   );

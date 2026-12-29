@@ -3,13 +3,13 @@ import { NavLink, useLocation } from "react-router";
 import { storage } from "../storage";
 import { countOpenAlerts } from "../../../lib/alert-state";
 import {
-  LayoutDashboard,
-  List,
+  House,
+  Heart,
   Bell,
   BellRing,
   Search,
   Settings,
-  BarChart3,
+  ShoppingBag,
   Activity,
   Building2,
   ClipboardList,
@@ -20,16 +20,20 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Home" },
-  { to: "/watchlist", icon: List, label: "Watchlist" },
+  { to: "/", icon: House, label: "Home" },
+  { to: "/search", icon: Search, label: "Search" },
+  { to: "/watchlist", icon: Heart, label: "Saved" },
   { to: "/alerts", icon: Bell, label: "Alerts" },
   { to: "/drops", icon: TrendingDown, label: "Drops" },
   { to: "/restock-watches", icon: BellRing, label: "Restock Watches" },
-  { to: "/search", icon: Search, label: "Search" },
   { to: "/rates", icon: DollarSign, label: "Rates" },
   { to: "/stats", icon: LineChart, label: "Stats" },
   { to: "/health", icon: Activity, label: "Health" },
-  { to: "/distributor-analysis", icon: Building2, label: "Distributor Analysis" },
+  {
+    to: "/distributor-analysis",
+    icon: Building2,
+    label: "Distributor Analysis",
+  },
   { to: "/sourcing", icon: PackageSearch, label: "Sourcing" },
   { to: "/build-order", icon: ClipboardList, label: "Plan Order" },
   { to: "/settings", icon: Settings, label: "Settings" },
@@ -71,17 +75,18 @@ export function Sidebar() {
   return (
     <aside className="flex flex-col w-16 lg:w-56 h-screen bg-surface-light dark:bg-surface-dark border-r border-gray-200 dark:border-gray-700 shadow-sm shrink-0">
       <div className="flex items-center gap-2 px-4 h-16 shrink-0 border-b border-gray-200 dark:border-gray-700">
-        <BarChart3 className="w-6 h-6 text-brand-600 shrink-0" />
-        <span className="hidden lg:block font-semibold text-sm truncate">
+        <ShoppingBag className="w-8 h-8 p-1.5 rounded-xl bg-brand-600 text-white shrink-0" />
+        <span className="hidden lg:block font-bold tracking-tight text-lg truncate">
           OmniShop
         </span>
       </div>
-      <nav className="flex-1 py-3 space-y-0.5 px-1.5">
+      <nav className="flex-1 overflow-y-auto py-3 space-y-0.5 px-1.5">
         {navItems.map(({ to, icon: Icon, label }) => (
           <div key={to} className="relative group">
             <NavLink
               to={to}
               aria-label={label}
+              title={label}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg border-l-[3px] transition-colors duration-150 ${
                   isActive
@@ -98,9 +103,6 @@ export function Sidebar() {
                 </span>
               )}
             </NavLink>
-            <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap rounded-md bg-gray-900 text-white text-xs px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-500 lg:hidden z-50">
-              {label}
-            </span>
           </div>
         ))}
       </nav>

@@ -7,6 +7,7 @@ import { Search } from "../src/pages/Search";
 import { Watchlist } from "../src/pages/Watchlist";
 
 const mockStorage = vi.hoisted(() => ({
+  recordRecentProduct: vi.fn(async () => {}),
   getWatchlist: vi.fn(),
   getSettings: vi.fn(),
   getFxHistory: vi.fn(),
@@ -129,6 +130,13 @@ describe("desktop parity pages", () => {
       </QueryClientProvider>,
     );
     await screen.findByText(/2 products tracked/);
+    expect(screen.getByRole("heading", { name: "Saved" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Import CSV")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    expect(screen.getByLabelText("Import CSV")).toBeVisible();
+    expect(screen.queryByLabelText("In stock only")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.getByLabelText("In stock only")).toBeVisible();
     expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
 
     fireEvent.click(
@@ -164,7 +172,7 @@ describe("desktop parity pages", () => {
       target: { value: "CRS804" },
     });
     await waitFor(() => {
-      expect(screen.getByText(/result/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", {name: /^\d+ models?$/})).toBeInTheDocument();
     });
   });
 });

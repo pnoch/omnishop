@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Card } from "@/components/ui/card";
+import { AlertProduct } from "./alert-product";
 import { BackOrderReminder } from "@/lib/types";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -40,13 +41,7 @@ export const StockWatchCard = memo(function StockWatchCard({
         borderColor: colors.warningText + "44",
       }}
     >
-      <Text
-        style={{ color: colors.foreground, fontWeight: "600", fontSize: 14 }}
-        numberOfLines={1}
-        ellipsizeMode="tail"
-      >
-        {watch.productName}
-      </Text>
+      <AlertProduct productId={watch.productId} name={watch.productName}>
       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4, gap: 5 }}>
         <IconSymbol name="globe" size={13} color={colors.muted} />
         <Text
@@ -56,11 +51,11 @@ export const StockWatchCard = memo(function StockWatchCard({
         >
           {watch.distributorName}
         </Text>
-        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusColor }} />
-        <Text style={{ color: statusColor, fontSize: 12, fontWeight: "600" }} numberOfLines={1}>
+      </View>
+        <Text style={{ color: statusColor, fontSize: 12, fontWeight: "600" }}>
           {statusLabel}
         </Text>
-      </View>
+      </AlertProduct>
 
       <View
         style={{

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { BackOrderReminder } from "@/lib/types";
 import { useColors } from "@/hooks/use-colors";
 import { Card } from "@/components/ui/card";
+import { AlertProduct } from "./alert-product";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 
 type ReminderCardProps = {
@@ -31,14 +32,8 @@ export const ReminderCard = memo(function ReminderCard({
         borderColor: isPast ? colors.warning + "44" : colors.border,
       }}
     >
-      <Text
-        style={{ color: colors.foreground, fontWeight: "600", fontSize: 14 }}
-        numberOfLines={1}
-        ellipsizeMode="tail"
-      >
-        {reminder.productName}
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4, gap: 5 }}>
+      <AlertProduct productId={reminder.productId} name={reminder.productName}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 4, gap: 5 }}>
         <IconSymbol
           name="calendar"
           size={13}
@@ -72,12 +67,14 @@ export const ReminderCard = memo(function ReminderCard({
       >
         {reminder.distributorName}
       </Text>
+      </AlertProduct>
 
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
+          flexWrap: "wrap",
           marginTop: 4,
           borderTopWidth: 1,
           borderTopColor: colors.border,

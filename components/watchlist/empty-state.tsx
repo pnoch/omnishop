@@ -149,7 +149,7 @@ export function EmptyState({
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onAddProduct();
           }}
-          accessibilityLabel="Add product"
+          accessibilityLabel="Browse products to add"
           accessibilityRole="button"
         >
           <Text style={{ color: "#fff", fontWeight: "600", fontSize: 15 }}>

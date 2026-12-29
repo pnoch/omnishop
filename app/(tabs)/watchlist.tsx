@@ -1,6 +1,5 @@
 
-import { Animated, Platform } from "react-native";
-import * as Haptics from "expo-haptics";
+import { Animated } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { WatchlistFilterPanel } from "@/components/watchlist/watchlist-filter-panel";
@@ -10,7 +9,7 @@ import { WatchlistSheets } from "@/components/watchlist/watchlist-sheets";
 import { WatchlistSectionList } from "@/components/watchlist/watchlist-section-list";
 import { isAcquired } from "@/lib/acquired";
 import { useWatchlistScreen } from "@/hooks/use-watchlist-screen";
-import { WatchlistHeader } from "@/components/watchlist/watchlist-header";
+import { WatchlistHeader, WatchlistActions } from "@/components/watchlist/watchlist-header";
 import { EmptyState } from "@/components/watchlist/empty-state";
 
 // The header content lives in the list's ListHeaderComponent so it scrolls
@@ -87,7 +86,7 @@ export default function WatchlistScreen() {
     tagCounts,
     toggleTagFilter,
     activeFilterCount,
-    filtersExpanded,
+    filtersManual,
     clearAllFilters,
   } = filters;
   const {
@@ -106,10 +105,20 @@ export default function WatchlistScreen() {
   } = remove;
 
   if (!loaded) return <WatchlistLoadingSkeleton />;
+  const filtersExpanded = filtersManual ?? false;
 
   const listHeader = (
 
           <WatchlistListHeader
+            actions={<WatchlistActions
+              watchlistLength={watchlist.length}
+              isRefreshingAny={isRefreshingAny}
+              checking={checking}
+              checkProgress={checkProgress}
+              onAnalysis={() => router.push("/distributor-analysis")}
+              onRefresh={handleRefreshAll}
+              onCheckNow={handleCheckNow}
+            />}
             watchlistLength={watchlist.length}
             summary={summary}
             displayCurrency={displayCurrency}
@@ -136,11 +145,7 @@ export default function WatchlistScreen() {
             }}
             onSortMenuToggle={() => setSortMenuOpen((v) => !v)}
             filtersExpanded={filtersExpanded}
-            onToggleFilters={() => {
-              if (Platform.OS !== "web")
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setFiltersManual((v) => !(v ?? activeFilterCount > 0));
-            }}
+            onToggleFilters={() => setFiltersManual(!filtersExpanded)}
             activeFilterCount={activeFilterCount}
             offline={connection.status === "offline"}
             queuedCount={queuedCount}
@@ -214,12 +219,6 @@ export default function WatchlistScreen() {
           selectedCount={selectedIds.size}
           watchlistLength={watchlist.length}
           filteredCount={filteredWatchlist.length}
-          isRefreshingAny={isRefreshingAny}
-          checking={checking}
-          checkProgress={checkProgress}
-          onAnalysis={() => router.push("/distributor-analysis")}
-          onRefresh={handleRefreshAll}
-          onCheckNow={handleCheckNow}
           onAdd={() => router.push("/search")}
           onImport={handleImportCsv}
           onBulkDelete={handleBulkDelete}

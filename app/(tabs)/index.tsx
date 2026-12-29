@@ -11,7 +11,6 @@ import {
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 
-
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useSettings } from "@/lib/settings-provider";
@@ -20,7 +19,8 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useConnection } from "@/hooks/use-connection";
 import { useMonitoringHealth } from "@/hooks/use-monitoring-health";
 import { useHomeData } from "@/hooks/use-home-data";
-import { HomeHeader } from "@/components/home/home-header";
+import { ActivityHeader, HomeHeader } from "@/components/home/home-header";
+import { ShoppingShelves } from "@/components/home/shopping-shelves";
 import { NotificationPermissionBanner } from "@/components/alerts/notification-permission-banner";
 import { HomeFeed } from "@/components/home/home-feed";
 import { HomeLoadingSkeleton } from "@/components/home/home-loading-skeleton";
@@ -83,7 +83,10 @@ export default function HomeScreen() {
         await loadData();
       } catch (e) {
         log.error("[Home] re-arm failed", e);
-        showAlert("Re-arm failed", "We couldn't re-arm that alert. Please try again.");
+        showAlert(
+          "Re-arm failed",
+          "We couldn't re-arm that alert. Please try again.",
+        );
         return;
       }
       if (Platform.OS !== "web")
@@ -93,11 +96,14 @@ export default function HomeScreen() {
   );
 
   const greeting = useMemo(() => greetingFor(new Date().getHours()), []);
+  const search = () =>
+    router.push({ pathname: "/search", params: { focus: "1" } });
 
   return (
-    <ScreenContainer>
-      <ScrollView showsVerticalScrollIndicator={true}
-        contentContainerStyle={{ paddingBottom: 24 }}
+    <ScreenContainer style={{ backgroundColor: colors.surface }}>
+      <ScrollView
+        showsVerticalScrollIndicator={true}
+        contentContainerStyle={{ paddingBottom: 112 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -107,17 +113,22 @@ export default function HomeScreen() {
         }
       >
         <HomeHeader
-          greeting={greeting}
-          connectionStatus={connection.status}
           onOpenSettings={() => router.push("/(tabs)/settings")}
-          onOpenProfile={() => router.push("/you")}
-          onAddProduct={() => router.push("/search")}
+          onOpenAlerts={() => router.push("/(tabs)/alerts")}
+          onAddProduct={search}
           monitoring={monitoring}
           monitoringDismissed={monitoringDismissed}
           onDismissMonitoring={() => setMonitoringDismissed(true)}
         />
 
-        <NotificationPermissionBanner />
+        {loaded && !loadError && (
+          <ShoppingShelves
+            watchlist={watchlist}
+            currency={displayCurrency}
+            reload={loadData}
+            onViewProduct={handleViewProduct}
+          />
+        )}
 
         {!loaded ? (
           <HomeLoadingSkeleton />
@@ -136,12 +147,30 @@ export default function HomeScreen() {
                   borderColor: colors.error + "22",
                 }}
               >
-                <IconSymbol name="exclamationmark.triangle.fill" size={24} color={colors.errorText} />
+                <IconSymbol
+                  name="exclamationmark.triangle.fill"
+                  size={24}
+                  color={colors.errorText}
+                />
               </View>
-              <Text style={{ color: colors.foreground, fontWeight: "600", marginTop: 12, textAlign: "center" }}>
+              <Text
+                style={{
+                  color: colors.foreground,
+                  fontWeight: "600",
+                  marginTop: 12,
+                  textAlign: "center",
+                }}
+              >
                 Couldn&apos;t load watchlist
               </Text>
-              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, textAlign: "center" }}>
+              <Text
+                style={{
+                  color: colors.muted,
+                  fontSize: 12,
+                  marginTop: 4,
+                  textAlign: "center",
+                }}
+              >
                 {loadError}
               </Text>
               <TouchableOpacity
@@ -161,117 +190,102 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        ) : watchlist.length === 0 ? (
-          <View className="px-5">
-            <View className="bg-surface rounded-2xl p-8 items-center border border-border">
-              <View
-                style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: 36,
-                  backgroundColor: colors.primary + "14",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: colors.primary + "22",
-                }}
-              >
-                <IconSymbol
-                  name="magnifyingglass"
-                  size={36}
-                  color={colors.primaryText}
-                />
-              </View>
-              <Text className="text-foreground font-semibold mt-4 text-base">
-                Nothing on the radar yet
-              </Text>
-              <Text className="text-muted text-sm text-center mt-1 px-2">
-                Tap + and paste a model number — we&apos;ll check all {DISTRIBUTORS.length} distributors and alert you the moment it&apos;s in stock.
-              </Text>
-              <View
-                style={{
-                  backgroundColor: colors.background,
-                  borderRadius: 12,
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  marginTop: 14,
-                  borderWidth: 1,
-                  borderColor: colors.primary + "22",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <IconSymbol name="lightbulb.fill" size={16} color={colors.warningText} />
-                <Text style={{ color: colors.muted, fontSize: 12, flex: 1 }}>
-                  Try: RTX 4090, Pi 5, CRS326, or U7 Pro Max
-                </Text>
-              </View>
-              <TouchableOpacity activeOpacity={0.85}
-                accessibilityLabel="Add your first product"
-                accessibilityRole="button"
-                style={{
-                  backgroundColor: colors.primary,
-                  borderRadius: 20,
-                  paddingHorizontal: 24,
-                  paddingVertical: 12,
-                  marginTop: 16,
-                }}
-                onPress={() => {
-                  if (Platform.OS !== "web")
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  router.push("/search");
-                }}
-              >
-                <Text style={{ color: "#fff", fontWeight: "600" }}>
-                  Add your first product
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity activeOpacity={0.7}
-                accessibilityLabel="Pick popular products to track"
-                accessibilityRole="button"
-                style={{
-                  borderWidth: 1,
-                  borderColor: colors.primary + "44",
-                  borderRadius: 20,
-                  paddingHorizontal: 20,
-                  paddingVertical: 10,
-                  minHeight: 44,
-                  justifyContent: "center",
-                  marginTop: 10,
-                }}
-                onPress={() => {
-                  if (Platform.OS !== "web")
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  router.push("/welcome");
-                }}
-              >
-                <Text style={{ color: colors.primaryText, fontWeight: "600", fontSize: 13 }}>
-                  Pick popular products
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
         ) : (
           <>
-            <HomeStats
-              watchlist={watchlist}
-              alertCount={alerts.filter((alert) => !alert.triggeredAt).length}
+            <ActivityHeader
+              greeting={greeting}
+              connectionStatus={connection.status}
+              onOpenSettings={() => router.push("/(tabs)/settings")}
+              onOpenProfile={() => router.push("/you")}
             />
+            <NotificationPermissionBanner />
+            {watchlist.length === 0 ? (
+              <View className="px-5">
+                <View className="bg-surface rounded-2xl p-8 items-center border border-border">
+                  <Text className="text-foreground font-semibold text-base">
+                    Start your watchlist
+                  </Text>
+                  <Text className="text-muted text-sm text-center mt-1 px-2">
+                    Search by model number to track prices and stock across{" "}
+                    {DISTRIBUTORS.length} distributors.
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    accessibilityLabel="Add your first product"
+                    accessibilityRole="button"
+                    style={{
+                      backgroundColor: colors.primary,
+                      borderRadius: 20,
+                      paddingHorizontal: 24,
+                      paddingVertical: 12,
+                      marginTop: 16,
+                    }}
+                    onPress={() => {
+                      if (Platform.OS !== "web")
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      search();
+                    }}
+                  >
+                    <Text style={{ color: "#fff", fontWeight: "600" }}>
+                      Add your first product
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    accessibilityLabel="Pick popular products to track"
+                    accessibilityRole="button"
+                    style={{
+                      borderWidth: 1,
+                      borderColor: colors.primary + "44",
+                      borderRadius: 20,
+                      paddingHorizontal: 20,
+                      paddingVertical: 10,
+                      minHeight: 44,
+                      justifyContent: "center",
+                      marginTop: 10,
+                    }}
+                    onPress={() => {
+                      if (Platform.OS !== "web")
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      router.push("/welcome");
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: colors.primaryText,
+                        fontWeight: "600",
+                        fontSize: 13,
+                      }}
+                    >
+                      Pick popular products
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <>
+                <HomeStats
+                  watchlist={watchlist}
+                  alertCount={
+                    alerts.filter((alert) => !alert.triggeredAt).length
+                  }
+                />
 
-            <HomeFeed
-              feedItems={feedItems}
-              productNames={productNames}
-              onViewProduct={handleViewProduct}
-              onRearm={handleRearm}
-            />
+                <HomeFeed
+                  feedItems={feedItems}
+                  productNames={productNames}
+                  onViewProduct={handleViewProduct}
+                  onRearm={handleRearm}
+                />
 
-            <HomeWatchlistPreview
-              watchlist={watchlist}
-              displayCurrency={displayCurrency}
-              onViewProduct={handleViewProduct}
-              onViewAll={() => router.push("/(tabs)/watchlist")}
-            />
+                <HomeWatchlistPreview
+                  watchlist={watchlist}
+                  displayCurrency={displayCurrency}
+                  onViewProduct={handleViewProduct}
+                  onViewAll={() => router.push("/(tabs)/watchlist")}
+                />
+              </>
+            )}
           </>
         )}
       </ScrollView>
