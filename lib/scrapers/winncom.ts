@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import type { Element } from "domhandler";
 import { DistributorParser, ScrapeResult } from "./types";
 import {
   fetchWithParser,
@@ -6,8 +7,48 @@ import {
   findPriceElement,
   inferStockStatus,
   modelMismatch,
+  matchesModel,
 } from "./utils";
 import { getTaxRate } from "../tax";
+
+function parsePrestaCard(
+  $: cheerio.CheerioAPI,
+  url: string,
+  model?: string,
+): ScrapeResult | null {
+  let cardEl: Element | null = null;
+  $("article.product-miniature").each((_, el) => {
+    if (cardEl) return;
+    const $card = $(el);
+    const sku = $card.attr("data-sap-id-product")?.trim() ?? "";
+    if (sku ? matchesModel(sku, model ?? "") : !model)
+      cardEl = el;
+  });
+  if (!cardEl) return null;
+  const $card = $(cardEl);
+  const $price = $card.find(".product-miniature__price").first();
+  if (!$price.length) return null;
+  const price = parsePriceFromText($price.text());
+  if (!price) return null;
+  const stockText = $card
+    .find(".js-sap-stock-total, .ps-sap-stock")
+    .first()
+    .text();
+  const href = $card.find("a.product-miniature__link").first().attr("href");
+  let productUrl = url;
+  try {
+    if (href) productUrl = new URL(href, url).toString();
+  } catch {
+    // Keep the search URL when the card link is unreadable.
+  }
+  return {
+    price,
+    currency: "USD",
+    stockStatus: inferStockStatus(stockText),
+    url: productUrl,
+    taxRate: getTaxRate("United States"),
+  };
+}
 
 function parseHtml(
   html: string,
@@ -15,6 +56,9 @@ function parseHtml(
   model?: string,
 ): ScrapeResult | null {
   const $ = cheerio.load(html);
+
+  if ($("article.product-miniature").length > 0)
+    return parsePrestaCard($, url, model);
 
   // Price-only selectors. Do NOT include product *link* elements or the bare
   // `.nobr` class here: on Winncom `.nobr itcode` is the model-code cell, so

@@ -636,13 +636,22 @@ describe("classifyFetchStatus anti-bot markers", () => {
   });
 
   it("does not flag a healthy page with a benign Cloudflare script tag", () => {
-    // Real storefronts embed the precursor script and a reCAPTCHA site key on
-    // normal pages; treating those as blocks made every fetch look blocked.
+    // Real storefronts embed the precursor script, the jsd script and a
+    // reCAPTCHA site key on normal pages; treating those as blocks made every
+    // fetch look blocked.
     const healthy =
       '<html><body><script src="/cdn-cgi/challenge-platform/scripts/precursor/main.js"></script>' +
-      '<script>var cfg = { captcha_setkey: "6LdGN_sgAAAAAGYFg1lmVoakQ8QXxbhWqZ1GpYaJ" };</script>' +
+      '<script>(function(){var u="/cdn-cgi/challenge-platform/scripts/jsd/main.js";})();</script>' +
+      '<script>var cfg = { captcha_setkey: "6LdGN_sgAAAAAGYFg1lmVoakQ8QXxbhWqZ1GpYaJ", note: "Just a moment" };</script>' +
       "<h1>MikroTik CRS326</h1><span class=\"price\">$499</span></body></html>";
     expect(classifyFetchStatus(healthy, 200)).toBe("ok");
+  });
+
+  it("still classifies a challenge page that loads the jsd script as blocked", () => {
+    const challenge =
+      '<html><head><title>Just a moment...</title></head><body>' +
+      '<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>';
+    expect(classifyFetchStatus(challenge, 200)).toBe("blocked");
   });
 });
 

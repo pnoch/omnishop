@@ -31,6 +31,46 @@ describe("Flytec Parser", () => {
     expect(result!.stockStatus).toBe("in_stock");
   });
 
+  it("prefers the exact SKU product card over a compatible accessory card", () => {
+    const html = `<ul>
+      <li class="productCard"><article class="card">
+        <p class="card-text card-text--sku">Part: UP1302C-12</p>
+        <h4 class="card-title">Power supply for CRS326-24S+2Q+RM</h4>
+        <span data-product-price-without-tax class="price">$59.00</span>
+        <input class="button button--disabled" value="Unavailable" />
+      </article></li>
+      <li class="productCard"><article class="card">
+        <p class="card-text card-text--sku">Part: CRS326-24S+2Q+RM</p>
+        <h4 class="card-title">Mikrotik Fast Cloud Router Switch</h4>
+        <span data-product-price-without-tax class="price">$561.89</span>
+        <input class="button button--cardAdd" value="Add to Cart" />
+        <a class="card-figure-link" href="/mikrotik-crs326-24s-2q-rm">Product</a>
+      </article></li>
+    </ul>`;
+    const result = flytecParser.parsePrice(
+      html,
+      "CRS326-24S+2Q+RM",
+      "https://flyteccomputers.com/search.php?search_query=CRS326-24S%2B2Q%2BRM",
+    );
+    expect(result).toMatchObject({
+      price: 561.89,
+      currency: "USD",
+      stockStatus: "in_stock",
+      url: "https://flyteccomputers.com/mikrotik-crs326-24s-2q-rm",
+    });
+  });
+
+  it("reads stock from the exact card when an unavailable button is present", () => {
+    const html = `<li class="productCard"><article class="card">
+      <p class="card-text card-text--sku">Part: CRS326-24S+2Q+RM</p>
+      <span data-product-price-without-tax class="price">$561.89</span>
+      <input class="button button--disabled" value="Unavailable" />
+    </article></li>`;
+    expect(
+      flytecParser.parsePrice(html, "CRS326-24S+2Q+RM")?.stockStatus,
+    ).toBe("out_of_stock");
+  });
+
   it("does not read the model number as the price when both share the price cell", () => {
     const html = `<div><span data-product-price-without-tax>CRS804-4DDQ+RM $480.00</span></div>`;
     const result = flytecParser.parsePrice(html, "CRS804-4DDQ+RM");

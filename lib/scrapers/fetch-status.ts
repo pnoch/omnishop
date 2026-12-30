@@ -22,12 +22,21 @@ export const BLOCKED_MARKERS = [
   "is_logged_in=false",
 ];
 
+function visibleMarkup(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
+}
+
 export function classifyFetchStatus(
   html: string,
   httpStatus?: number,
 ): FetchStatus {
   if (httpStatus === 403 || httpStatus === 429) return "blocked";
   if (httpStatus !== undefined && httpStatus >= 400) return "error";
-  if (BLOCKED_MARKERS.some((marker) => html.includes(marker))) return "blocked";
+  const markup = visibleMarkup(html);
+  if (BLOCKED_MARKERS.some((marker) => markup.includes(marker)))
+    return "blocked";
   return "ok";
 }

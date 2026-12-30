@@ -105,3 +105,25 @@ describe("Winncom current DOM (price cell)", () => {
     expect(winncomParser.parsePrice(html, "CRS804-4DDQ-hRM")).toBeNull();
   });
 });
+
+describe("Winncom product-miniature cards", () => {
+  it("reads the exact model card, its stock and product URL", () => {
+    const html = `<section id="products">
+      <article class="product-miniature js-product-miniature" data-sap-id-product="CRS326-24G-2S+RM">
+        <a class="product-miniature__link" href="https://store.winncom.com/other-model"></a>
+        <span class="product-miniature__price" aria-label="Price">$209,00</span>
+      </article>
+      <article class="product-miniature js-product-miniature" data-sap-id-product="CRS326-24S+2Q+RM">
+        <a class="product-miniature__link" href="https://store.winncom.com/network-and-network-management-systems/43125-mikrotik-crs326-24s2qrm"></a>
+        <span class="product-miniature__price" aria-label="Price">$533,11</span>
+        <span class="js-sap-stock-total">19 In Stock</span>
+      </article>
+    </section>`;
+    expect(winncomParser.parsePrice(html, "CRS326-24S+2Q+RM")).toMatchObject({
+      price: 533.11,
+      currency: "USD",
+      stockStatus: "in_stock",
+      url: "https://store.winncom.com/network-and-network-management-systems/43125-mikrotik-crs326-24s2qrm",
+    });
+  });
+});

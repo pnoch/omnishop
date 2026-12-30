@@ -105,6 +105,15 @@ pub enum FetchClassification {
     Error,
 }
 
+fn visible_markup(body: &str) -> String {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"(?is)<!--.*?-->|<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>")
+            .expect("visible markup regex")
+    });
+    re.replace_all(body, " ").into_owned()
+}
+
 /// Mirrors the shared `classifyFetchStatus`: 403/429 or an interstitial marker
 /// is a block, any other 4xx/5xx is an error, everything else is content.
 pub fn classify_fetch_status(body: &str, http_status: Option<u16>) -> FetchClassification {
@@ -113,7 +122,8 @@ pub fn classify_fetch_status(body: &str, http_status: Option<u16>) -> FetchClass
         Some(status) if status >= 400 => return FetchClassification::Error,
         _ => {}
     }
-    if BLOCKED_MARKERS.iter().any(|marker| body.contains(marker)) {
+    let markup = visible_markup(body);
+    if BLOCKED_MARKERS.iter().any(|marker| markup.contains(marker)) {
         return FetchClassification::Blocked;
     }
     FetchClassification::Ok
@@ -645,6 +655,15 @@ mod tests {
                 "classify_fetch_status({body:?}, {status:?})"
             );
         }
+    }
+
+    #[test]
+    fn classify_fetch_status_ignores_block_words_inside_scripts() {
+        use FetchClassification::*;
+        let healthy = r#"<html><body><script>(function(){var u="/cdn-cgi/challenge-platform/scripts/jsd/main.js";var t="Just a moment";})();</script><h1>MikroTik CRS326</h1><span class="price">$499</span></body></html>"#;
+        assert_eq!(classify_fetch_status(healthy, Some(200)), Ok);
+        let challenge = r#"<html><head><title>Just a moment...</title></head><body><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>"#;
+        assert_eq!(classify_fetch_status(challenge, Some(200)), Blocked);
     }
 
     #[test]

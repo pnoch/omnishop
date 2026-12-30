@@ -14,7 +14,9 @@ describe("Network Devices Parser", () => {
 
   it("should build correct search URL", () => {
     const url = networkdevicesParser.buildSearchUrl("hAP ac3");
-    expect(url).toBe("https://networkdevicesinc.com/search?q=hAP%20ac3");
+    expect(url).toBe(
+      "https://networkdevicesinc.com/search?q=hAP%20ac3&currency=USD",
+    );
   });
 
   it("should return null for 404 page fixture", () => {
@@ -68,5 +70,37 @@ describe("model verification", () => {
 
   it("ignores verification when no model is passed", () => {
     expect(networkdevicesParser.parsePrice(MISMATCH_HTML)?.price).toBe(480);
+  });
+
+  it("reads the Shopify product card for the exact model and reports sold-out stock", () => {
+    const html = `<ul class="ndi-collection__grid"><li>
+      <div class="ndi-product-card ndi-product-card--soldout">
+        <a class="ndi-product-card__overlay-link" href="/products/crs326-24s-2q-rm"></a>
+        <div class="ndi-product-card__title-wrap">
+          <a class="ndi-product-card__title" href="/products/crs326-24s-2q-rm">Mikrotik CRS326-24S+2Q+RM Switch</a>
+        </div>
+        <div class="ndi-product-card__prices">
+          <span class="ndi-product-card__price">$635.00</span>
+        </div>
+        <div class="ndi-product-card__actions">
+          <a class="ndi-product-card__btn ndi-product-card__btn--cart ndi-product-card__btn--soldout">Sold out</a>
+        </div>
+      </div>
+    </li></ul>`;
+    expect(
+      networkdevicesParser.parsePrice(
+        html,
+        "CRS326-24S+2Q+RM",
+        "https://networkdevicesinc.com/search?q=CRS326-24S%2B2Q%2BRM&currency=USD",
+      ),
+    ).toMatchObject({
+      price: 635,
+      currency: "USD",
+      stockStatus: "out_of_stock",
+      url: "https://networkdevicesinc.com/products/crs326-24s-2q-rm",
+    });
+    expect(
+      networkdevicesParser.parsePrice(html, "CRS326-24G-2S+RM"),
+    ).toBeNull();
   });
 });
