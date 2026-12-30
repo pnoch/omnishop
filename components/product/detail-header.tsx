@@ -17,6 +17,7 @@ export function DetailHeader({
   onToggleAcquired,
   isTracked = true,
   addingToWatchlist = false,
+  findingPrices = false,
   onAddToWatchlist,
   onBack,
   stockStatus = "unknown",
@@ -30,6 +31,7 @@ export function DetailHeader({
   onToggleAcquired: () => void;
   isTracked?: boolean;
   addingToWatchlist?: boolean;
+  findingPrices?: boolean;
   onAddToWatchlist?: () => void;
   onBack: () => void;
   stockStatus?: StockStatus;
@@ -73,10 +75,10 @@ export function DetailHeader({
       {!isTracked ? (
         <Pressable
           onPress={onAddToWatchlist}
-          disabled={addingToWatchlist}
+          disabled={addingToWatchlist || findingPrices}
           accessibilityRole="button"
           accessibilityLabel="Add to watchlist"
-          accessibilityState={{ disabled: addingToWatchlist }}
+          accessibilityState={{ disabled: addingToWatchlist || findingPrices }}
           style={{
             alignSelf: "flex-start",
             flexDirection: "row",
@@ -88,7 +90,7 @@ export function DetailHeader({
             paddingVertical: 8,
             borderRadius: 16,
             backgroundColor: colors.primary,
-            opacity: addingToWatchlist ? 0.6 : 1,
+            opacity: addingToWatchlist || findingPrices ? 0.6 : 1,
           }}
         >
           <IconSymbol name="plus" size={14} color="#fff" />

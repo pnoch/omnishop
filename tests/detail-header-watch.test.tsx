@@ -29,6 +29,19 @@ const product = { id: "p1", name: "CRS804", brand: "MikroTik", category: "Router
 afterEach(cleanup);
 
 describe("DetailHeader watch button", () => {
+  it("blocks adding a preview until discovery finishes", () => {
+    const onAddToWatchlist = vi.fn();
+    const header = (findingPrices: boolean) => (
+      <DetailHeader product={product} bestDeal={null} watchingAny={false} onToggleWatch={vi.fn()} acquired={false} onToggleAcquired={vi.fn()} onBack={vi.fn()} isTracked={false} findingPrices={findingPrices} onAddToWatchlist={onAddToWatchlist} />
+    );
+    const { rerender } = render(header(true));
+    fireEvent.click(screen.getByLabelText("Add to watchlist"));
+    expect(onAddToWatchlist).not.toHaveBeenCalled();
+    rerender(header(false));
+    fireEvent.click(screen.getByLabelText("Add to watchlist"));
+    expect(onAddToWatchlist).toHaveBeenCalledTimes(1);
+  });
+
   it("shows Watch for restock when not watching and calls onToggleWatch", () => {
     const onToggleWatch = vi.fn();
     render(<DetailHeader product={product} bestDeal={null} watchingAny={false} onToggleWatch={onToggleWatch} acquired={false} onToggleAcquired={() => {}} onBack={() => {}} />);

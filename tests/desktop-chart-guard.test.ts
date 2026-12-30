@@ -616,7 +616,7 @@ describe("desktop chart guard", () => {
     );
     expect(text).toContain("Cheapest in-stock option");
     expect(text).toContain("Cheapest orderable option");
-    expect(text).toContain("Cheapest available option");
+    expect(text).toContain("Availability unknown");
   });
 
   // QA round 221: mobile's ChartCard offers 6M/1Y ranges and shows "Select up

@@ -5,15 +5,23 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 interface SearchEmptyStateProps {
   query: string;
   selectedTagIds: string[];
+  message?: { title: string; detail: string };
   /** True when marketplace sections (eBay, Facebook, trending) rendered above. */
   hasMarketplaceResults?: boolean;
 }
 
-export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults = false }: SearchEmptyStateProps) {
+export function SearchEmptyState({
+  query,
+  selectedTagIds,
+  message,
+  hasMarketplaceResults = false,
+}: SearchEmptyStateProps) {
   const colors = useColors();
 
   return (
-    <View style={{ alignItems: "center", paddingTop: 48, paddingHorizontal: 16 }}>
+    <View
+      style={{ alignItems: "center", paddingTop: 48, paddingHorizontal: 16 }}
+    >
       <View
         style={{
           width: 64,
@@ -26,7 +34,11 @@ export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults 
           borderColor: colors.primary + "22",
         }}
       >
-        <IconSymbol name="magnifyingglass" size={30} color={colors.primaryText} />
+        <IconSymbol
+          name="magnifyingglass"
+          size={30}
+          color={colors.primaryText}
+        />
       </View>
       <Text
         style={{
@@ -38,11 +50,13 @@ export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults 
       >
         {selectedTagIds.length > 0
           ? "No products match these tags"
-          : query.trim().length > 0
-            ? hasMarketplaceResults
-              ? "No catalog matches"
-              : `No results for "${query.trim().slice(0, 30)}"`
-            : "No results found"}
+          : message
+            ? message.title
+            : query.trim().length > 0
+              ? hasMarketplaceResults
+                ? "No catalog matches"
+                : `No results for "${query.trim().slice(0, 30)}"`
+              : "No results found"}
       </Text>
       <Text
         style={{
@@ -55,11 +69,13 @@ export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults 
       >
         {selectedTagIds.length > 0
           ? "Try a different tag combination"
-          : hasMarketplaceResults
-            ? "Search the web, check marketplaces below, or try a different model number"
-            : "Try a different model number or brand name"}
+          : message
+            ? message.detail
+            : hasMarketplaceResults
+              ? "Search the web, check marketplaces below, or try a different model number"
+              : "Try a different model number or brand name"}
       </Text>
-      {selectedTagIds.length === 0 && (
+      {!message && selectedTagIds.length === 0 && (
         <View
           style={{
             backgroundColor: colors.surface,
@@ -74,8 +90,19 @@ export function SearchEmptyState({ query, selectedTagIds, hasMarketplaceResults 
             gap: 8,
           }}
         >
-          <IconSymbol name="lightbulb.fill" size={16} color={colors.warningText} />
-          <Text style={{ color: colors.muted, fontSize: 12, flex: 1, textAlign: "center" }}>
+          <IconSymbol
+            name="lightbulb.fill"
+            size={16}
+            color={colors.warningText}
+          />
+          <Text
+            style={{
+              color: colors.muted,
+              fontSize: 12,
+              flex: 1,
+              textAlign: "center",
+            }}
+          >
             Try searching for RTX 4090, Pi 5, CRS326, or AirPods Max
           </Text>
         </View>

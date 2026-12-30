@@ -68,7 +68,7 @@ export function UntrackedProductCard({
             <h2 className="text-lg font-semibold">Distributor offers</h2>
             <button
               onClick={onFindPrices}
-              disabled={findingPrices}
+              disabled={findingPrices || addingToWatchlist}
               className="inline-flex items-center px-3 py-1.5 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-300 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-60"
               aria-label="Find prices"
             >
@@ -118,7 +118,7 @@ export function UntrackedProductCard({
         <div className="flex flex-wrap gap-2">
           <button
             onClick={onAdd}
-            disabled={addingToWatchlist}
+            disabled={addingToWatchlist || findingPrices}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
             aria-label="Add to watchlist"
           >
@@ -127,7 +127,7 @@ export function UntrackedProductCard({
           {listings.length === 0 && (
             <button
               onClick={onFindPrices}
-              disabled={findingPrices}
+              disabled={findingPrices || addingToWatchlist}
               className="inline-flex items-center px-4 py-2 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-300 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-60"
               aria-label="Find prices"
             >

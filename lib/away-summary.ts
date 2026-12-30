@@ -88,7 +88,7 @@ export function computeAwaySummary(input: {
           name: product.name,
           distributorId,
         });
-      } else if (!latestInStock && hadInStockBefore) {
+      } else if (latest.stockStatus === "out_of_stock" && hadInStockBefore) {
         stockOuts.push({
           productId: product.id,
           name: product.name,

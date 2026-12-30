@@ -57,6 +57,14 @@ function product(
 }
 
 describe("computeAwaySummary", () => {
+  it("does not announce a stock-out when availability becomes unknown", () => {
+    const p = product("p", [
+      { distributorId: "d", price: 100, stockStatus: "in_stock", date: new Date(SINCE - DAY).toISOString() },
+      { distributorId: "d", price: 100, stockStatus: "unknown", date: new Date(NOW).toISOString() },
+    ]);
+    expect(computeAwaySummary({ watchlist: [p], since: SINCE, now: NOW, displayCurrency: "USD" })).toBeNull();
+  });
+
   it("detects a price drop beyond the threshold", () => {
     const p = product("p1", [
       {

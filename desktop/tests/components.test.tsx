@@ -1,9 +1,25 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { StockBadge } from "../src/components/StockBadge";
+import { BestDistributorCard } from "../src/components/product/BestDistributorCard";
 import { EmptyState } from "../src/components/EmptyState";
 import { LoadingSpinner } from "../src/components/LoadingSpinner";
 import { TimeRangeChips } from "../src/components/TimeRangeChips";
+
+it("offers to check unknown stock without announcing a sellout", () => {
+  render(<BestDistributorCard
+    productName="Router"
+    best={{ price: 100, currency: "USD" }}
+    bestListing={{ distributorId: "d", productId: "p", price: 100, currency: "USD",
+      stockStatus: "unknown", url: "https://example.com", lastChecked: "", priceHistory: [] }}
+    bestDistributor={{ name: "Shop", country: "US", countryCode: "US" }}
+    trendSignal={null} isLowestEver={false} livePriceLoading={false} onQuickAlert={() => {}}
+  />);
+  const link = screen.getByRole("link");
+  expect(link).toHaveTextContent("Check availability");
+  expect(link).toHaveAccessibleName(/check availability.*Router.*Shop/i);
+  expect(screen.queryByText("Cheapest available option")).toBeNull();
+});
 
 describe("StockBadge", () => {
   it("renders In Stock status", () => {

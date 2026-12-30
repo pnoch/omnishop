@@ -53,6 +53,39 @@ it("removes ordinary offers immediately when the same text becomes an OEM query"
   rerender(true);
   expect(result.current.groups).toEqual([]);
 });
+it("keeps a fresh Winncom storefront quote after saving", () => {
+  const product = PRODUCT_CATALOG[0];
+  const api = {
+    cache: vi.fn(),
+    settings: async () => ({}),
+    web: vi.fn(),
+    ebay: vi.fn(),
+    rrr: vi.fn(),
+  };
+  const now = new Date().toISOString();
+  const { result } = renderHook(() =>
+    useGroupedSearch(product.modelNumber, [product], false, api, [
+      {
+        ...product,
+        addedAt: now,
+        isWatched: true,
+        listings: [
+          {
+            ...SAMPLE_LISTINGS[product.id][0],
+            productId: product.id,
+            distributorId: "winncom-us",
+            currency: "USD",
+            price: 199,
+            stockStatus: "in_stock",
+            lastChecked: now,
+            url: "https://store.winncom.com/product",
+          },
+        ],
+      },
+    ]),
+  );
+  expect(result.current.groups[0].offers).toHaveLength(1);
+});
 it("never promotes watchlist preview prices as recent distributor checks", () => {
   const product = PRODUCT_CATALOG[0];
   const api = {

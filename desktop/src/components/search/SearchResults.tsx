@@ -216,9 +216,10 @@ export function SearchResults({
       </div>
       {!s.loading && !s.groups.length && (
         <div className="text-center py-8">
-          <p>No products found.</p>
+          <p>{s.emptyMessage?.title ?? "No products found."}</p>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Try searching for RTX 4090, Pi 5, CRS326, or AirPods Max
+            {s.emptyMessage?.detail ??
+              "Try searching for RTX 4090, Pi 5, CRS326, or AirPods Max"}
           </p>
         </div>
       )}

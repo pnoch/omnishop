@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Animated, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSettings } from "@/lib/settings-provider";
 import { useLiveProduct } from "@/hooks/use-live-prices";
-import {
-  cachedOffersToListings,
-  mergeListingsByDistributor,
-} from "@/lib/live-prices";
+import { useOfferPreview } from "./use-offer-preview";
 import { fetchCachedOffers } from "@/lib/price-source";
 import { isServerConfigured } from "@/constants/oauth";
 import { useProductDetailData } from "@/hooks/use-product-detail-data";
@@ -36,7 +33,7 @@ import {
   parcelKey,
   type DeliveryFilter,
 } from "@/lib/delivery-routes";
-import type { DistributorListing, ParcelEstimate } from "@/lib/types";
+import type { ParcelEstimate } from "@/lib/types";
 import { resolveDestination, landedCostOptions } from "@/lib/destination";
 import { showAlert } from "@/lib/alert";
 import { getAllRegions, filterListingsByRegion } from "@/lib/region-filter";
@@ -68,27 +65,16 @@ export function useProductDetailScreen() {
     done: number;
     total: number;
   } | null>(null);
-  const [preview, setPreview] = useState<{
-    productId: string;
-    listings: DistributorListing[];
-  } | null>(null);
   const productId = product?.id;
   const productModelNumber = product?.modelNumber;
   const completedDistributorIds = product?.discovery?.completedDistributorIds;
-  const previewListings = useMemo(
-    () =>
-      !isTracked && preview && preview.productId === productId
-        ? preview.listings
-        : [],
-    [isTracked, preview, productId],
+  const focused = useIsFocused();
+  const preview = useOfferPreview(
+    focused && loaded && !isTracked && productId === id && !product?.marketplace ? id : undefined,
+    isServerConfigured() ? fetchCachedOffers : undefined,
+    trackedListings,
   );
-  const listings = useMemo(
-    () =>
-      isTracked
-        ? trackedListings
-        : mergeListingsByDistributor(trackedListings, previewListings),
-    [isTracked, trackedListings, previewListings],
-  );
+  const listings = isTracked ? trackedListings : preview.listings;
   const lastUpdatedAt = useMemo(() => {
     let max = 0;
     for (const listing of listings) {
@@ -98,73 +84,17 @@ export function useProductDetailScreen() {
     return max || null;
   }, [listings]);
 
-  useEffect(() => {
-    if (!loaded || !product || isTracked || product.marketplace) return;
-    let active = true;
-    void fetchCachedOffers(product.id)
-      .then((offers) => {
-        if (!active) return;
-        setPreview((current) => {
-          const previous =
-            current?.productId === product.id ? current.listings : [];
-          return {
-            productId: product.id,
-            listings: mergeListingsByDistributor(
-              previous,
-              cachedOffersToListings(offers, product.id),
-            ),
-          };
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [loaded, product, isTracked]);
   const hasIncompleteDiscovery = useMemo(
     () => (product ? productHasIncompleteDiscovery(product) : false),
     [product],
   );
 
   const handleFindPrices = useCallback(async () => {
-    if (
-      !productModelNumber ||
-      findingPrices ||
-      product?.marketplace ||
-      (!isTracked && !productId)
-    )
-      return;
-    setFindingPrices(true);
-    setFindingProgress(null);
-    const previewProductId = productId ?? "";
-    const pendingPreview = new Map<string, DistributorListing>();
-    const publishPreview = () => {
-      if (isTracked || !previewProductId || pendingPreview.size === 0) return;
-      const next = [...pendingPreview.values()];
-      setPreview((current) => ({
-        productId: previewProductId,
-        listings: mergeListingsByDistributor(
-          current?.productId === previewProductId ? current.listings : [],
-          next,
-        ),
-      }));
-    };
-    const addPreview = (next: DistributorListing[]) => {
-      if (isTracked || next.length === 0) return;
-      const merged = mergeListingsByDistributor(
-        [...pendingPreview.values()],
-        next,
-      );
-      pendingPreview.clear();
-      for (const listing of merged) pendingPreview.set(listing.distributorId, listing);
-      publishPreview();
-    };
-    const pollCached = async () => {
-      if (isTracked || !isServerConfigured() || !previewProductId) return;
-      const offers = await fetchCachedOffers(previewProductId).catch(() => []);
-      if (offers.length)
-        addPreview(cachedOffersToListings(offers, previewProductId));
-    };
+    if (!focused || !product || product.id !== id || !productModelNumber || findingPrices || product.marketplace) return;
+    if (isTracked) {
+      setFindingPrices(true);
+      setFindingProgress(null);
+    }
     try {
       if (isTracked) {
         const { discovered, timedOut } = await rediscoverProduct({
@@ -174,7 +104,7 @@ export function useProductDetailScreen() {
           modelNumber: productModelNumber,
           completedDistributorIds,
           onProgress: (done, total) => setFindingProgress({ done, total }),
-          onSaved: reloadSeed,
+          onSaved: async () => { await reloadSeed(); },
         });
         await refresh();
         if (discovered > 0) {
@@ -195,34 +125,9 @@ export function useProductDetailScreen() {
         }
         return;
       }
-      let pollTimer: ReturnType<typeof setInterval> | undefined;
-      if (isServerConfigured()) {
-        void pollCached();
-        pollTimer = setInterval(() => void pollCached(), 2500);
-      }
-      let timedOut = false;
-      try {
-        ({ timedOut } = await rediscoverProduct({
-          storage: {
-            updateProductListings: async (_pid, next) => addPreview(next),
-          },
-          discover: discoverListings,
-          productId: previewProductId,
-          modelNumber: productModelNumber,
-          completedDistributorIds,
-          onProgress: (done, total) => setFindingProgress({ done, total }),
-        }));
-      } finally {
-        if (pollTimer) clearInterval(pollTimer);
-      }
-      await pollCached();
-      if (pendingPreview.size === 0 && isServerConfigured()) {
-        for (let i = 0; i < 5 && pendingPreview.size === 0; i++) {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-          await pollCached();
-        }
-      }
-      const found = pendingPreview.size;
+      const result = await preview.find(product);
+      if (!result) return;
+      const { found, timedOut } = result;
       if (found > 0) {
         showAlert(
           "Prices found",
@@ -248,14 +153,19 @@ export function useProductDetailScreen() {
       LOG_ERROR("[Product] price discovery failed", e);
       showAlert("Couldn't find prices", "Please try again later.");
     } finally {
-      setFindingPrices(false);
-      setFindingProgress(null);
+      if (isTracked) {
+        setFindingPrices(false);
+        setFindingProgress(null);
+      }
     }
   }, [
     isTracked,
     productId,
     productModelNumber,
-    product?.marketplace,
+    product,
+    id,
+    focused,
+    preview,
     completedDistributorIds,
     findingPrices,
     refresh,
@@ -277,7 +187,6 @@ export function useProductDetailScreen() {
   });
   const shareScale = useState(() => new Animated.Value(1))[0];
   const [editingProduct, setEditingProduct] = useState(false);
-  const [addingToWatchlist, setAddingToWatchlist] = useState(false);
 
   const [deliveryFilter, setDeliveryFilter] = useState<DeliveryFilter>("all");
   const [draft, setDraft] = useState<{
@@ -421,26 +330,18 @@ export function useProductDetailScreen() {
   }, [product, refresh]);
 
   const handleAddToWatchlist = useCallback(async () => {
-    if (!product || addingToWatchlist) return;
-    setAddingToWatchlist(true);
+    if (!focused || !product || product.id !== id || isTracked) return;
     try {
-      await addToWatchlist({
-        ...product,
-        addedAt: new Date().toISOString(),
-        isWatched: true,
-        listings,
-        tags: product.tags ?? [],
+      await preview.save(product, addToWatchlist, async () => {
+        if (Platform.OS !== "web")
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        showToast("Added to watchlist", "success");
+        await refresh();
       });
-      if (Platform.OS !== "web")
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast("Added to watchlist", "success");
-      await refresh();
     } catch {
       showAlert("Couldn't add", "Please try again.");
-    } finally {
-      setAddingToWatchlist(false);
     }
-  }, [product, addingToWatchlist, listings, refresh, showToast]);
+  }, [focused, product, id, isTracked, preview, refresh, showToast]);
 
   const priceVsAvg = useMemo(
     () => computePriceVsAverage(listings, effectiveCurrency),
@@ -496,8 +397,8 @@ export function useProductDetailScreen() {
     loaded,
     lastUpdatedAt,
     refresh,
-    findingPrices,
-    findingProgress,
+    findingPrices: isTracked ? findingPrices : preview.phase === "finding" || preview.phase === "loading",
+    findingProgress: isTracked ? findingProgress : preview.progress,
     hasIncompleteDiscovery,
     handleFindPrices,
     displayCurrency,
@@ -527,7 +428,7 @@ export function useProductDetailScreen() {
     shareRef,
     editingProduct,
     setEditingProduct,
-    addingToWatchlist,
+    addingToWatchlist: !isTracked && preview.phase === "saving",
     destination,
     landedOptions,
     bestDeal,

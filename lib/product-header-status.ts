@@ -14,6 +14,9 @@ export function deriveHeaderStockStatus(
   if (visibleListings.some((listing) => listing.stockStatus === "back_order")) {
     return "back_order";
   }
-  if (visibleListings.length > 0) return "out_of_stock";
+  if (
+    visibleListings.length > 0 &&
+    visibleListings.every((listing) => listing.stockStatus === "out_of_stock")
+  ) return "out_of_stock";
   return "unknown";
 }

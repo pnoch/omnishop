@@ -51,7 +51,9 @@ export function BestDistributorCard({
                   ? "Cheapest in-stock option"
                   : bestListing.stockStatus === "back_order"
                     ? "Cheapest orderable option"
-                    : "Cheapest available option"}
+                    : bestListing.stockStatus === "unknown"
+                      ? "Availability unknown"
+                      : "Currently out of stock"}
               </p>
             </div>
             <div className="flex flex-col items-end gap-2">
@@ -106,10 +108,14 @@ export function BestDistributorCard({
               rel="noopener noreferrer"
               onClick={externalLinkHandler(bestListing.url)}
               className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 bg-gray-600 text-white hover:bg-gray-500 cursor-pointer"
-              aria-label={`Buy ${productName} at ${bestDistributor.name} (currently ${bestListing.stockStatus === "back_order" ? "on back order" : "out of stock"})`}
+              aria-label={bestListing.stockStatus === "unknown"
+                ? `Check availability of ${productName} at ${bestDistributor.name}`
+                : `Buy ${productName} at ${bestDistributor.name} (currently ${bestListing.stockStatus === "back_order" ? "on back order" : "out of stock"})`}
             >
               {bestListing.stockStatus === "back_order" ? (
                 <>Back Order <ExternalLink className="w-3.5 h-3.5" /></>
+              ) : bestListing.stockStatus === "unknown" ? (
+                <>Check availability <ExternalLink className="w-3.5 h-3.5" /></>
               ) : (
                 <>Out of Stock <ExternalLink className="w-3.5 h-3.5" /></>
               )}

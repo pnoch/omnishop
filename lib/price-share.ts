@@ -2,6 +2,7 @@ import type { DistributorListing } from "./types";
 import { formatPrice } from "@shared/currency";
 import { convertPrice, hasExchangeRate } from "./currency";
 import { getDistributorById } from "@shared/distributors";
+import { deriveHeaderStockStatus } from "./product-header-status";
 
 export interface PriceShareInput {
   productName?: string;
@@ -73,6 +74,7 @@ export function buildShareRows(
     };
   }
 
+  const allOutOfStock = deriveHeaderStockStatus(listings) === "out_of_stock";
   const convertedCandidates = listings
     .map((l) => ({
       listing: l,
@@ -86,7 +88,7 @@ export function buildShareRows(
     return {
       rows: [],
       bestUrl: cheapest.url ?? "",
-      allOutOfStock: true,
+      allOutOfStock,
       fallbackPrice: formatPrice(converted, displayCurrency),
     };
   }
@@ -97,7 +99,7 @@ export function buildShareRows(
   return {
     rows: [],
     bestUrl: cheapest.url ?? "",
-    allOutOfStock: true,
+    allOutOfStock,
     fallbackPrice: formatPrice(cheapest.price, cheapest.currency),
   };
 }
@@ -117,8 +119,13 @@ export function buildShareText(input: PriceShareInput): string {
   const rows = typeof limit === "number" ? shareRows.rows.slice(0, limit) : shareRows.rows;
   const { bestUrl, allOutOfStock, fallbackPrice } = shareRows;
 
-  if (allOutOfStock && fallbackPrice) {
-    lines.push(`All out of stock — best listed price ${fallbackPrice}`);
+  if (fallbackPrice) {
+    const label = allOutOfStock
+      ? "All out of stock — best listed price"
+      : deriveHeaderStockStatus(listings) === "unknown"
+        ? "Availability unknown — best listed price"
+        : "Best listed price";
+    lines.push(`${label} ${fallbackPrice}`);
   }
   for (const row of rows) {
     lines.push(

@@ -57,7 +57,8 @@ export function useProductDerived({
   const bestListing = useMemo(() => {
     if (!best) return null;
     return visibleListings.find((l) => {
-      if (l.stockStatus === "out_of_stock" || l.price <= 0) return false;
+      if (l.stockStatus !== "in_stock" && l.stockStatus !== "back_order") return false;
+      if (l.price <= 0) return false;
       const converted = convertPrice(l.price, l.currency, displayCurrency);
       return converted !== null && Math.abs(converted - best.price) < 0.01;
     });

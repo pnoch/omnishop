@@ -319,7 +319,7 @@ function SearchContent({
                 <SearchEmptyState
                   query={query}
                   selectedTagIds={selectedTagIds}
-                  hasMarketplaceResults={false}
+                  message={grouped.emptyMessage}
                 />
               )
             }

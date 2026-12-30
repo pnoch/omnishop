@@ -1,6 +1,22 @@
 import { MAX_DISCOVERY_QUERY } from "./const";
 
-import type { PriceSnapshot } from "./src/types";
+import type { Distributor, PriceSnapshot } from "./src/types";
+
+export function isSellerUrl(raw: string, seller: Distributor) {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.port || url.username || url.password)
+      return false;
+    if (seller.id === "winncom-us" && url.hostname === "store.winncom.com")
+      return true;
+    return (
+      url.hostname.replace(/^www\./, "") ===
+      new URL(seller.website).hostname.replace(/^www\./, "")
+    );
+  } catch {
+    return false;
+  }
+}
 export type SearchOffer = PriceSnapshot & {
   stockStatus: "in_stock";
   distributorId: string;

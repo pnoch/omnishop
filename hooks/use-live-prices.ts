@@ -65,19 +65,23 @@ export function useLiveProduct(
     // Reset before resolving so the persist effect cannot write the previous
     // product's listings under the new id.
     setLoaded(false);
-    setProduct(found ? withoutSampleOffers(found) : allowCatalog ? catalogProductFor(productId) : null);
+    const next = found ? withoutSampleOffers(found) : allowCatalog ? catalogProductFor(productId) : null;
+    setProduct(next);
     setIsTracked(!!found);
     setLoaded(true);
+    return next;
   }, [productId, allowCatalog]);
 
   useEffect(() => {
     // Defer the load so the effect does not synchronously cascade state updates.
+    let active = true;
+    const generation = generationRef;
     queueMicrotask(() => {
-      void loadSeed();
+      if (active) void loadSeed();
     });
-    const generation = generationRef.current;
     return () => {
-      if (generationRef.current === generation) generationRef.current += 1;
+      active = false;
+      generation.current += 1;
     };
   }, [loadSeed]);
 
@@ -133,10 +137,7 @@ export function useLiveProduct(
 
   const refresh = useCallback(async () => {
     // A storage read failure must not reject unhandled from the "Try Again" CTA.
-    const watchlist = await getWatchlist().catch(() => []);
-    const found = watchlist.find((p) => p.id === productId);
-    const next = found ? withoutSampleOffers(found) : allowCatalog ? catalogProductFor(productId) : null;
-    await loadSeed();
+    const next = await loadSeed();
     const keys = next && isAutomaticProduct(next)
       ? deriveListingQueries(next.modelNumber, targetsFor(next)).map((q) => q.queryKey)
       : [];
@@ -144,7 +145,7 @@ export function useLiveProduct(
       keys.map((key) => queryClient.refetchQueries({ queryKey: key })),
     );
     return keys.some((key) => queryClient.getQueryData(key) != null);
-  }, [allowCatalog, loadSeed, productId, queryClient]);
+  }, [loadSeed, queryClient]);
 
   const isRefreshingAny = results.some((r) => r.isFetching);
 

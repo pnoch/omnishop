@@ -1,7 +1,4 @@
-use super::{
-    fetch_html, infer_stock_status, is_plausible_price, parse_price_from_text, parse_price_page,
-    text_mentions_model, ScrapeResult,
-};
+use super::{fetch_html, parse_price_page, us_offer, ScrapeResult};
 use crate::scrapers::browser::fetch_with_browser;
 use scraper::{Html, Selector};
 
@@ -27,15 +24,24 @@ pub async fn scrape(model: &str, use_browser: bool) -> Result<ScrapeResult, Stri
     parse_html(&html, &url, model)
 }
 
-fn parse_cards(html: &str, url: &str, model: &str) -> Result<ScrapeResult, String> {
+fn parse_html(html: &str, url: &str, model: &str) -> Result<ScrapeResult, String> {
     let document = Html::parse_document(html);
     let card_sel = Selector::parse("article.card, li.productCard").map_err(|e| e.to_string())?;
     let sku_sel = Selector::parse(".card-text--sku").map_err(|e| e.to_string())?;
-    let title_sel = Selector::parse(".card-title").map_err(|e| e.to_string())?;
-    let price_sel = Selector::parse(
-        "[data-product-price-without-tax], .price--withoutTax.price-primary, .price-section--withoutTax, .price",
-    )
-    .map_err(|e| e.to_string())?;
+    let prices = [
+        "[data-product-price-without-tax]",
+        ".price--withoutTax.price-primary",
+    ];
+    if document.select(&card_sel).next().is_none() {
+        return parse_price_page(
+            html,
+            url,
+            model,
+            "USD",
+            "[data-product-price-without-tax], .price--withoutTax.price-primary, .price-section--withoutTax, .price",
+            ".card-section--availability, .button--disabled, .stock-status",
+        );
+    }
     let action_sel = Selector::parse(
         ".button--cardAdd, .button--disabled, .button--primary, input[type='submit'], input.button",
     )
@@ -43,7 +49,7 @@ fn parse_cards(html: &str, url: &str, model: &str) -> Result<ScrapeResult, Strin
     let availability_sel =
         Selector::parse(".card-section--availability").map_err(|e| e.to_string())?;
     let link_sel =
-        Selector::parse("a.card-figure-link, .card-title a, a[href]").map_err(|e| e.to_string())?;
+        Selector::parse("a.card-figure-link, .card-title a").map_err(|e| e.to_string())?;
 
     for card in document.select(&card_sel) {
         let sku = card
@@ -51,29 +57,12 @@ fn parse_cards(html: &str, url: &str, model: &str) -> Result<ScrapeResult, Strin
             .next()
             .map(|el| el.text().collect::<String>())
             .unwrap_or_default();
-        let title = card
-            .select(&title_sel)
-            .next()
-            .map(|el| el.text().collect::<String>())
-            .unwrap_or_default();
-        let matched = if !sku.trim().is_empty() {
-            text_mentions_model(&sku, model)
-        } else {
-            text_mentions_model(&title, model)
-        };
-        if !matched {
+        if !us_offer::sku_matches(&sku, model) {
             continue;
         }
-        let Some(price_el) = card.select(&price_sel).next() else {
-            return Err(format!("No price found matching model {model}"));
+        let Some(price) = us_offer::usd_price(card, &prices) else {
+            continue;
         };
-        let price_text = price_el.text().collect::<String>();
-        let Some(price) = parse_price_from_text(&price_text) else {
-            return Err(format!("Could not parse price: {price_text}"));
-        };
-        if !is_plausible_price(price) {
-            return Err(format!("Implausible price: {price}"));
-        }
         let action = card.select(&action_sel).next();
         let action_text = action
             .map(|el| {
@@ -102,42 +91,59 @@ fn parse_cards(html: &str, url: &str, model: &str) -> Result<ScrapeResult, Strin
         let stock_status = if disabled {
             "out_of_stock".to_string()
         } else {
-            infer_stock_status(&format!("{availability} {action_text}"))
+            us_offer::stock(&format!("{availability} {action_text}"))
         };
-        let product_url = card
+        let href = card
             .select(&link_sel)
             .next()
-            .and_then(|el| el.value().attr("href"))
-            .and_then(|href| reqwest::Url::parse(url).ok()?.join(href).ok())
-            .map(|u| u.to_string())
-            .unwrap_or_else(|| url.to_string());
+            .and_then(|el| el.value().attr("href"));
         return Ok(ScrapeResult {
             price,
             currency: "USD".to_string(),
             stock_status,
             expected_date: None,
-            url: product_url,
+            url: us_offer::product_url(
+                url,
+                href,
+                &["flyteccomputers.com", "www.flyteccomputers.com"],
+            ),
         });
     }
     Err("no matching product card".to_string())
 }
 
-fn parse_html(html: &str, url: &str, model: &str) -> Result<ScrapeResult, String> {
-    parse_cards(html, url, model).or_else(|_| {
-        parse_price_page(
-            html,
-            url,
-            model,
-            "USD",
-            "[data-product-price-without-tax], .price--withoutTax.price-primary, .price-section--withoutTax, .price",
-            ".card-section--availability, .button--disabled, .stock-status",
-        )
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn card_requires_exact_part_and_current_usd_price() {
+        let url = "https://flyteccomputers.com/search";
+        let parse = |part, price| {
+            parse_html(
+                &format!(
+                    r#"<article class="card">
+                      <p class="card-text--sku">Part: {part}</p><h4 class="card-title">ABC1</h4>
+                      <a href="//evil.example/x" class="card-figure-link"></a>
+                      <s class="price">$100</s><span data-product-price-without-tax>{price}</span>
+                      <div class="card-section--availability">0 In Stock</div>
+                    </article>"#
+                ),
+                url,
+                "ABC1",
+            )
+        };
+        let r = parse("ABC1", "$80").unwrap();
+        assert_eq!(r.price, 80.0);
+        assert_eq!(r.stock_status, "out_of_stock");
+        assert_eq!(r.url, url);
+        for part in ["ABC1+", "ABC1-US", "OTHER", ""] {
+            assert!(parse(part, "$80").is_err());
+        }
+        for price in ["", "€80", "CA$80", "$80 CAD"] {
+            assert!(parse("ABC1", price).is_err());
+        }
+    }
 
     const CARDS: &str = r#"<ul>
       <li class="productCard"><article class="card">
@@ -154,8 +160,24 @@ mod tests {
     </ul>"#;
 
     #[test]
+    fn never_uses_rrp_as_current_price() {
+        let generic = CARDS.replace("data-product-price-without-tax", "");
+        assert!(parse_html(
+            &generic,
+            "https://flyteccomputers.com/x",
+            "CRS326-24S+2Q+RM"
+        )
+        .is_err());
+        let html = CARDS.replace(
+            "data-product-price-without-tax class=\"price\"",
+            "class=\"price price--rrp\"",
+        );
+        assert!(parse_html(&html, "https://flyteccomputers.com/x", "CRS326-24S+2Q+RM").is_err());
+    }
+
+    #[test]
     fn chooses_the_exact_sku_card_not_the_compatible_accessory() {
-        let r = parse_cards(
+        let r = parse_html(
             CARDS,
             "https://flyteccomputers.com/search.php?search_query=CRS326-24S%2B2Q%2BRM",
             "CRS326-24S+2Q+RM",
@@ -177,7 +199,7 @@ mod tests {
           <input class="button button--disabled" value="Unavailable" />
         </article></li>"#;
         assert_eq!(
-            parse_cards(html, "https://flyteccomputers.com/x", "CRS326-24S+2Q+RM")
+            parse_html(html, "https://flyteccomputers.com/x", "CRS326-24S+2Q+RM")
                 .unwrap()
                 .stock_status,
             "out_of_stock"

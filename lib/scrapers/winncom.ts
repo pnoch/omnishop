@@ -7,9 +7,9 @@ import {
   findPriceElement,
   inferStockStatus,
   modelMismatch,
-  matchesModel,
 } from "./utils";
 import { getTaxRate } from "../tax";
+import { cardStock, cardUrl, usdCardPrice } from "./storefront-card";
 
 function parsePrestaCard(
   $: cheerio.CheerioAPI,
@@ -21,31 +21,19 @@ function parsePrestaCard(
     if (cardEl) return;
     const $card = $(el);
     const sku = $card.attr("data-sap-id-product")?.trim() ?? "";
-    if (sku ? matchesModel(sku, model ?? "") : !model)
-      cardEl = el;
+    if (!model || sku.toLowerCase() === model.trim().toLowerCase()) cardEl = el;
   });
   if (!cardEl) return null;
   const $card = $(cardEl);
-  const $price = $card.find(".product-miniature__price").first();
-  if (!$price.length) return null;
-  const price = parsePriceFromText($price.text());
+  const price = usdCardPrice($card.find(".product-miniature__price"));
   if (!price) return null;
-  const stockText = $card
-    .find(".js-sap-stock-total, .ps-sap-stock")
-    .first()
-    .text();
+  const stockText = $card.find(".js-sap-stock-total").first().text();
   const href = $card.find("a.product-miniature__link").first().attr("href");
-  let productUrl = url;
-  try {
-    if (href) productUrl = new URL(href, url).toString();
-  } catch {
-    // Keep the search URL when the card link is unreadable.
-  }
   return {
     price,
     currency: "USD",
-    stockStatus: inferStockStatus(stockText),
-    url: productUrl,
+    stockStatus: cardStock(stockText),
+    url: cardUrl(href, url, "store.winncom.com"),
     taxRate: getTaxRate("United States"),
   };
 }
@@ -95,7 +83,8 @@ export const winncomParser: DistributorParser = {
   baseUrl: "https://winncom.com",
   buildSearchUrl: (model) =>
     `https://winncom.com/en/search?q=${encodeURIComponent(model)}`,
-  parsePrice: (html, model, url) => parseHtml(html, url ?? "https://winncom.com", model),
+  parsePrice: (html, model, url) =>
+    parseHtml(html, url ?? "https://winncom.com", model),
   rateLimitMs: 3000,
   useBrowser: true,
   browserOptions: {

@@ -7,9 +7,9 @@ import {
   findPriceElement,
   inferStockStatus,
   modelMismatch,
-  matchesModel,
 } from "./utils";
 import { getTaxRate } from "../tax";
+import { cardTitleMatches, usdCardPrice } from "./storefront-card";
 
 function parseMatrixTable(
   $: cheerio.CheerioAPI,
@@ -21,18 +21,26 @@ function parseMatrixTable(
     if (found) return;
     const $t = $(table);
     let targetCol = -1;
-    $t.find("a.product-title").each((_, a) => {
+    const skus = $t.find(".sku");
+    (skus.length ? skus : $t.find("a.product-title")).each((_, a) => {
       if (targetCol >= 0) return;
-      if (matchesModel($(a).text(), model)) targetCol = $(a).closest("td").index();
+      const text = $(a).text().trim();
+      if (
+        skus.length
+          ? text.replace(/^sku:\s*/i, "").toLowerCase() ===
+            model.trim().toLowerCase()
+          : cardTitleMatches(text, model)
+      )
+        targetCol = $(a).closest("td").index();
     });
     if (targetCol < 0) return;
     $t.find("td.product-cell-price").each((_, td) => {
       if (found) return;
       const $td = $(td);
       if ($td.index() !== targetCol) return;
-      const price = parsePriceFromText($td.find(".price").text() || $td.text());
+      const price = usdCardPrice($td.find(".price"));
       if (!price) return;
-      const qty = $td.text().match(/quantity\s*=\s*(\d+)/);
+      const qty = $td.text().match(/\bquantity\s*=\s*(\d+)/);
       const stockStatus: StockStatus = qty
         ? Number(qty[1]) > 0
           ? "in_stock"
@@ -59,8 +67,13 @@ function parseHtml(
 
   const matrix = parseMatrixTable($, model);
   if (matrix) return { ...matrix, url };
+  if (model && $("table.products-table").length) return null;
 
-  const $price = findPriceElement($, ".price, .product-price, td:contains('$')", model);
+  const $price = findPriceElement(
+    $,
+    ".price, .product-price, td:contains('$')",
+    model,
+  );
   if (!$price || $price.length === 0) return null;
   const price = parsePriceFromText($price.text());
   if (!price) return null;

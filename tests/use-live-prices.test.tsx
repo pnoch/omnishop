@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import type { ReactNode } from "react";
@@ -175,6 +175,23 @@ describe("useLiveProduct", () => {
     await waitFor(() => expect(result.current.listings[0].price).toBe(100));
     await new Promise((r) => setTimeout(r, 800));
     expect(updateProductListings).not.toHaveBeenCalled();
+  });
+
+  it("does not reload A over B when A's post-save refresh resolves late", async () => {
+    const products = [product, product2];
+    vi.mocked(getWatchlist).mockResolvedValue(products);
+    const { result, rerender } = renderHook((id: string) => useLiveProduct(id), {
+      initialProps: product.id,
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(result.current.product?.id).toBe(product.id));
+    let release!: (value: Product[]) => void;
+    vi.mocked(getWatchlist).mockReturnValueOnce(new Promise(resolve => { release = resolve; }));
+    const refresh = result.current.refresh();
+    rerender(product2.id);
+    await waitFor(() => expect(result.current.product?.id).toBe(product2.id));
+    await act(async () => { release(products); await refresh; });
+    expect(result.current.product?.id).toBe(product2.id);
   });
 
   it("reports a failed refresh", async () => {

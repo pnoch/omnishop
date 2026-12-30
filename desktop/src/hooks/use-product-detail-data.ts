@@ -4,17 +4,19 @@ import { storage } from "../storage";
 import { getApiBaseUrl } from "../lib/api-base";
 import { PRODUCT_CATALOG } from "@shared/catalog";
 import type { AppSettings, DistributorListing, PriceAlert, Product } from "../../../lib/types";
-import {
-  cachedOffersToListings,
-  composeLiveListings,
-  mergeListingsByDistributor,
-} from "../../../lib/live-prices";
+import { composeLiveListings } from "../../../lib/live-prices";
+import { useOfferPreview } from "../../../hooks/use-offer-preview";
 import { fetchListingsWithTimeout } from "../lib/server-prices";
 import { withTimeout } from "../../../lib/with-timeout";
 import { rediscoverProduct } from "../../../lib/manual-add";
 import { discoverListings } from "../../../lib/listing-discovery";
 import { isAcquired } from "../../../lib/acquired";
 import { isTauri } from "../lib/tauri";
+
+async function loadCachedOffers(productId: string) {
+  const { createTRPCClient } = await import("../lib/trpc");
+  return (await withTimeout(createTRPCClient().products.cachedOffers.query({ productId }), 4000)) ?? [];
+}
 
 export function useProductDetailData({
   id,
@@ -26,7 +28,10 @@ export function useProductDetailData({
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [isTracked, setIsTracked] = useState(true);
-  const [addingToWatchlist, setAddingToWatchlist] = useState(false);
+  const preview = useOfferPreview(
+    !loading && !isTracked && product?.id === id ? id : undefined,
+    getApiBaseUrl() ? loadCachedOffers : undefined,
+  );
   const [displayCurrency, setDisplayCurrency] = useState("USD");
   const [shippingRegion, setShippingRegion] = useState("Asia-Pacific");
   const [deliverySettings, setDeliverySettings] = useState<AppSettings>();
@@ -66,39 +71,6 @@ export function useProductDetailData({
               : null),
         );
         setIsTracked(!!found);
-      }
-      if (
-        loadIdRef.current === myId &&
-        !found &&
-        catalogEntry &&
-        getApiBaseUrl()
-      ) {
-        void (async () => {
-          try {
-            const { createTRPCClient } = await import("../lib/trpc");
-            const client = createTRPCClient();
-            const offers = await withTimeout(
-              client.products.cachedOffers.query({ productId: id ?? "" }),
-              4000,
-            );
-            if (loadIdRef.current !== myId || !offers?.length) return;
-            const rows = cachedOffersToListings(offers, id ?? "");
-            if (!rows.length) return;
-            setProduct((current) =>
-              current && current.id === id
-                ? {
-                    ...current,
-                    listings: mergeListingsByDistributor(
-                      current.listings,
-                      rows,
-                    ),
-                  }
-                : current,
-            );
-          } catch {
-            // Cached offers are optional; the untracked card still works without them.
-          }
-        })();
       }
       if (loadIdRef.current !== myId) return;
       if (loadIdRef.current === myId) {
@@ -195,91 +167,26 @@ export function useProductDetailData({
   }, [id]);
 
   useEffect(() => {
+    let active = true;
+    const generation = loadIdRef;
     queueMicrotask(() => {
-      void loadProduct();
+      if (active) void loadProduct();
     });
+    return () => {
+      active = false;
+      generation.current++;
+    };
   }, [loadProduct]);
 
   const handleFindPrices = useCallback(async () => {
-    if (!product?.modelNumber || findingPrices) return;
-    setFindingPrices(true);
+    if (!product?.modelNumber || product.id !== id || findingPrices) return;
+    const generation = loadIdRef.current;
+    if (isTracked) setFindingPrices(true);
     try {
       if (!isTracked) {
-        const pending = new Map<string, DistributorListing>();
-        const publish = () => {
-          if (pending.size === 0) return;
-          setProduct((current) =>
-            current
-              ? {
-                  ...current,
-                  listings: mergeListingsByDistributor(
-                    current.listings,
-                    [...pending.values()],
-                  ),
-                }
-              : current,
-          );
-        };
-        const pollCached = async () => {
-          if (!getApiBaseUrl()) return;
-          try {
-            const { createTRPCClient } = await import("../lib/trpc");
-            const client = createTRPCClient();
-            const offers = await withTimeout(
-              client.products.cachedOffers.query({ productId: product.id }),
-              4000,
-            );
-            if (!offers?.length) return;
-            const rows = cachedOffersToListings(offers, product.id);
-            if (!rows.length) return;
-            for (const row of mergeListingsByDistributor(
-              [...pending.values()],
-              rows,
-            ))
-              pending.set(row.distributorId, row);
-            publish();
-          } catch {
-            // Keep any offers already found on device.
-          }
-        };
-        let pollTimer: ReturnType<typeof setInterval> | undefined;
-        if (getApiBaseUrl()) {
-          void pollCached();
-          pollTimer = setInterval(() => void pollCached(), 2500);
-        }
-        let timedOut = false;
-        try {
-          ({ timedOut } = await rediscoverProduct({
-            storage: {
-              updateProductListings: async (
-                _pid: string,
-                listings: DistributorListing[],
-              ) => {
-                const merged = mergeListingsByDistributor(
-                  [...pending.values()],
-                  listings,
-                );
-                pending.clear();
-                for (const row of merged)
-                  pending.set(row.distributorId, row);
-                if (merged.length) publish();
-              },
-            },
-            discover: discoverListings,
-            productId: product.id,
-            modelNumber: product.modelNumber,
-          }));
-        } finally {
-          if (pollTimer) clearInterval(pollTimer);
-        }
-        await pollCached();
-        if (pending.size === 0 && getApiBaseUrl()) {
-          for (let i = 0; i < 5 && pending.size === 0; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            await pollCached();
-          }
-        }
-        const found = pending.size;
+        const result = await preview.find(product);
+        if (!result || generation !== loadIdRef.current) return;
+        const { found, timedOut } = result;
         if (found > 0) {
           showToast(
             `Found prices at ${found} distributor${found === 1 ? "" : "s"}`,
@@ -304,6 +211,7 @@ export function useProductDetailData({
         productId: product.id,
         modelNumber: product.modelNumber,
       });
+      if (generation !== loadIdRef.current) return;
       await loadProduct();
       if (discovered > 0) {
         showToast(`Found prices at ${discovered} distributor${discovered === 1 ? "" : "s"}`);
@@ -316,29 +224,21 @@ export function useProductDetailData({
       log.error("[Product] price discovery failed", e);
       showToast("Couldn't find prices");
     } finally {
-      setFindingPrices(false);
+      if (isTracked) setFindingPrices(false);
     }
-  }, [product, findingPrices, isTracked, loadProduct, showToast]);
+  }, [product, id, findingPrices, isTracked, loadProduct, showToast, preview]);
 
   const handleAddToWatchlist = useCallback(async () => {
-    if (!product || addingToWatchlist) return;
-    setAddingToWatchlist(true);
+    if (!product || product.id !== id || isTracked) return;
     try {
-      await storage.addToWatchlist({
-        ...product,
-        addedAt: new Date().toISOString(),
-        isWatched: true,
-        listings: product.listings ?? [],
-        tags: product.tags ?? [],
+      await preview.save(product, (value) => storage.addToWatchlist(value), async () => {
+        showToast("Added to watchlist");
+        await loadProduct();
       });
-      showToast("Added to watchlist");
-      await loadProduct();
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed");
-    } finally {
-      setAddingToWatchlist(false);
     }
-  }, [product, addingToWatchlist, loadProduct, showToast]);
+  }, [product, id, isTracked, preview, loadProduct, showToast]);
 
   const handleToggleAcquired = useCallback(async () => {
     if (!product) return;
@@ -356,10 +256,10 @@ export function useProductDetailData({
   }, [product, showToast]);
 
   return {
-    product,
+    product: product && !isTracked ? { ...product, listings: preview.listings } : product,
     loading,
     isTracked,
-    addingToWatchlist,
+    addingToWatchlist: !isTracked && preview.phase === "saving",
     displayCurrency,
     shippingRegion,
     deliverySettings,
@@ -375,7 +275,7 @@ export function useProductDetailData({
     alerts,
     setAlerts,
     lastRefreshedAt,
-    findingPrices,
+    findingPrices: isTracked ? findingPrices : preview.phase === "finding" || preview.phase === "loading",
     loadProduct,
     handleFindPrices,
     handleAddToWatchlist,

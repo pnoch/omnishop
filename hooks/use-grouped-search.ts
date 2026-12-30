@@ -17,6 +17,7 @@ import {
   type EbaySearchResult,
   type PartCondition,
   alternatePartsQueries,
+  describesEradAssembly,
   partQuery,
   regionalSearchLinks,
   usedPartsUrl,
@@ -28,6 +29,7 @@ import {
   webQuery,
   webStatus,
   webFallbacks,
+  isSellerUrl,
   type SearchOffer,
   type WebDiscovery,
 } from "../shared/web-discovery";
@@ -103,14 +105,7 @@ function localOffers(products: Product[], now: number) {
         !(now >= fetchedAt && now - fetchedAt < PRICE_SNAPSHOT_TTL_MS)
       )
         continue;
-      if (
-        l.url.replace(/^https:\/\/www\./, "https://").split("/")[2] !==
-          seller.website
-            .replace(/^https:\/\/www\./, "https://")
-            .split("/")[2] ||
-        !l.url.startsWith("https://")
-      )
-        continue;
+      if (!isSellerUrl(l.url, seller)) continue;
       rows.push({
         ...l,
         productId: p.id,
@@ -370,7 +365,33 @@ export function useGroupedSearch(
     state.ebay && !submitted && condition === "both"
       ? usedOffers(state.ebay)
       : state.ebay;
-  const ebayRows = visible?.kind === "results" ? visible.listings : [];
+  const completeErad =
+    alternatives.length > 0 && /\bcomplete (?:unit|assembly)\b/i.test(original);
+  const listings = visible?.kind === "results" ? visible.listings : [];
+  const ebayRows = completeErad
+    ? listings.filter((item) => describesEradAssembly(item.title))
+    : listings;
+  const unavailable = [
+    visible?.kind === "unavailable" && "eBay",
+    state.rrr?.kind === "unavailable" && "RRR",
+  ]
+    .filter(Boolean)
+    .join(" or ");
+  const emptyMessage =
+    unavailable || usedParts
+      ? {
+          title: unavailable
+            ? `Could not check ${unavailable}`
+            : completeErad
+              ? "No complete units identified"
+              : "No matching parts found",
+          detail: vehicle
+            ? "Try the OEM number or open RRR by vehicle. Confirm fitment with the seller."
+            : usedParts
+              ? "Check the part number or open the marketplace links below."
+              : "Try the store links below or retry the search.",
+        }
+      : undefined;
   const offers = [
     ...(web && "offers" in web ? (web.offers ?? []) : []),
     ...Object.values(state.cache).flatMap((v) => (Array.isArray(v) ? v : [])),
@@ -429,6 +450,7 @@ export function useGroupedSearch(
   return {
     ...state,
     ebay: visible,
+    emptyMessage,
     preferences: settings,
     setPreferences,
     condition,
@@ -467,7 +489,10 @@ export function useGroupedSearch(
     search,
     text,
     webMessage: web ? webStatus[web.kind] : null,
-    fallbacks: web && text ? webFallbacks(text) : [],
+    fallbacks:
+      text && (web || (submitted && !groups.length && !!visible))
+        ? webFallbacks(text)
+        : [],
     destinationConflict: conflict,
     loading:
       (submitted &&

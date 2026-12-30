@@ -1,5 +1,16 @@
 export const EBAY_SEARCH_QUERY_MAX = 150;
 export const EBAY_SEARCH_LIMIT = 20;
+export function describesEradAssembly(title: string) {
+  return (
+    /\b(?:erad|electric rear axle drive|rear electric motor|rear drive unit)\b/i.test(
+      title,
+    ) &&
+    /\b(?:complete|assembly|assy|full unit)\b/i.test(title) &&
+    !/\b(?:incomplete|not complete|for parts|parts only|spares|missing|repair|kits?|seals?|cables?|wiring|harness|mounts?|brackets?|sensors?|bearings?|covers?|controller|inverter|motor only|gearbox only)\b/i.test(
+      title,
+    )
+  );
+}
 export function alternatePartsQueries(query: string) {
   if (!/^\d{4} Volvo \S+ /i.test(query)) return [];
   const names = [

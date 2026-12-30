@@ -18,6 +18,61 @@ it("saves shopping preferences without closing the comparison", async () => {
   expect(h.result.current.expanded).toEqual(expanded);
 });
 const q = "2017 Volvo XC90 ERAD";
+it("offers direct browser searches for a missing consumer item without sending it to Brave", async () => {
+  const api = provider();
+  api.ebay.mockResolvedValue({ kind: "empty", source: "browser" });
+  const h = renderHook(() => useGroupedSearch("coffee maker", [], true, api));
+  await waitFor(() => expect(h.result.current.loading).toBe(false), {
+    timeout: 2000,
+  });
+  expect(h.result.current.fallbacks.map((link) => link.title)).toEqual([
+    "Google Shopping",
+    "Brave Search",
+  ]);
+  expect(api.web).not.toHaveBeenCalled();
+});
+it("explains an unavailable vehicle search without suggesting electronics", async () => {
+  const api = provider();
+  api.ebay.mockResolvedValue({ kind: "unavailable", reason: "blocked" });
+  const h = renderHook(() => useGroupedSearch(q, [], true, api));
+  await waitFor(() => expect(h.result.current.loading).toBe(false), {
+    timeout: 2000,
+  });
+  expect(h.result.current.emptyMessage).toMatchObject({
+    title: "Could not check eBay",
+    detail: expect.stringContaining("RRR"),
+  });
+});
+it("keeps only explicitly complete ERAD listings across alternate searches", async () => {
+  const api = provider();
+  const first = result("2");
+  if (first.kind !== "results") throw Error();
+  api.ebay.mockImplementation(async (text) => ({
+    ...first,
+    listings: [
+      "ERAD cable only",
+      "Complete ERAD seal kit",
+      "ERAD motor",
+      "Incomplete ERAD assembly",
+      "ERAD assembly for parts only",
+      ...(text.includes("rear drive unit")
+        ? ["Volvo XC90 complete rear drive unit"]
+        : []),
+    ].map((title, i) => ({
+      ...first.listings[0],
+      title,
+      itemId: String(i),
+      url: `https://www.ebay.com/itm/${i}`,
+    })),
+  }));
+  const h = renderHook(() =>
+    useGroupedSearch(q + " used complete unit only", [], true, api),
+  );
+  await waitFor(() => expect(h.result.current.loading).toBe(false), {
+    timeout: 2000,
+  });
+  expect(h.result.current.groups.map((g) => g.id)).toEqual(["ebay:5"]);
+});
 it("immediately includes a fresh distributor check made after opening search", async () => {
   vi.useFakeTimers();
   try {

@@ -3,13 +3,17 @@ import type { Element } from "domhandler";
 import { DistributorParser, ScrapeResult } from "./types";
 import {
   fetchWithParser,
-  parsePriceFromText,
   findPriceElement,
   inferStockStatus,
   modelMismatch,
-  matchesModel,
 } from "./utils";
 import { getTaxRate } from "../tax";
+import {
+  cardStock,
+  cardTitleMatches,
+  cardUrl,
+  usdCardPrice,
+} from "./storefront-card";
 
 function parseShopifyCard(
   $: cheerio.CheerioAPI,
@@ -21,32 +25,35 @@ function parseShopifyCard(
     if (cardEl) return;
     const $card = $(el);
     const title = $card.find(".ndi-product-card__title").first().text().trim();
-    if (model ? matchesModel(title, model) : true) cardEl = el;
+    const sku = (
+      $card.attr("data-quote-sku") ??
+      $card.find("[data-quote-sku]").attr("data-quote-sku")
+    )
+      ?.trim()
+      .toLowerCase();
+    const requested = model?.trim().toLowerCase();
+    if (requested && sku && sku !== requested && sku !== `${requested}-new`)
+      return;
+    if (!model || cardTitleMatches(title, model)) cardEl = el;
   });
   if (!cardEl) return null;
   const $card = $(cardEl);
-  const $price = $card.find(".ndi-product-card__price").first();
-  if (!$price.length) return null;
-  const price = parsePriceFromText($price.text());
+  const price = usdCardPrice($card.find(".ndi-product-card__price"));
   if (!price) return null;
-  const soldOut = $card.find(".ndi-product-card__btn--soldout").length > 0;
+  const soldOut =
+    $card.hasClass("ndi-product-card--soldout") ||
+    $card.find(".ndi-product-card__btn--soldout").length > 0;
   const stockStatus = soldOut
     ? "out_of_stock"
-    : inferStockStatus($card.find(".ndi-product-card__actions").text());
+    : cardStock($card.find(".ndi-product-card__actions").text());
   const href =
     $card.find(".ndi-product-card__title").first().attr("href") ??
     $card.find(".ndi-product-card__overlay-link").first().attr("href");
-  let productUrl = url;
-  try {
-    if (href) productUrl = new URL(href, url).toString();
-  } catch {
-    // Keep the search URL when the card link is unreadable.
-  }
   return {
     price,
     currency: "USD",
     stockStatus,
-    url: productUrl,
+    url: cardUrl(href, url, "networkdevicesinc.com"),
     taxRate: getTaxRate("United States"),
   };
 }
@@ -56,14 +63,21 @@ function parseHtml(
   url: string,
   model?: string,
 ): ScrapeResult | null {
+  const active = html.match(
+    /Shopify\.currency\s*=\s*\{[^}]*?["']active["']\s*:\s*["']([^"']+)["']/i,
+  )?.[1];
+  if (active && active.toUpperCase() !== "USD") return null;
   const $ = cheerio.load(html);
 
-  if ($(".ndi-product-card").length > 0)
-    return parseShopifyCard($, url, model);
+  if ($(".ndi-product-card").length > 0) return parseShopifyCard($, url, model);
 
-  const $price = findPriceElement($, ".product-price, .price, [data-product-price]", model);
+  const $price = findPriceElement(
+    $,
+    ".product-price, .price, [data-product-price]",
+    model,
+  );
   if (!$price || $price.length === 0) return null;
-  const price = parsePriceFromText($price.text());
+  const price = usdCardPrice($price);
   if (!price) return null;
   if (modelMismatch($price, model)) return null;
 

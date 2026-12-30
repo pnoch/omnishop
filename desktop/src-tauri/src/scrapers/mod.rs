@@ -29,6 +29,7 @@ pub mod rocnoc;
 pub mod server2u;
 #[path = "shopee-th.rs"]
 pub mod shopee_th;
+mod us_offer;
 pub mod winncom;
 pub mod wisp;
 

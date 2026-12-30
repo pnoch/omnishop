@@ -42,6 +42,19 @@ describe("useProductDerived", () => {
   const asia = listing("server2u-my", 120);
   const europe = listing("linitx-uk", 100);
 
+  it("keeps the orderable seller when unknown stock ties the best price", () => {
+    const unknown = listing("server2u-my", 100, { stockStatus: "unknown" });
+    const { result } = renderHook(() =>
+      useProductDerived({
+        product: product([unknown, europe]),
+        regionFilter: "all",
+        displayCurrency: "USD",
+        shippingRegion: "Asia-Pacific",
+      }),
+    );
+    expect(result.current.bestListing?.distributorId).toBe("linitx-uk");
+  });
+
   it("returns all listings when the region filter is all", () => {
     const { result } = renderHook(() =>
       useProductDerived({

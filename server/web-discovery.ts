@@ -1,6 +1,11 @@
 import { isIP } from "node:net";
 import { z } from "zod";
-import type { SearchOffer, WebDiscovery, WebLink } from "../shared/web-discovery";
+import {
+  isSellerUrl,
+  type SearchOffer,
+  type WebDiscovery,
+  type WebLink,
+} from "../shared/web-discovery";
 import { tryConsumeBudget, BUDGETS } from "./spend-budget";
 import { CURRENCIES } from "../shared/src/currency";
 import { shoppingQuery } from "../shared/src/shopping-query";
@@ -180,17 +185,7 @@ export async function recentOffers({
       row.currency !== seller.currency ||
       !isPlausiblePrice(row.price) ||
       !(row.fetchedAt <= now && now - row.fetchedAt < PRICE_SNAPSHOT_TTL_MS) ||
-      !URL.canParse(row.url)
-    )
-      return [];
-    const url = new URL(row.url);
-    if (
-      url.protocol !== "https:" ||
-      url.port ||
-      url.username ||
-      url.password ||
-      url.hostname.replace(/^www\./, "") !==
-        new URL(seller.website).hostname.replace(/^www\./, "")
+      !isSellerUrl(row.url, seller)
     )
       return [];
     return [{ ...row, stockStatus: "in_stock", productId, category }];

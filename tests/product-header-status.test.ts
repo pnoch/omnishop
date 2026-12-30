@@ -5,6 +5,11 @@ const listing = (stockStatus: string, price = 10) =>
   ({ stockStatus, price }) as never;
 
 describe("deriveHeaderStockStatus", () => {
+  it("does not infer a sellout from unknown availability", () => {
+    expect(deriveHeaderStockStatus([listing("unknown")])).toBe("unknown");
+    expect(deriveHeaderStockStatus([listing("unknown"), listing("out_of_stock")])).toBe("unknown");
+  });
+
   it("uses any visible in-stock listing, even a quote-only price", () => {
     expect(
       deriveHeaderStockStatus([listing("out_of_stock"), listing("in_stock", 0)]),

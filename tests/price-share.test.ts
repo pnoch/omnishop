@@ -53,12 +53,34 @@ describe("buildShareText", () => {
     expect(rows).toHaveLength(5);
   });
 
-  it("falls back to out-of-stock message when nothing is in stock", () => {
+  it.each(["USD", "XYZ"])("keeps unknown availability in the %s fallback", (currency) => {
+    const text = buildShareText({
+      ...BASE,
+      listings: [listing({ distributorId: "d", stockStatus: "unknown", currency })],
+    });
+    expect(text).not.toContain("All out of stock");
+    expect(text).toContain("Availability unknown");
+    expect(text).toContain("100");
+  });
+
+  it("keeps the listed price without claiming a sellout when back orders exist", () => {
     const text = buildShareText({
       ...BASE,
       listings: [
         listing({ distributorId: "mikrotikstore-de", stockStatus: "out_of_stock", price: 899 }),
         listing({ distributorId: "winncom-us", stockStatus: "back_order", price: 950 }),
+      ],
+    });
+    expect(text).not.toContain("All out of stock");
+    expect(text).toContain("Best listed price $899.00");
+  });
+
+  it("reports all out of stock only for confirmed sellouts", () => {
+    const text = buildShareText({
+      ...BASE,
+      listings: [
+        listing({ distributorId: "mikrotikstore-de", stockStatus: "out_of_stock", price: 899 }),
+        listing({ distributorId: "winncom-us", stockStatus: "out_of_stock", price: 950 }),
       ],
     });
     expect(text).toContain("All out of stock");
