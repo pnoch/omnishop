@@ -1,6 +1,20 @@
 import { expect, it } from "vitest";
-import { compareSearchOffers } from "../lib/search-offers";
+import { compareSearchOffers, storeSummary } from "../lib/search-offers";
 import type { SearchOffer } from "../shared/web-discovery";
+
+it("compares a retail price range without promising delivered costs", () => {
+  const store = { available: true, usd: { min: 10, max: 20 } };
+  expect(storeSummary(store, "under USD 10").detail).toContain("Over budget");
+  expect(storeSummary(store, "under USD 15").detail).toContain(
+    "Budget unconfirmed",
+  );
+  expect(storeSummary(store, "under USD 25").detail).toContain(
+    "Within budget before shipping",
+  );
+  expect(storeSummary(store, "under USD 25", true).detail).toContain(
+    "Budget unconfirmed",
+  );
+});
 
 it("puts estimated routes ahead of cheaper items without shipping and shows the destination", () => {
   const offer: SearchOffer = {

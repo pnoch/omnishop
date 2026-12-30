@@ -18,6 +18,31 @@ it("saves shopping preferences without closing the comparison", async () => {
   expect(h.result.current.expanded).toEqual(expanded);
 });
 const q = "2017 Volvo XC90 ERAD";
+it("checks retail feeds only on submission and discards late results after edits", async () => {
+  const pending =
+    Promise.withResolvers<{ title: string; host: string; url: string }[]>();
+  const stores = vi.fn(() => pending.promise);
+  const api = { ...provider(), stores };
+  const h = renderHook(
+    ({ query, submitted }) => useGroupedSearch(query, [], submitted, api),
+    { initialProps: { query: "coffee maker under USD 100", submitted: false } },
+  );
+  expect(stores).not.toHaveBeenCalled();
+  h.rerender({ query: "coffee maker under USD 100", submitted: true });
+  expect(stores).toHaveBeenCalledWith("coffee maker");
+  h.rerender({ query: "", submitted: false });
+  await act(async () =>
+    pending.resolve([
+      {
+        title: "Coffee Maker",
+        url: "https://fellowproducts.com/products/aiden",
+        host: "fellowproducts.com",
+      },
+    ]),
+  );
+  expect(h.result.current.groups).toEqual([]);
+  expect(api.web).not.toHaveBeenCalled();
+});
 it("offers direct browser searches for a missing consumer item without sending it to Brave", async () => {
   const api = provider();
   api.ebay.mockResolvedValue({ kind: "empty", source: "browser" });

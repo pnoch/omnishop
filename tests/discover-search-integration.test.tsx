@@ -323,6 +323,14 @@ const cache = vi.hoisted(() =>
 );
 vi.mock("@/lib/price-source", () => ({ fetchCachedOffers: cache }));
 vi.mock("@/lib/server-marketplace", () => ({
+  fetchStoreLinks: async () => [
+    {
+      title: "Aiden Coffee Maker",
+      url: "https://fellowproducts.com/products/aiden",
+      host: "fellowproducts.com",
+      store: { available: true, usd: { min: 399.95, max: 399.95 } },
+    },
+  ],
   fetchMarketplaceResolution: vi.fn(),
   fetchWebDiscovery: webFetch,
   fetchEbaySearch: ebayFetch,
@@ -401,6 +409,20 @@ describe("Discover search integration", () => {
         { isPro: false, tags: [] },
       ),
     );
+  });
+  it("shows direct store listings with currency and shipping caveat", async () => {
+    render(<DiscoverScreen />);
+    const input = screen.getByLabelText("Catalog search");
+    fireEvent.change(input, {
+      target: { value: "coffee maker under USD 100" },
+    });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(
+      await screen.findByLabelText("Aiden Coffee Maker, fellowproducts.com"),
+    ).toBeTruthy();
+    expect(screen.getByText(/399\.95 USD/)).toBeTruthy();
+    expect(screen.getByText(/Includes items over budget/)).toBeTruthy();
+    expect(screen.getByText(/Shipping unknown/)).toBeTruthy();
   });
   it("shows the wording and condition for a refurbished alternative", async () => {
     ebayFetch

@@ -7,6 +7,7 @@ import {
   fetchEbaySearch,
   fetchRrrSearch,
   fetchWebDiscovery,
+  fetchStoreLinks,
 } from "@/lib/server-marketplace";
 import { getSettings, updateSettings } from "@/lib/storage";
 import {
@@ -63,6 +64,7 @@ const api: SearchApi = {
   settings: getSettings,
   updateSettings,
   web: fetchWebDiscovery,
+  stores: fetchStoreLinks,
   ebay: fetchEbaySearch,
   rrr: fetchRrrSearch,
 };
@@ -100,7 +102,6 @@ function SearchContent({
     manual?: PartsIntent;
   }>();
   const request = shoppingQuery(screen.catalog.deferredQuery);
-  const notice = constraintNotice(request);
   const retailerLinks = retailerSearchLinks(request.terms);
   const {
     router,
@@ -148,6 +149,7 @@ function SearchContent({
     catalogSort === "relevance",
   );
   const intent = grouped.intent;
+  const notice = grouped.retailNotice ?? constraintNotice(request);
   const changeQuery = (value: string) => {
     submit(undefined);
     setQuery(value);

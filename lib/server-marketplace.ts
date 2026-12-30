@@ -10,6 +10,12 @@ import {
 import { RRR_SEARCH_MAX, type RrrSearchResult } from "../shared/rrr-search";
 import { isServerConfigured } from "@/constants/oauth";
 import type { WebDiscovery } from "../shared/web-discovery";
+import type { StoreCategory } from "../shared/store-search";
+
+export async function fetchStoreLinks(category: StoreCategory) {
+  if (!isServerConfigured()) return [];
+  return createTRPCClient().products.searchStores.query({ category });
+}
 
 export async function fetchWebDiscovery(query: string): Promise<WebDiscovery> {
   if (!isServerConfigured()) return { kind: "disabled" };

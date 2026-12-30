@@ -43,6 +43,16 @@ vi.mock("../src/storage", () => ({
 vi.mock("../src/lib/trpc", () => ({
   createTRPCClient: () => ({
     products: {
+      searchStores: {
+        query: async () => [
+          {
+            title: "USB-C Cable",
+            url: "https://www.baseus.com/products/cable",
+            host: "www.baseus.com",
+            store: { available: false, usd: { min: 9.99, max: 18.99 } },
+          },
+        ],
+      },
       searchWeb: {
         mutate: async () => ({
           kind: "results",
@@ -125,6 +135,18 @@ it("focuses a linked single model, checks prices on demand and opens a saved hea
     await screen.findByRole("button", { name: /Open saved MikroTik CRS804/ }),
   );
   expect(screen.getByText("Saved detail")).toBeVisible();
+});
+it("shows a direct seller link, full variant range and sold-out label", async () => {
+  render(
+    <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
+      <Search />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: /USB-C Cable/ }),
+  ).toHaveAttribute("href", "https://www.baseus.com/products/cable");
+  expect(screen.getByText(/9\.99.*18\.99 USD/)).toBeVisible();
+  expect(screen.getByText(/Sold out/)).toBeVisible();
 });
 it("continues quick search into a responsive catalog grid with full-width expansion", async () => {
   render(

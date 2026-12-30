@@ -25,6 +25,11 @@ export type SearchOffer = PriceSnapshot & {
   category: string;
 };
 export type WebLink = {
+  store?: {
+    available: boolean;
+    image?: string;
+    usd?: { min: number; max: number };
+  };
   title: string;
   url: string;
   host: string;

@@ -75,7 +75,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
     onDiscover: search.handleDiscover,
   };
   const request = shoppingQuery(search.query);
-  const notice = constraintNotice(request);
+  const notice = grouped.retailNotice ?? constraintNotice(request);
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
       {parts && (

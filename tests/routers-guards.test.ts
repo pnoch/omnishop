@@ -62,6 +62,20 @@ beforeEach(() => {
   clearRateLimitsForTests();
 });
 
+it("restricts store searches to known categories and rate limits anonymous requests", async () => {
+  const caller = appRouter.createCaller(ctx()).products;
+  // @ts-expect-error Exercise untyped requests with an arbitrary destination.
+  await expect(caller.searchStores({ category: "https://example.org" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  const stub = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  try {
+    for (let i = 0; i < 10; i++)
+      expect(await caller.searchStores({ category: "robot vacuum" })).toEqual([]);
+    await expect(caller.searchStores({ category: "robot vacuum" })).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  } finally {
+    stub.mockRestore();
+  }
+});
+
 describe('products.searchWeb',()=>{
   it('compares only recent exact in-stock distributor offers even without Brave',async()=>{
     const {setCachedPrice,clearPriceCacheForTests}=await import('../server/price-cache');

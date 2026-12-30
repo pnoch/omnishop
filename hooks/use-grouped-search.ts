@@ -5,6 +5,7 @@ import {
   type CatalogItem,
 } from "../lib/grouped-search";
 import {
+  budgetLabel,
   comparisonSettings,
   compareSearchOffers,
   currentSearchOffer,
@@ -32,7 +33,13 @@ import {
   isSellerUrl,
   type SearchOffer,
   type WebDiscovery,
+  type WebLink,
 } from "../shared/web-discovery";
+import {
+  storeCategory,
+  matchingStoreLinks,
+  type StoreCategory,
+} from "../shared/store-search";
 import type { AppSettings, Product } from "../lib/types";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
 import { getDistributorById } from "@shared/distributors";
@@ -46,6 +53,7 @@ export interface SearchApi {
     patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
   ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
+  stores?: (category: StoreCategory) => Promise<WebLink[]>;
   ebay: (
     query: string,
     opts: { usedParts: boolean; force: boolean; partCondition?: PartCondition },
@@ -59,6 +67,7 @@ type State = {
   costs: Record<string, string>;
   cache: Record<string, SearchOffer[] | "loading" | "error">;
   web?: WebDiscovery | { kind: "loading" };
+  storeLinks?: WebLink[];
   ebay?: EbaySearchResult;
   base?: EbaySearchResult;
   partial?: boolean;
@@ -165,6 +174,24 @@ export function useGroupedSearch(
   const code = submitted && intent?.mode === "oem" ? terms : "";
   const { retryE, retryR } = state;
   const { settings: loadSettings, ebay, rrr } = api;
+  const storesApi = api.stores;
+  const category =
+    submitted && !intent && webQuery(query) ? storeCategory(terms) : undefined;
+  useEffect(() => {
+    if (!category || !storesApi) return;
+    let active = true;
+    void withTimeout(storesApi(category), 8500)
+      .catch(() => null)
+      .then((rows) => {
+        if (active)
+          setState((s) =>
+            s.session === session ? { ...s, storeLinks: rows ?? [] } : s,
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [storesApi, category, session]);
   useEffect(() => {
     let active = true;
     const loadingRevision = revision.current;
@@ -399,6 +426,23 @@ export function useGroupedSearch(
   ]
     .filter((o) => currentSearchOffer(o, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
+  const retail =
+    category && state.storeLinks
+      ? matchingStoreLinks(
+          state.storeLinks,
+          terms,
+          request.priceSensitive &&
+            !delivery &&
+            !request.deliveredSort &&
+            relevance,
+        )
+      : [];
+  const includesOverBudget =
+    budget &&
+    retail.some(
+      ({ store }) =>
+        budgetLabel(budget, store?.usd?.min ?? null, "USD") === "Over budget",
+    );
   const groups = groupResults({
     catalog,
     offers,
@@ -411,7 +455,7 @@ export function useGroupedSearch(
         )
       : ebayRows,
     rrr: state.rrr?.kind === "results" ? state.rrr.listings : [],
-    links: web?.kind === "results" ? web.links : [],
+    links: [...retail, ...(web?.kind === "results" ? web.links : [])],
   });
   const conflict = (!!delivery || request.deliveredSort) && !home.shipToCountry;
   if (compare && !conflict) {
@@ -450,6 +494,17 @@ export function useGroupedSearch(
   return {
     ...state,
     ebay: visible,
+    deliveryRequested: !!delivery || request.deliveredSort,
+    retailNotice:
+      retail.length && budget
+        ? [
+            `Budget: ${budget}.`,
+            includesOverBudget && "Includes items over budget.",
+            delivery && `Check delivery: ${delivery}.`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : undefined,
     emptyMessage,
     preferences: settings,
     setPreferences,
@@ -495,6 +550,7 @@ export function useGroupedSearch(
         : [],
     destinationConflict: conflict,
     loading:
+      (!!category && !!storesApi && !state.storeLinks) ||
       (submitted &&
         !refinement &&
         alternatives.length > 0 &&

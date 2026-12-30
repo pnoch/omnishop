@@ -12,8 +12,16 @@ import { PRODUCT_CATALOG } from '../../shared/src/catalog';
 import { webQuery } from '../../shared/web-discovery';
 import { EBAY_SEARCH_QUERY_MAX } from "../../shared/ebay-search";
 import { RRR_SEARCH_MAX } from "../../shared/rrr-search";
+import { storeCategories } from "../../shared/store-search";
+import { searchStores } from "../store-search";
 
 export const productsRouter = router({
+  searchStores: publicProcedure
+    .input(z.object({ category: z.enum(storeCategories) }))
+    .query(({ ctx, input }) => {
+      checkRateLimit(ctx, "products.searchStores", 10, 60_000);
+      return searchStores(input.category);
+    }),
   cachedOffers: publicProcedure
     .input(z.object({productId:z.string().transform(id=>PRODUCT_CATALOG.find(p=>p.id===id)).refine(p=>!!p)}))
     .query(({ctx,input})=>{

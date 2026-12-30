@@ -1,9 +1,9 @@
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
 import type { ProductGroup } from "@/lib/grouped-search";
 import { groupSummary, listingPrice } from "@/lib/group-summary";
-import { webPrice } from "@/lib/search-offers";
+import { storeSummary, webPrice } from "@/lib/search-offers";
 import { openListingUrl } from "@/lib/listing-utils";
 import type { EbaySearchListing } from "@/shared/ebay-search";
 import type { RrrSearchListing } from "@/shared/rrr-search";
@@ -164,6 +164,38 @@ export function ProductGroupRow({
     marginBottom: 10,
     gap: 4,
   };
+  if (g.kind === "link" && g.item.store) {
+    const { store, title, url, host } = g.item;
+    const { price, detail } = storeSummary(
+      store,
+      s.budget,
+      s.deliveryRequested,
+    );
+    return (
+      <View
+        style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}
+      >
+        {store.image && (
+          <Image
+            source={{ uri: store.image }}
+            resizeMode="contain"
+            style={{ width: 72, height: 72, borderRadius: 10 }}
+          />
+        )}
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Action label={`${title}, ${host}`} text={title} url={url} />
+          <Text
+            style={{ color: c.foreground, fontSize: 17, fontWeight: "700" }}
+          >
+            {price}
+          </Text>
+          <Text style={muted}>
+            {host} · {detail}
+          </Text>
+        </View>
+      </View>
+    );
+  }
   if (g.kind === "link")
     return (
       <View style={box}>

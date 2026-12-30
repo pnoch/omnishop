@@ -78,6 +78,35 @@ export function budgetLabel(
     : "Over budget";
 }
 
+export function storeSummary(
+  store: NonNullable<WebLink["store"]>,
+  budget: string,
+  deliveryRequested = false,
+) {
+  const { usd, available } = store;
+  const range = usd && usd.max !== usd.min;
+  const price = usd
+    ? `${formatPrice(usd.min, "USD")}${range ? ` – ${formatPrice(usd.max, "USD")}` : ""} USD`
+    : "Check price at store";
+  const minimum = budgetLabel(budget, usd?.min ?? null, "USD");
+  const maximum = budgetLabel(budget, usd?.max ?? null, "USD");
+  const status = !budget
+    ? ""
+    : minimum === "Over budget"
+      ? minimum
+      : !deliveryRequested && maximum === "Within budget"
+        ? "Within budget before shipping"
+        : "Budget unconfirmed";
+  const detail = [
+    available ? "Listed as available" : "Sold out",
+    "Shipping unknown",
+    status,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { price, detail };
+}
+
 export function webPrice({ listed }: WebLink) {
   return listed
     ? `Web listing: ${formatPrice(listed.price, listed.currency)} ${listed.currency} · Unverified`

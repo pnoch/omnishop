@@ -5,7 +5,7 @@ import type {
 } from "../../../../hooks/use-grouped-search";
 import type { ProductGroup } from "../../../../lib/grouped-search";
 import { groupSummary, listingPrice } from "../../../../lib/group-summary";
-import { webPrice } from "../../../../lib/search-offers";
+import { storeSummary, webPrice } from "../../../../lib/search-offers";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import type { EbaySearchListing } from "../../../../shared/ebay-search";
@@ -20,6 +20,8 @@ export const desktopSearch: SearchApi = {
   cache: async (productId) =>
     createTRPCClient().products.cachedOffers.query({ productId }),
   web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
+  stores: async (category) =>
+    createTRPCClient().products.searchStores.query({ category }),
   ebay: async (query, options) =>
     createTRPCClient().products.searchEbay.query({ query, ...options }),
   rrr: async (partNumber, options) =>
@@ -202,6 +204,34 @@ export function GroupCard({
 }) {
   const box =
     "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
+  if (g.kind === "link" && g.item.store) {
+    const { store, title, url, host } = g.item;
+    const { price, detail } = storeSummary(
+      store,
+      s.budget,
+      s.deliveryRequested,
+    );
+    return (
+      <article className={`${box} flex items-center gap-4`}>
+        {store.image && (
+          <img
+            src={store.image}
+            alt=""
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            className="size-24 rounded-xl object-contain"
+          />
+        )}
+        <div className="min-w-0 space-y-1">
+          <Link url={url}>{title}</Link>
+          <p className="font-bold text-lg">{price}</p>
+          <p>
+            {host} · {detail}
+          </p>
+        </div>
+      </article>
+    );
+  }
   if (g.kind === "link")
     return (
       <article className={box}>
