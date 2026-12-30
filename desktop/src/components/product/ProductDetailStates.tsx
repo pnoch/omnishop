@@ -1,6 +1,9 @@
 import { ArrowLeft, Plus } from "lucide-react";
-import type { Product } from "../../../../lib/types";
+import type { DistributorListing, Product } from "../../../../lib/types";
 import { ProductImage } from "../ProductImage";
+import { formatPrice } from "@shared/currency";
+import { getDistributorById } from "@shared/distributors";
+import { externalLinkHandler } from "../../lib/open-external";
 
 export function ProductDetailSkeleton() {
   return (
@@ -23,13 +26,19 @@ export function ProductDetailSkeleton() {
 
 export function UntrackedProductCard({
   product,
+  listings,
   addingToWatchlist,
+  findingPrices,
   onAdd,
+  onFindPrices,
   onBack,
 }: {
   product: Product;
+  listings: DistributorListing[];
   addingToWatchlist: boolean;
+  findingPrices: boolean;
   onAdd: () => void;
+  onFindPrices: () => void;
   onBack: () => void;
 }) {
   return (
@@ -53,18 +62,79 @@ export function UntrackedProductCard({
           )}
         </div>
       </div>
+      {listings.length > 0 && (
+        <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Distributor offers</h2>
+            <button
+              onClick={onFindPrices}
+              disabled={findingPrices}
+              className="inline-flex items-center px-3 py-1.5 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-300 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-60"
+              aria-label="Find prices"
+            >
+              {findingPrices ? "Finding prices…" : "Check prices again"}
+            </button>
+          </div>
+          <div className="divide-y divide-gray-200 dark:divide-gray-700">
+            {listings.map((listing) => {
+              const distributor = getDistributorById(listing.distributorId);
+              return (
+                <div
+                  key={listing.distributorId}
+                  className="py-3 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">
+                      {distributor?.name ?? listing.distributorId}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {[distributor?.country, listing.stockStatus.replaceAll("_", " ")]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-semibold">
+                      {formatPrice(listing.price, listing.currency)} {listing.currency}
+                    </p>
+                    <a
+                      href={listing.url}
+                      onClick={externalLinkHandler(listing.url)}
+                      className="text-sm underline text-brand-700 dark:text-brand-300"
+                    >
+                      Visit ↗
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 space-y-3">
         <p className="text-sm text-gray-600 dark:text-gray-300">
           This product isn&apos;t in your watchlist yet. Add it to track prices across distributors.
         </p>
-        <button
-          onClick={onAdd}
-          disabled={addingToWatchlist}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
-          aria-label="Add to watchlist"
-        >
-          <Plus className="w-4 h-4" /> {addingToWatchlist ? "Adding…" : "Add to Watchlist"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={onAdd}
+            disabled={addingToWatchlist}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
+            aria-label="Add to watchlist"
+          >
+            <Plus className="w-4 h-4" /> {addingToWatchlist ? "Adding…" : "Add to Watchlist"}
+          </button>
+          {listings.length === 0 && (
+            <button
+              onClick={onFindPrices}
+              disabled={findingPrices}
+              className="inline-flex items-center px-4 py-2 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-300 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-900/20 disabled:opacity-60"
+              aria-label="Find prices"
+            >
+              {findingPrices ? "Finding prices…" : "Find prices"}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

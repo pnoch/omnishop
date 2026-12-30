@@ -1,9 +1,14 @@
 import { SAMPLE_LISTINGS } from "./sample-data";
-import { PRICE_HISTORY_DAYS } from "@/shared/const";
+import {
+  PRICE_HISTORY_DAYS,
+  PRICE_SNAPSHOT_TTL_MS,
+  isPlausiblePrice,
+} from "@/shared/const";
 import { appendPricePoint, mergePriceHistory } from "@/lib/price-history";
 import { resolvePrice } from "@/lib/price-source";
 import { isFreshPriceSnapshot } from "@/lib/price-freshness";
 import { isMarketplaceKey } from "@/shared/marketplace-url";
+import type { SearchOffer } from "@/shared/web-discovery";
 import type {
   DistributorListing,
   PricePoint,
@@ -98,6 +103,63 @@ export function composeLiveListings(
       priceHistory: [],
     }, result);
   });
+}
+
+export function cachedOffersToListings(
+  offers: SearchOffer[],
+  productId: string,
+  now = Date.now(),
+): DistributorListing[] {
+  const rows: DistributorListing[] = [];
+  const seen = new Set<string>();
+  for (const offer of offers) {
+    if (
+      offer.productId !== productId ||
+      offer.stockStatus !== "in_stock" ||
+      !isPlausiblePrice(offer.price) ||
+      !(offer.fetchedAt <= now && now - offer.fetchedAt < PRICE_SNAPSHOT_TTL_MS) ||
+      seen.has(offer.distributorId)
+    )
+      continue;
+    seen.add(offer.distributorId);
+    const checkedAt = new Date(Math.min(offer.fetchedAt, now)).toISOString();
+    rows.push({
+      productId,
+      distributorId: offer.distributorId,
+      price: offer.price,
+      currency: offer.currency,
+      stockStatus: "in_stock",
+      ...(offer.expectedDate ? { expectedDate: offer.expectedDate } : {}),
+      ...(offer.taxRate != null ? { taxRate: offer.taxRate } : {}),
+      url: offer.url,
+      lastChecked: checkedAt,
+      priceHistory: [
+        {
+          date: checkedAt,
+          price: offer.price,
+          currency: offer.currency,
+          stockStatus: "in_stock",
+        },
+      ],
+    });
+  }
+  return rows;
+}
+
+export function mergeListingsByDistributor(
+  ...groups: (DistributorListing[] | undefined)[]
+): DistributorListing[] {
+  const merged = new Map<string, DistributorListing>();
+  for (const group of groups)
+    for (const listing of group ?? []) {
+      const current = merged.get(listing.distributorId);
+      if (
+        !current ||
+        Date.parse(listing.lastChecked) > Date.parse(current.lastChecked)
+      )
+        merged.set(listing.distributorId, listing);
+    }
+  return [...merged.values()];
 }
 
 export function deriveListingQueries(

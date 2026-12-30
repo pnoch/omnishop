@@ -4,7 +4,11 @@ import { storage } from "../storage";
 import { getApiBaseUrl } from "../lib/api-base";
 import { PRODUCT_CATALOG } from "@shared/catalog";
 import type { AppSettings, DistributorListing, PriceAlert, Product } from "../../../lib/types";
-import { composeLiveListings } from "../../../lib/live-prices";
+import {
+  cachedOffersToListings,
+  composeLiveListings,
+  mergeListingsByDistributor,
+} from "../../../lib/live-prices";
 import { fetchListingsWithTimeout } from "../lib/server-prices";
 import { withTimeout } from "../../../lib/with-timeout";
 import { rediscoverProduct } from "../../../lib/manual-add";
@@ -53,8 +57,8 @@ export function useProductDetailData({
       ]);
       if (loadIdRef.current !== myId) return;
       const found = products.find((p) => p.id === id);
+      const catalogEntry = found ? null : PRODUCT_CATALOG.find((p) => p.id === id);
       if (loadIdRef.current === myId) {
-        const catalogEntry = found ? null : PRODUCT_CATALOG.find((p) => p.id === id);
         setProduct(
           found ??
             (catalogEntry
@@ -62,6 +66,39 @@ export function useProductDetailData({
               : null),
         );
         setIsTracked(!!found);
+      }
+      if (
+        loadIdRef.current === myId &&
+        !found &&
+        catalogEntry &&
+        getApiBaseUrl()
+      ) {
+        void (async () => {
+          try {
+            const { createTRPCClient } = await import("../lib/trpc");
+            const client = createTRPCClient();
+            const offers = await withTimeout(
+              client.products.cachedOffers.query({ productId: id ?? "" }),
+              4000,
+            );
+            if (loadIdRef.current !== myId || !offers?.length) return;
+            const rows = cachedOffersToListings(offers, id ?? "");
+            if (!rows.length) return;
+            setProduct((current) =>
+              current && current.id === id
+                ? {
+                    ...current,
+                    listings: mergeListingsByDistributor(
+                      current.listings,
+                      rows,
+                    ),
+                  }
+                : current,
+            );
+          } catch {
+            // Cached offers are optional; the untracked card still works without them.
+          }
+        })();
       }
       if (loadIdRef.current !== myId) return;
       if (loadIdRef.current === myId) {
@@ -167,6 +204,97 @@ export function useProductDetailData({
     if (!product?.modelNumber || findingPrices) return;
     setFindingPrices(true);
     try {
+      if (!isTracked) {
+        const pending = new Map<string, DistributorListing>();
+        const publish = () => {
+          if (pending.size === 0) return;
+          setProduct((current) =>
+            current
+              ? {
+                  ...current,
+                  listings: mergeListingsByDistributor(
+                    current.listings,
+                    [...pending.values()],
+                  ),
+                }
+              : current,
+          );
+        };
+        const pollCached = async () => {
+          if (!getApiBaseUrl()) return;
+          try {
+            const { createTRPCClient } = await import("../lib/trpc");
+            const client = createTRPCClient();
+            const offers = await withTimeout(
+              client.products.cachedOffers.query({ productId: product.id }),
+              4000,
+            );
+            if (!offers?.length) return;
+            const rows = cachedOffersToListings(offers, product.id);
+            if (!rows.length) return;
+            for (const row of mergeListingsByDistributor(
+              [...pending.values()],
+              rows,
+            ))
+              pending.set(row.distributorId, row);
+            publish();
+          } catch {
+            // Keep any offers already found on device.
+          }
+        };
+        let pollTimer: ReturnType<typeof setInterval> | undefined;
+        if (getApiBaseUrl()) {
+          void pollCached();
+          pollTimer = setInterval(() => void pollCached(), 2500);
+        }
+        let timedOut = false;
+        try {
+          ({ timedOut } = await rediscoverProduct({
+            storage: {
+              updateProductListings: async (
+                _pid: string,
+                listings: DistributorListing[],
+              ) => {
+                const merged = mergeListingsByDistributor(
+                  [...pending.values()],
+                  listings,
+                );
+                pending.clear();
+                for (const row of merged)
+                  pending.set(row.distributorId, row);
+                if (merged.length) publish();
+              },
+            },
+            discover: discoverListings,
+            productId: product.id,
+            modelNumber: product.modelNumber,
+          }));
+        } finally {
+          if (pollTimer) clearInterval(pollTimer);
+        }
+        await pollCached();
+        if (pending.size === 0 && getApiBaseUrl()) {
+          for (let i = 0; i < 5 && pending.size === 0; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            await pollCached();
+          }
+        }
+        const found = pending.size;
+        if (found > 0) {
+          showToast(
+            `Found prices at ${found} distributor${found === 1 ? "" : "s"}`,
+          );
+        } else if (timedOut) {
+          showToast("Search timed out — try again");
+        } else if (getApiBaseUrl()) {
+          showToast(
+            "Still checking distributors — tap Find prices again in a moment",
+          );
+        } else {
+          showToast("No prices found");
+        }
+        return;
+      }
       const { discovered, timedOut } = await rediscoverProduct({
         storage: {
           updateProductListings: (pid: string, listings: DistributorListing[]) =>
@@ -190,7 +318,7 @@ export function useProductDetailData({
     } finally {
       setFindingPrices(false);
     }
-  }, [product, findingPrices, loadProduct, showToast]);
+  }, [product, findingPrices, isTracked, loadProduct, showToast]);
 
   const handleAddToWatchlist = useCallback(async () => {
     if (!product || addingToWatchlist) return;

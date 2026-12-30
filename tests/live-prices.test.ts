@@ -3,10 +3,12 @@ import { getApiBaseUrl } from "../constants/oauth";
 import { checkHealth } from "../lib/health";
 import {
   applyServerPrice,
+  cachedOffersToListings,
   composeLiveListings,
   deriveConnectionStatus,
   deriveListingQueries,
   listingTargets,
+  mergeListingsByDistributor,
 } from "../lib/live-prices";
 import type {
   DistributorListing,
@@ -232,6 +234,67 @@ describe("deriveListingQueries", () => {
     expect(queries[0].staleTime).toBe(60_000);
     expect(queries[0].retry).toBe(1);
     expect(typeof queries[0].queryFn).toBe("function");
+  });
+});
+
+describe("cached offer previews", () => {
+  const now = Date.parse("2026-12-30T00:00:00.000Z");
+  const offer = (overrides: Record<string, unknown> = {}) => ({
+    distributorId: "linitx-uk",
+    productId: "mikrotik-crs326-24s",
+    modelNumber: "CRS326-24S+2Q+RM",
+    category: "Networking Switch",
+    price: 479.99,
+    currency: "GBP",
+    stockStatus: "in_stock" as const,
+    url: "https://linitx.com/product/test",
+    fetchedAt: now - 60_000,
+    ...overrides,
+  });
+
+  it("converts fresh matching cached offers into listings", () => {
+    const rows = cachedOffersToListings(
+      [
+        offer(),
+        offer({ distributorId: "stale", fetchedAt: now - 2 * 60 * 60_000 }),
+        offer({ distributorId: "wrong", productId: "other" }),
+        offer({ distributorId: "unknown", stockStatus: "out_of_stock" }),
+      ],
+      "mikrotik-crs326-24s",
+      now,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      distributorId: "linitx-uk",
+      price: 479.99,
+      currency: "GBP",
+      stockStatus: "in_stock",
+      lastChecked: "2026-12-29T23:59:00.000Z",
+    });
+    expect(rows[0].priceHistory).toHaveLength(1);
+  });
+
+  it("merges preview listings by distributor and keeps the freshest quote", () => {
+    const older = listing({
+      distributorId: "linitx-uk",
+      price: 500,
+      lastChecked: "2026-12-29T11:00:00.000Z",
+    });
+    const newer = listing({
+      distributorId: "linitx-uk",
+      price: 480,
+      lastChecked: "2026-12-29T12:00:00.000Z",
+    });
+    const other = listing({
+      distributorId: "duxtel-au",
+      price: 1035,
+      lastChecked: "2026-12-29T10:00:00.000Z",
+    });
+    const merged = mergeListingsByDistributor([older, other], undefined, [newer]);
+    expect(merged.map((row) => [row.distributorId, row.price])).toEqual([
+      ["linitx-uk", 480],
+      ["duxtel-au", 1035],
+    ]);
   });
 });
 

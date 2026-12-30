@@ -153,8 +153,11 @@ export function ProductDetail() {
     return (
       <UntrackedProductCard
         product={product}
+        listings={product.listings ?? []}
         addingToWatchlist={addingToWatchlist}
+        findingPrices={findingPrices}
         onAdd={() => void handleAddToWatchlist()}
+        onFindPrices={() => void handleFindPrices()}
         onBack={() => navigate(-1)}
       />
     );

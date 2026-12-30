@@ -193,7 +193,7 @@ export function DistributorListingSection({
           findingProgress={findingProgress}
           watchingAny={watchingAny ?? false}
           isTracked={isTracked}
-          onFindPrices={isTracked ? onFindPrices : undefined}
+          onFindPrices={onFindPrices}
           onWatchAny={isTracked ? onWatchAny : undefined}
           onShowAll={() => {
             onSetRegionFilter("all");

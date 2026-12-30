@@ -42,7 +42,7 @@ export function DistributorListingEmpty({
           ? `No distributors in ${regionFilter}.`
           : isTracked
             ? "No distributor data available yet."
-            : "Add this product to your watchlist to find prices."}
+            : "No recent cached offers yet. Check distributor prices or add this to your watchlist to track it."}
       </Text>
       {!hasListings && onFindPrices && (
         <TouchableOpacity

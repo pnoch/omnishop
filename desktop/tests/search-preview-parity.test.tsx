@@ -28,6 +28,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 import { Search } from "../src/pages/Search";
 import { ProductDetail } from "../src/pages/ProductDetail";
+import { UntrackedProductCard } from "../src/components/product/ProductDetailStates";
 
 beforeEach(() => {
   mockStorage.getWatchlist.mockResolvedValue([]);
@@ -71,5 +72,51 @@ describe("desktop search-result preview parity", () => {
       await screen.findByRole("button", { name: "Add to watchlist" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/isn't in your watchlist yet/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Find prices" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows cached distributor offers on an untracked product before saving", () => {
+    const onFindPrices = vi.fn();
+    render(
+      <UntrackedProductCard
+        product={{
+          id: "mikrotik-crs317",
+          name: "MikroTik CRS317-1G-16S+RM",
+          modelNumber: "CRS317-1G-16S+RM",
+          brand: "MikroTik",
+          category: "Networking Switch",
+          description: "",
+          addedAt: "",
+          isWatched: false,
+          listings: [],
+        }}
+        listings={[
+          {
+            distributorId: "linitx-uk",
+            productId: "mikrotik-crs317",
+            price: 420,
+            currency: "GBP",
+            stockStatus: "in_stock",
+            url: "https://linitx.com/product/test",
+            lastChecked: "2026-12-30T00:00:00.000Z",
+            priceHistory: [],
+          },
+        ]}
+        addingToWatchlist={false}
+        findingPrices={false}
+        onAdd={vi.fn()}
+        onFindPrices={onFindPrices}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Distributor offers")).toBeInTheDocument();
+    expect(screen.getByText("Linitx")).toBeInTheDocument();
+    expect(screen.getByText(/£420/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Find prices" }),
+    );
+    expect(onFindPrices).toHaveBeenCalledTimes(1);
   });
 });

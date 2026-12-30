@@ -529,6 +529,43 @@ function words(value: string): string[] {
   );
 }
 
+function nearToken(a: string, b: string): boolean {
+  const longest = Math.max(a.length, b.length);
+  if (longest < 4 || Math.abs(a.length - b.length) > (longest >= 8 ? 2 : 1))
+    return false;
+  const limit = longest >= 8 ? 2 : 1;
+  let prev2 = Array.from({ length: b.length + 1 }, (_, i) => i);
+  let prev = [...prev2];
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(
+        row[j - 1] + 1,
+        prev[j] + 1,
+        prev[j - 1] + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        value = Math.min(value, prev2[j - 2] + 1);
+      row.push(value);
+    }
+    prev2 = prev;
+    prev = row;
+  }
+  return prev[b.length] <= limit;
+}
+
+function tokenMatches(t: string, fields: string[]) {
+  return fields.some(
+    (f) =>
+      f === t ||
+      (t.length >= 3 &&
+        !/^(?:wifi\d+|\d+g|\d+port|sfp\+?)$/.test(t) &&
+        f.startsWith(t)) ||
+      (!/\d/.test(t) && !/\d/.test(f) && nearToken(t, f)),
+  );
+}
+
 export function searchCatalog(
   query: string,
   catalog = PRODUCT_CATALOG,
@@ -569,15 +606,7 @@ export function searchCatalog(
     const fields = words(
       `${p.brand} ${p.name} ${p.modelNumber} ${p.category} ${p.description ?? ""}`,
     );
-    return tokens.every((t) =>
-      fields.some(
-        (f) =>
-          f === t ||
-          (t.length >= 3 &&
-            !/^(?:wifi\d+|\d+g|\d+port|sfp\+?)$/.test(t) &&
-            f.startsWith(t)),
-      ),
-    );
+    return tokens.every((t) => tokenMatches(t, fields));
   });
   if (matches.length && (tokens.length > 1 || /\d/.test(key)))
     return matches.sort(
@@ -588,7 +617,13 @@ export function searchCatalog(
   if (/\d/.test(key) && (tokens.length > 1 || /^[a-z]+\d{3,}/.test(key))) return [];
   return buildFuse(catalog)
     .search(terms)
-    .map((result) => result.item);
+    .map((result) => result.item)
+    .filter((p) => {
+      const fields = words(
+        `${p.brand} ${p.name} ${p.modelNumber} ${p.category} ${p.description ?? ""}`,
+      );
+      return tokens.every((t) => tokenMatches(t, fields));
+    });
 }
 
 export async function getAllCatalog() {

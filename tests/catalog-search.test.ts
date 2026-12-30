@@ -48,6 +48,21 @@ describe("searchCatalog", () => {
     expect(results).toEqual([]);
   });
 
+  it("does not return unrelated products when a multi-word query has no match", () => {
+    expect(searchCatalog("gaming router")).toEqual([]);
+    expect(searchCatalog("Samsung 990 Pro 2TB")).toEqual([]);
+  });
+
+  it("keeps fuzzy typo matches scoped to every query token", () => {
+    const results = searchCatalog("ubiquiti swtich");
+    expect(results.every((p) => p.brand === "Ubiquiti")).toBe(true);
+    expect(results.some((p) => p.modelNumber === "USW-Flex")).toBe(true);
+    expect(results.some((p) => p.modelNumber === "U6+")).toBe(false);
+    expect(
+      searchCatalog("noise cancelling headphones").map((p) => p.id),
+    ).toContain("sony-wh-1000xm6");
+  });
+
   it("ranks model number matches higher than description matches", () => {
     const accessory = {
       ...PRODUCT_CATALOG[1],

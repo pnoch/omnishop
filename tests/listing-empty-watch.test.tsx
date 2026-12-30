@@ -69,14 +69,14 @@ afterEach(() => {
 });
 
 describe("listing empty state", () => {
-  it("offers watchlist guidance before enabling price discovery for catalog products", () => {
+  it("enables price discovery for untracked catalog products without exposing watch actions", () => {
     const onFindPrices = vi.fn();
     const props = { ...(baseProps as any), onFindPrices, onWatchAny: vi.fn() };
-    const { rerender } = render(<DistributorListingSection {...props} isTracked={false} />);
-    expect(screen.queryByRole("button", { name: "Find prices" })).toBeNull();
-    expect(screen.getByText(/add this product to your watchlist/i)).toBeTruthy();
+    render(<DistributorListingSection {...props} isTracked={false} />);
+    expect(
+      screen.getByText(/add this to your watchlist to track it/i),
+    ).toBeTruthy();
     expect(screen.queryByText(/Watch anyway/i)).toBeNull();
-    rerender(<DistributorListingSection {...props} isTracked />);
     fireEvent.click(screen.getByRole("button", { name: "Find prices" }));
     expect(onFindPrices).toHaveBeenCalledTimes(1);
   });
