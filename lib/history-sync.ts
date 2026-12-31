@@ -12,7 +12,7 @@ export async function backfillLocalHistory(): Promise<number> {
     for (const product of watchlist) {
       if (!isAutomaticProduct(product)) continue;
       for (const listing of product.listings ?? []) {
-        if (listing.priceSource === "manual") continue;
+        if (listing.priceSource === "manual" || listing.distributorId.startsWith("retail-")) continue;
         // Mirror desktop/src/lib/history-sync.ts: a listing restored without
         // history must be skipped, not abort the whole backfill.
         const history = listing.priceHistory ?? [];

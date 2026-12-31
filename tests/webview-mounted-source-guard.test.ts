@@ -10,5 +10,6 @@ describe("root layout mounts the webview fetch host", () => {
   it("imports and renders WebViewFetchHost exactly once", () => {
     expect(src).toContain('from "@/components/webview-fetch-host"');
     expect(src.match(/<WebViewFetchHost \/>/g)?.length).toBe(1);
+    expect(src).toContain('Platform.OS !== "web" && <WebViewFetchHost />');
   });
 });

@@ -1,5 +1,16 @@
-import type { PriceSnapshot } from "./types";
+import type { DistributorListing, PriceSnapshot } from "./types";
 import { PRICE_SNAPSHOT_TTL_MS } from "@/shared/const";
+
+export function currentStoreListing(
+  listing: DistributorListing,
+  now = Date.now(),
+) {
+  if (!listing.distributorId.startsWith("retail-")) return true;
+  const at = Date.parse(listing.lastChecked);
+  return (
+    listing.currency === "USD" && at <= now && now - at < PRICE_SNAPSHOT_TTL_MS
+  );
+}
 
 /**
  * True when a server snapshot is fresh enough to present as a current price.

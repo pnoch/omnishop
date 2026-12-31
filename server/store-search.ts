@@ -1,31 +1,27 @@
 import { z } from "zod";
 import { isPlausiblePrice } from "../shared/const";
-import { storeCategory, type StoreCategory } from "../shared/store-search";
+import {
+  storeCategory,
+  storeHosts,
+  storeSources,
+  type StoreCategory,
+} from "../shared/store-search";
 import type { WebLink } from "../shared/web-discovery";
 import { readCapped } from "./product-parse";
 
-const hosts: Record<StoreCategory, string[]> = {
-  "coffee maker": ["www.hario-usa.com", "fellowproducts.com"],
-  "USB-C cable": ["www.baseus.com", "satechi.net"],
-  "power bank": ["www.baseus.com"],
-  "robot vacuum": ["us.roborock.com"],
-  "wireless mouse": ["www.keychron.com"],
-  "mechanical keyboard": ["www.keychron.com"],
-  earbuds: ["www.jlab.com"],
-  "air fryer": ["cosori.com"],
-};
 const feed = z.object({
   resources: z.object({
     results: z.object({ products: z.array(z.unknown()).max(10) }),
   }),
 });
 const product = z.object({
+  id: z.number().int().positive().safe().optional(),
   title: z.string().trim().min(1).max(240),
   handle: z
     .string()
     .max(200)
     .regex(/^[a-z0-9][a-z0-9-]*$/i),
-  image: z.unknown(),
+  image: z.unknown().optional(),
   available: z.boolean(),
   price_min: z.unknown(),
   price_max: z.unknown(),
@@ -81,6 +77,10 @@ async function lookup(
   const dollars =
     currencies.length === 1 && /^cart_currency=USD(?:;|$)/.test(currencies[0]);
   const links = new Map<string, WebLink>();
+  const source = storeSources.find(
+    (s) => s.host === host && s.category === category,
+  );
+  const fetchedAt = Date.now();
   for (const item of data.resources.results.products) {
     const parsed = product.safeParse(item);
     if (!parsed.success) continue;
@@ -103,7 +103,16 @@ async function lookup(
       title,
       host,
       url: `https://${host}/products/${handle}`,
-      store: { available, image: thumbnail(image), usd },
+      store: {
+        available,
+        image: thumbnail(image),
+        usd,
+        fetchedAt,
+        trackingKey:
+          source && parsed.data.id && usd
+            ? source.prefix + parsed.data.id
+            : undefined,
+      },
     });
   }
   return [...links.values()];
@@ -119,7 +128,7 @@ export function createStoreSearch(fetcher: Fetcher) {
     const hit = cache.get(category);
     if (hit && hit.until > Date.now()) return hit.job;
     const job = Promise.all(
-      hosts[category].map((host) =>
+      storeHosts[category].map((host) =>
         lookup(host, category, fetcher).catch(() => []),
       ),
     ).then((lists) =>

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { BarChart3, Bell, Clock, ExternalLink, Eye, EyeOff } from "lucide-react";
-import { DISTRIBUTORS } from "@shared/distributors";
+import { getDistributorById } from "@shared/distributors";
 import { formatPrice } from "@shared/currency";
 import type { DistributorListing } from "../../../../lib/types";
 import { formatLastRefreshed, getLastRefreshedColor } from "../../../../lib/last-refreshed";
@@ -34,7 +34,7 @@ export function DistributorTableRow({
   onSetAlert: (listing: DistributorListing) => void;
   onSetReminder: (listing: DistributorListing) => void;
 }) {
-  const dist = DISTRIBUTORS.find((d) => d.id === listing.distributorId);
+  const dist = getDistributorById(listing.distributorId);
   const isBest =
     bestListing &&
     listing.distributorId === bestListing.distributorId &&
@@ -90,7 +90,7 @@ export function DistributorTableRow({
           </p>
         ) : (
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Tax-free
+            {listing.distributorId.startsWith("retail-") ? "Tax unknown" : "Tax-free"}
           </p>
         )}
       </td>

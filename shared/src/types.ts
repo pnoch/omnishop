@@ -54,7 +54,7 @@ export interface Distributor {
    * - "destination": collects destination VAT/GST at checkout.
    * - "none": no tax anywhere.
    */
-  taxMode: "export-exempt" | "origin" | "destination" | "none";
+  taxMode: "export-exempt" | "origin" | "destination" | "none" | "unknown";
 }
 
 export interface DistributorListing {

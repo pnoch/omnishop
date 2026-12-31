@@ -29,7 +29,8 @@ export async function refreshListing(
   const snapshotFresh = isFreshPriceSnapshot(snapshot);
   if (snapshot && snapshotFresh) {
     healthCollector.record(listing.distributorId, "working");
-    const now = new Date().toISOString();
+    const retail = listing.distributorId.startsWith("retail-");
+    const now = (retail ? new Date(snapshot.fetchedAt) : new Date()).toISOString();
     const newPricePoint: PricePoint = {
       date: now,
       price: snapshot.price,
@@ -39,7 +40,7 @@ export async function refreshListing(
     // A listing restored without history must not abort the whole refresh.
     const localHistory = listing.priceHistory ?? [];
     const mergedHistory = mergePriceHistory(localHistory, serverResult.history);
-    if (serverResult.history.length < localHistory.length) {
+    if (!retail && serverResult.history.length < localHistory.length) {
       // Trim to the server cap (newest first) or the upload is rejected whole.
       // Sort by parsed time first: a history restored from a backup is not
       // guaranteed ascending, and `slice(-N)` on a descending array kept the

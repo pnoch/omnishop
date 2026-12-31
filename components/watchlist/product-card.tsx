@@ -304,6 +304,7 @@ export const ProductCard = memo(function ProductCard({
           )}
             <ProductImage
               productId={product.id}
+              storeImage={product.imageUrl}
               sourceUrls={pickImageSourceUrls(product.listings)}
               size={64}
               marginRight={10}
@@ -361,7 +362,7 @@ export const ProductCard = memo(function ProductCard({
             >
               {product.marketplace
                 ? `${marketplaceShortName(product.marketplace.platform)} · ${product.marketplace.variant}`
-                : product.modelNumber}
+                : product.id.startsWith("retail-") ? "Starting price · Shipping unknown" : product.modelNumber}
             </Text>
             {!compact && (
               <Text

@@ -63,7 +63,7 @@ export function EditProductModal({
               aria-label="Product name"
             />
           </div>
-          <div>
+          {!originalModel.startsWith("retail-") && <div>
             <label className="block text-sm font-medium mb-1">Model</label>
             <input
               type="text"
@@ -77,7 +77,7 @@ export function EditProductModal({
                 Model changed — listings will re-match on next refresh.
               </p>
             )}
-          </div>
+          </div>}
           <div>
             <label className="block text-sm font-medium mb-1">Brand</label>
             <input

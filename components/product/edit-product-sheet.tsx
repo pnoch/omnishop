@@ -141,14 +141,14 @@ export function EditProductSheet({
               placeholderTextColor={colors.muted}
               style={fieldStyle(colors)}
             />
-            <TextInput
+            {!product.id.startsWith("retail-") && <TextInput
               value={draft.modelNumber}
               onChangeText={(v) => setDraft({ ...draft, modelNumber: v })}
               placeholder="Model number"
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
               style={fieldStyle(colors)}
-            />
+            />}
             {modelChanged && (
               <Text
                 style={{ color: colors.warningText, fontSize: 11, marginTop: -8, marginBottom: 10 }}

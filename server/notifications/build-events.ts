@@ -1,4 +1,6 @@
 import { PRODUCT_CATALOG } from "../../shared/src/catalog.js";
+import { storeSource } from "../../shared/store-search";
+import { PRICE_SNAPSHOT_TTL_MS } from "../../shared/const";
 import { getDistributorById } from "../../shared/src/distributors.js";
 import { getAllParserIds } from "../../lib/scrapers/registry";
 import { getCachedPrice } from "../price-cache";
@@ -121,10 +123,20 @@ export function createHistoryLookup(): HistoryLookup {
 export async function buildEvents(
   config: NotificationConfig,
   now: number,
-  getPrice: PriceLookup = getCachedPrice,
+  lookup: PriceLookup = getCachedPrice,
   getHistory: HistoryLookup = getPooledHistory,
 ): Promise<EventDraft[]> {
   const events: EventDraft[] = [];
+  const sellers = (model: string) => {
+    const source = storeSource(model);
+    return source ? [source.distributorId] : getAllParserIds();
+  };
+  const getPrice: PriceLookup = async (id, model) => {
+    const quote = await lookup(id, model);
+    if (!model.startsWith("retail-")) return quote;
+    return storeSource(model)?.distributorId === id && quote?.currency === "USD" &&
+      quote.fetchedAt <= now && now - quote.fetchedAt < PRICE_SNAPSHOT_TTL_MS ? quote : null;
+  };
 
   for (const alert of config.alerts) {
     // Prefer the client-supplied model so manually added / rediscovered
@@ -137,7 +149,7 @@ export async function buildEvents(
     }
     const distributorIds = alert.distributorId
       ? [alert.distributorId]
-      : getAllParserIds();
+      : sellers(modelNumber);
     let bestPrice: number | null = null;
     let bestDistributor: string | null = null;
     for (const distributorId of distributorIds) {
@@ -198,7 +210,7 @@ export async function buildEvents(
     if (watch.lastKnownStatus === "in_stock") continue;
 
     if (watch.scope === "any" || watch.distributorId === "*") {
-      const ids = getAllParserIds();
+      const ids = sellers(modelNumber);
       // A distributor the watch already knew was in stock at creation is not a
       // restock; absent entries are treated as not-previously-in-stock, matching
       // the client's seeded map.

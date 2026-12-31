@@ -32,7 +32,7 @@ export async function discoverListings(
   modelNumber: string,
   opts: DiscoverOptions = {},
 ): Promise<DistributorListing[]> {
-  if (isMarketplaceKey(modelNumber)) return [];
+  if (isMarketplaceKey(modelNumber) || modelNumber.startsWith("retail-")) return [];
   const {
     parserIds = getAllParserIds(),
     productId = customProductSlug(modelNumber),

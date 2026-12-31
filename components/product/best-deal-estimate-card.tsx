@@ -68,7 +68,7 @@ export function BestDealEstimateCard({
         </Text>
         <Text style={{ color: colors.muted, fontSize: 12 }}>
           Tax:{" "}
-          {bestDeal.tax > 0 ? formatPrice(bestDeal.tax, bestDeal.currency) : "Tax-free"}
+          {bestDeal.tax > 0 ? formatPrice(bestDeal.tax, bestDeal.currency) : bestDeal.distributorId.startsWith("retail-") ? "Check at checkout" : "Tax-free"}
         </Text>
         <Text style={{ color: colors.muted, fontSize: 12 }}>
           Ship:{" "}

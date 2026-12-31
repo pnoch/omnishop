@@ -40,6 +40,7 @@ export function useProductDetailData({
   >(null);
   const imageSourceUrls = pickImageSourceUrls(product?.listings);
   const imageSourceKey = imageSourceUrls.join("|");
+  const storeImage = product && product.id === id ? product.imageUrl : undefined;
   const [stockWatches, setStockWatches] = useState<Record<string, boolean>>({});
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [alternatives, setAlternatives] = useState<Alternative[]>([]);
@@ -49,7 +50,7 @@ export function useProductDetailData({
       if (!id) return;
       setInsight(null);
       setInsightLoading(true);
-      const photo=shoppingPhoto(id);
+      const photo = shoppingPhoto(id, storeImage);
       setProductImage(photo ?? null);
       setProductImageFallback(null);
       // Local data first: the screen must paint without waiting on the
@@ -65,6 +66,10 @@ export function useProductDetailData({
         if (watch.productId === id) watchMap[watch.distributorId] = true;
       }
       setStockWatches(watchMap);
+      if (id.startsWith("retail-")) {
+        setInsightLoading(false);
+        return;
+      }
 
       // Optional enrichment runs independently; a slow or failed server call
       // must not hold the product detail skeleton.
@@ -89,7 +94,7 @@ export function useProductDetailData({
         })
         .catch(() => {});
     },
-    [id, imageSourceKey],
+    [id, imageSourceKey, storeImage],
   );
 
   useEffect(() => {

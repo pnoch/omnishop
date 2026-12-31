@@ -310,7 +310,7 @@ export function ProductInfoCard({
           >
             {[
               { label: "Brand", value: product.brand },
-              { label: "Model", value: product.modelNumber },
+              ...(product.id.startsWith("retail-") ? [] : [{ label: "Model", value: product.modelNumber }]),
               { label: "Category", value: product.category },
               ...(product.imageUrl
                 ? [{ label: "Image", value: "Available" }]

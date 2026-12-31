@@ -69,7 +69,7 @@ export function DetailHeader({
         />
         <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: "700", flex: 1 }}>{product.name}</Text>
       </View>
-      <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>{product.brand} · {product.category} · {product.modelNumber}</Text>
+      <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>{product.brand} · {product.category} · {product.id.startsWith("retail-") ? "Starting price across variants" : product.modelNumber}</Text>
       {region ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{region}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 10 }}>
       {!isTracked ? (

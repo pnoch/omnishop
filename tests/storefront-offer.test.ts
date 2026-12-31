@@ -3,7 +3,7 @@ import { recentOffers } from "../server/web-discovery";
 import { PRODUCT_CATALOG } from "../shared/src/catalog";
 
 vi.mock("../server/price-cache", () => ({
-  listCachedInStock: async () =>
+  listCachedInStock: async (now: number) =>
     [
       "store.winncom.com",
       "shop.winncom.com",
@@ -13,7 +13,7 @@ vi.mock("../server/price-cache", () => ({
       modelNumber: PRODUCT_CATALOG[0].modelNumber,
       price: 199,
       currency: "USD",
-      fetchedAt: Date.now(),
+      fetchedAt: now,
       url: `https://${host}/product`,
     })),
 }));

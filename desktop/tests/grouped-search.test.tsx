@@ -4,6 +4,8 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import { SearchModal } from "../src/components/SearchModal";
 import { it, expect, vi } from "vitest";
 import { Search } from "../src/pages/Search";
+import { FREE_STATE, setEntitlementProvider } from "@/lib/entitlements";
+import { FREE_WATCHLIST_LIMIT } from "@/lib/pro-features";
 it("never exposes the previous model under an edited query", () => {
   const seen: string[] = [];
   const h = renderHook(
@@ -27,6 +29,7 @@ it("never exposes the previous model under an edited query", () => {
   expect(seen).not.toContain("CRS804-4DDQ-hRM");
 });
 const api = vi.hoisted(() => ({
+  watchlist: vi.fn(async (): Promise<{ id: string }[]> => []),
   add: vi.fn(async () => true),
   update: vi.fn(async (patch: object) => ({ ...patch })),
   cache: vi.fn(async () => []),
@@ -36,7 +39,7 @@ vi.mock("../src/storage", () => ({
     addToWatchlist: api.add,
     updateSettings: api.update,
     getSettings: async () => ({ displayCurrency: "EUR", shipToCountry: "TH" }),
-    getWatchlist: async () => [],
+    getWatchlist: api.watchlist,
     getDiscoveredProducts: async () => [],
   },
 }));
@@ -49,7 +52,24 @@ vi.mock("../src/lib/trpc", () => ({
             title: "USB-C Cable",
             url: "https://www.baseus.com/products/cable",
             host: "www.baseus.com",
-            store: { available: false, usd: { min: 9.99, max: 18.99 } },
+            store: {
+              trackingKey: "retail-baseus-usb-c-cable-1234567890123",
+              fetchedAt: Date.now(),
+              available: true,
+              usd: { min: 9.99, max: 18.99 },
+            },
+          },
+          {
+            title: "USB-C Cable Pro",
+            url: "https://www.baseus.com/products/cable-pro",
+            host: "www.baseus.com",
+            store: { available: true },
+          },
+          {
+            title: "USB-C Cable Plus",
+            url: "https://www.baseus.com/products/cable-plus",
+            host: "www.baseus.com",
+            store: { available: false, usd: { min: 10, max: 10 } },
           },
         ],
       },
@@ -137,16 +157,96 @@ it("focuses a linked single model, checks prices on demand and opens a saved hea
   expect(screen.getByText("Saved detail")).toBeVisible();
 });
 it("shows a direct seller link, full variant range and sold-out label", async () => {
+  api.add.mockClear();
+  render(
+    <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
+      <Routes>
+        <Route path="/search" element={<Search />} />
+        <Route path="/product/:id" element={<p>Saved detail</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: /^USB-C Cable ↗/ }),
+  ).toHaveAttribute("href", "https://www.baseus.com/products/cable");
+  expect(screen.getByText(/9\.99.*18\.99 USD/)).toBeVisible();
+  expect(screen.getByText(/Sold out/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Cable Plus/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Cable Pro/ })).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Track starting price USB-C Cable" }),
+  );
+  const open = await screen.findByRole("button", {
+    name: "Open saved USB-C Cable",
+  });
+  expect(api.add).toHaveBeenCalledWith(
+    expect.objectContaining({
+      listings: [
+        expect.objectContaining({ price: 9.99, stockStatus: "unknown" }),
+      ],
+    }),
+  );
+  fireEvent.click(open);
+  expect(screen.getByText("Saved detail")).toBeVisible();
+  expect(api.add).toHaveBeenCalledTimes(1);
+});
+it("checks current limits and opens a duplicate even if the free watchlist is full", async () => {
+  api.add.mockClear();
+  setEntitlementProvider({
+    getState: async () => FREE_STATE,
+    purchase: async () => FREE_STATE,
+  });
+  try {
+    render(
+      <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
+        <Search />
+      </MemoryRouter>,
+    );
+    const track = await screen.findByRole("button", {
+      name: "Track starting price USB-C Cable",
+    });
+    const full = Array.from({ length: FREE_WATCHLIST_LIMIT }, (_, index) => ({
+      id: String(index),
+    }));
+    api.watchlist.mockResolvedValueOnce(full);
+    fireEvent.click(track);
+    expect(
+      await screen.findByText("Free watchlist limit reached."),
+    ).toBeVisible();
+    api.watchlist.mockResolvedValueOnce([
+      ...full,
+      { id: "retail-baseus-usb-c-cable-1234567890123" },
+    ]);
+    fireEvent.click(track);
+    expect(
+      await screen.findByRole("button", { name: "Open saved USB-C Cable" }),
+    ).toBeVisible();
+    expect(api.add).not.toHaveBeenCalled();
+  } finally {
+    setEntitlementProvider(null);
+  }
+});
+it("allows retry after a failed store save and handles a duplicate at insert", async () => {
+  api.add
+    .mockClear()
+    .mockRejectedValueOnce(new Error("storage"))
+    .mockResolvedValueOnce(false);
   render(
     <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
       <Search />
     </MemoryRouter>,
   );
+  const track = await screen.findByRole("button", {
+    name: "Track starting price USB-C Cable",
+  });
+  fireEvent.click(track);
+  expect(track).toBeDisabled();
+  expect(await screen.findByText(/Couldn’t save to watchlist/)).toBeVisible();
+  fireEvent.click(track);
   expect(
-    await screen.findByRole("link", { name: /USB-C Cable/ }),
-  ).toHaveAttribute("href", "https://www.baseus.com/products/cable");
-  expect(screen.getByText(/9\.99.*18\.99 USD/)).toBeVisible();
-  expect(screen.getByText(/Sold out/)).toBeVisible();
+    await screen.findByRole("button", { name: "Open saved USB-C Cable" }),
+  ).toBeVisible();
+  expect(api.add).toHaveBeenCalledTimes(2);
 });
 it("continues quick search into a responsive catalog grid with full-width expansion", async () => {
   render(

@@ -160,7 +160,7 @@ export const DistributorListingCard = memo(function DistributorListingCard({
             </Text>
           ) : (
             <Text style={{ color: colors.muted, fontSize: 11 }}>
-              Tax-free
+              {listing.distributorId.startsWith("retail-") ? "Tax unknown" : "Tax-free"}
             </Text>
           )}
         </View>

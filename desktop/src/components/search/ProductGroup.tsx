@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { StoreAction } from "@/components/search/use-store-action";
 import type {
   GroupedSearch,
   SearchApi,
@@ -194,11 +195,13 @@ function Review({
 }
 
 export function GroupCard({
+  storeAction,
   g,
   s,
   onAdded,
 }: {
   g: Exclude<ProductGroup, { kind: "catalog" }>;
+  storeAction: StoreAction;
   s: GroupedSearch;
   onAdded: () => void;
 }) {
@@ -206,6 +209,7 @@ export function GroupCard({
     "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
   if (g.kind === "link" && g.item.store) {
     const { store, title, url, host } = g.item;
+    const action = storeAction(g.item);
     const { price, detail } = storeSummary(
       store,
       s.budget,
@@ -228,6 +232,17 @@ export function GroupCard({
           <p>
             {host} · {detail}
           </p>
+          {action && (
+            <button
+              className={button}
+              aria-label={action.label}
+              disabled={action.disabled}
+              onClick={action.onPress}
+            >
+              {action.text}
+            </button>
+          )}
+          {action?.error && <p role="alert">{action.error}</p>}
         </div>
       </article>
     );

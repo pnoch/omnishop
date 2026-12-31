@@ -56,11 +56,13 @@ export { ProductImageFallback } from "@/components/ui/product-image-fallback";
 
 export function ProductImage({
   productId,
+  storeImage,
   sourceUrls,
   size = 48,
   marginRight = 12,
 }: {
   productId: string;
+  storeImage?: string;
   /** Distributor product pages to try for a real photo, in order. */
   sourceUrls?: string[];
   size?: number;
@@ -73,7 +75,7 @@ export function ProductImage({
   const [image, setImage] = useState<{ key: string; url: string | null } | null>(
     null,
   );
-  const imageUrl = shoppingPhoto(productId) ?? (
+  const imageUrl = shoppingPhoto(productId, storeImage) ?? (
     image?.key === cacheKey
       ? image.url
       : (imageCache.get(cacheKey) ?? null));
@@ -89,7 +91,7 @@ export function ProductImage({
     let queued = false;
     let taskRef: QueuedTask | null = null;
     opacity.setValue(0);
-    if (shoppingPhoto(productId) || imageCache.has(cacheKey)) {
+    if (productId.startsWith("retail-") || shoppingPhoto(productId) || imageCache.has(cacheKey)) {
       return () => {
         active = false;
       };

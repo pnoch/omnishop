@@ -7,20 +7,22 @@ const imageCache = new Map<string, string | null>();
 
 export function ProductImage({
   productId,
+  storeImage,
   size = 48,
 }: {
   productId: string;
+  storeImage?: string;
   size?: number;
 }) {
   const [image, setImage] = useState<{ productId: string; url: string | null } | null>(null);
-  const imageUrl = shoppingPhoto(productId) ?? (
+  const imageUrl = shoppingPhoto(productId, storeImage) ?? (
     image?.productId === productId
       ? image.url
       : (imageCache.get(productId) ?? null));
   const [loadingProductId, setLoadingProductId] = useState<string | null>(() =>
     imageCache.has(productId) ? null : productId,
   );
-  const loading = !imageUrl && loadingProductId === productId && !!getApiBaseUrl();
+  const loading = !productId.startsWith("retail-") && !imageUrl && loadingProductId === productId && !!getApiBaseUrl();
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const imgError = errorFor === productId;
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function ProductImage({
   const thumbWidth = size >= 64 ? 192 : 96;
 
   useEffect(() => {
-    if (shoppingPhoto(productId) || imageCache.has(productId)) return;
+    if (productId.startsWith("retail-") || shoppingPhoto(productId) || imageCache.has(productId)) return;
     let active = true;
     const base = getApiBaseUrl();
     if (!base) return;

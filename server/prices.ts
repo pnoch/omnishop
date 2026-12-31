@@ -1,4 +1,7 @@
 import { getParserByDistributorId } from "../lib/scrapers/registry";
+import { storeSource } from "../shared/store-search";
+import { storeSnapshot } from "../lib/store-product";
+import { searchStores } from "./store-search";
 import { createSemaphore } from "../lib/concurrency";
 import {
   createMemoryBreakerStore,
@@ -73,11 +76,22 @@ async function refreshPrice(
   distributorId: string,
   modelNumber: string,
 ): Promise<RefreshOutcome> {
-  const parser = getParserByDistributorId(distributorId);
-  if (!parser) return "unsupported";
   try {
-    const { result, outcome } = await fetchAndParse(parser, modelNumber, breakerStore);
-    if (!result) return outcome.status === "ok" ? "noMatch" : outcome.status;
+    let snapshot: PriceSnapshot;
+    if (modelNumber.startsWith("retail-")) {
+      const source = storeSource(modelNumber);
+      if (source?.distributorId !== distributorId) return "unsupported";
+      const matches = (await searchStores(source.category)).filter(item => item.store?.trackingKey === modelNumber);
+      const quote = matches.length === 1 && storeSnapshot(matches[0]);
+      if (!quote) return "noMatch";
+      snapshot = quote;
+    } else {
+      const parser = getParserByDistributorId(distributorId);
+      if (!parser) return "unsupported";
+      const { result, outcome } = await fetchAndParse(parser, modelNumber, breakerStore);
+      if (!result) return outcome.status === "ok" ? "noMatch" : outcome.status;
+      snapshot = { ...result, fetchedAt: Date.now() };
+    }
     // A plausible absolute price can still be the wrong item (a care plan,
     // mount, or sibling model). Compare against this pair's trusted history and
     // hold a single outlier until the next check confirms it.
@@ -86,16 +100,15 @@ async function refreshPrice(
     });
     const guard = guardPriceAgainstHistory(
       `${distributorId}|${modelNumber}`,
-      result.price,
+      snapshot.price,
       history.map((point) => point.price),
     );
     if (!guard.accept) {
       console.warn(
-        `[Prices] Held ${guard.reason} price for ${distributorId}/${modelNumber}: ${result.price}`,
+        `[Prices] Held ${guard.reason} price for ${distributorId}/${modelNumber}: ${snapshot.price}`,
       );
       return "held";
     }
-    const snapshot: PriceSnapshot = { ...result, fetchedAt: Date.now() };
     await setCachedPrice(distributorId, modelNumber, snapshot);
     await recordHistoryPoint(distributorId, modelNumber, snapshot);
     return "refreshed";
@@ -138,6 +151,8 @@ export async function getPrice(
   distributorId: string,
   modelNumber: string,
 ): Promise<ServerPriceResult> {
+  const retail = modelNumber.startsWith("retail-") || distributorId.startsWith("retail-");
+  if (retail && storeSource(modelNumber)?.distributorId !== distributorId) return { snapshot: null, history: [] };
   const [cached, history] = await Promise.all([
     getCachedPrice(distributorId, modelNumber),
     getHistory(distributorId, modelNumber),
@@ -146,6 +161,11 @@ export async function getPrice(
     cached !== null &&
     cached.fetchedAt <= Date.now() &&
     Date.now() - cached.fetchedAt < PRICE_TTL_MS;
+  if (retail && !fresh) {
+    const outcome = await refreshSingleFlight(distributorId, modelNumber).catch(() => "error");
+    if (outcome !== "refreshed") return {snapshot:null, history};
+    return {snapshot:await getCachedPrice(distributorId, modelNumber), history:await getHistory(distributorId, modelNumber)};
+  }
   if (!fresh) {
     // Swallow a queue-full rejection: this is a fire-and-forget warm, and an
     // unhandled rejection would log a stack on every shed request.

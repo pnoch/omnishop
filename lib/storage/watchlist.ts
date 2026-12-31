@@ -136,7 +136,7 @@ export function createWatchlistStorage(ctx: StorageContext) {
         if (p.id !== productId) return p;
         const next: Product = { ...p };
         if (fields.name?.trim()) next.name = fields.name.trim();
-        if (fields.modelNumber?.trim())
+        if (fields.modelNumber?.trim() && !p.id.startsWith("retail-"))
           next.modelNumber = fields.modelNumber.trim();
         if (fields.brand !== undefined) next.brand = fields.brand.trim();
         if (fields.category !== undefined)
@@ -243,7 +243,7 @@ export function createWatchlistStorage(ctx: StorageContext) {
         return {
           ...p,
           listings: [...merged, ...localOnly],
-          ...(listings.length > 0 ? { lastRefreshed: now } : {}),
+          ...(listings.length > 0 ? { lastRefreshed: p.id.startsWith("retail-") ? merged[0].lastChecked : now } : {}),
           ...(discovery ? { discovery } : {}),
         };
       });

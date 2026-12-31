@@ -26,6 +26,8 @@ export type SearchOffer = PriceSnapshot & {
 };
 export type WebLink = {
   store?: {
+    trackingKey?: string;
+    fetchedAt?: number;
     available: boolean;
     image?: string;
     usd?: { min: number; max: number };

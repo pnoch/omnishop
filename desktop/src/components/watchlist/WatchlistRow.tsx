@@ -105,7 +105,7 @@ export function WatchlistRow({
       )}
       <td className="px-4 py-3">
         <div className="flex items-center">
-          <ProductImage productId={product.id} />
+          <ProductImage productId={product.id} storeImage={product.imageUrl} />
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
               <p className="font-medium text-sm">{product.name}</p>
@@ -117,7 +117,7 @@ export function WatchlistRow({
               />
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {product.brand} · {product.modelNumber}
+              {product.brand} · {product.id.startsWith("retail-") ? "Starting price" : product.modelNumber}
             </p>
             {(product.listings ?? []).length === 0 && (
               <button

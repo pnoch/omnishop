@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { currentStoreListing } from "../price-freshness";
 import * as Notifications from "expo-notifications";
 import { formatPrice } from "@shared/currency";
 import { convertPrice } from "../currency";
@@ -60,6 +61,7 @@ for (const alert of activeAlerts) {
   const inStockListings = eligibleListings.filter(
     (l) =>
       l.stockStatus === "in_stock" &&
+      currentStoreListing(l, now) &&
       l.price > 0 &&
       Number.isFinite(l.price),
   );

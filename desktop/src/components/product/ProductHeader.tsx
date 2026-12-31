@@ -47,12 +47,12 @@ export function ProductHeader({
       {/* Product Header */}
       <div className="flex flex-col items-start gap-5 rounded-3xl bg-white p-5 shadow-sm sm:flex-row dark:bg-gray-800">
         <div className="grid w-full shrink-0 place-items-center rounded-2xl bg-gray-50 py-3 sm:w-48 dark:bg-gray-900">
-          <ProductImage productId={product.id} size={156} />
+          <ProductImage productId={product.id} storeImage={product.imageUrl} size={156} />
         </div>
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {product.brand} · {product.category} · {product.modelNumber}
+            {product.brand} · {product.category}{!product.id.startsWith("retail-") && ` · ${product.modelNumber}`}
           </p>
           {/* Mobile's DetailHeader shows the product region (best deal's region,
               else the first listing's). */}

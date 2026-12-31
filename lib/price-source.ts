@@ -73,6 +73,7 @@ export async function resolvePrice(
   // the stale snapshot here meant the distributor was silently missed — the
   // discovery layer rejects stale snapshots, and the server only *triggers* a
   // background refresh, so the fresh price never arrived in time.
+  if (modelNumber.startsWith("retail-")) return null;
   const device = await scrapePriceOnDevice(distributorId, modelNumber);
   if (device) {
     return server?.history?.length ? { ...device, history: server.history } : device;

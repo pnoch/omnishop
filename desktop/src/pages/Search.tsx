@@ -1,5 +1,8 @@
 import { useLocation, useNavigate } from "react-router";
 import { useState } from "react";
+import { useStoreAction } from "@/components/search/use-store-action";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { storage } from "../storage";
 import { UsedParts } from "../components/search/UsedParts";
 import { Tools, desktopSearch } from "../components/search/ProductGroup";
 import { useGroupedSearch } from "../../../hooks/use-grouped-search";
@@ -75,6 +78,14 @@ function SearchPage({ params }: { params: URLSearchParams }) {
     onDiscover: search.handleDiscover,
   };
   const request = shoppingQuery(search.query);
+  const { isPro } = useEntitlements();
+  const storeAction = useStoreAction({
+    storage,
+    isPro,
+    trackedIds: search.trackedIds,
+    onSaved: (id) => search.setTrackedIds((prev) => new Set([...prev, id])),
+    onOpen: resultProps.onOpen,
+  });
   const notice = grouped.retailNotice ?? constraintNotice(request);
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
@@ -153,6 +164,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
           <Tools s={grouped} edit={() => setParts(true)} />
           {notice && <p>{notice}</p>}
           <SearchResults
+            storeAction={storeAction}
             {...resultProps}
             s={grouped}
             onAdded={() => navigate("/watchlist")}

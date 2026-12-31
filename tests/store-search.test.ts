@@ -1,8 +1,21 @@
 import { expect, it, vi } from "vitest";
+import { shoppingPhoto } from "../lib/shopping-photos";
+import { findBestDeal } from "../lib/best-deal";
 import { createStoreSearch } from "../server/store-search";
 import { storeCategory, matchingStoreLinks } from "../shared/store-search";
 
+it("reuses only a validated store thumbnail in Saved and detail", () => {
+  const key = "retail-baseus-usb-c-cable-1234567890123";
+  const photo = "https://cdn.shopify.com/s/files/1/cable.jpg?width=180";
+  expect(shoppingPhoto(key, photo)).toBe(photo);
+  expect(
+    shoppingPhoto(key, photo.replace("com/", "com.example.org/")),
+  ).toBeUndefined();
+  expect(shoppingPhoto("custom-item", photo)).toBeUndefined();
+});
+
 const row = {
+  id: 1234567890123,
   title: "100W USB-C Cable",
   handle: "cable",
   available: true,
@@ -11,6 +24,49 @@ const row = {
   image: "https://cdn.shopify.com/s/files/1/cable.jpg",
   url: "https://other.example/abc",
 };
+it("routes additional retail searches and preserves exact retailer product identity", async () => {
+  expect(storeCategory("USB C hubs")).toBe("USB-C hub");
+  expect(storeCategory("wireless headphones")).toBe("headphones");
+  expect(storeCategory("coffee grinders")).toBe("coffee grinder");
+  const [item] = await createStoreSearch(async () => response([row]))(
+    "USB-C cable",
+  );
+  expect(item.store?.trackingKey).toBe(
+    "retail-baseus-usb-c-cable-1234567890123",
+  );
+});
+it("saves only validated prices and never assumes the cheapest variant is available", async () => {
+  const [item] = await createStoreSearch(async () => response([row]))(
+    "USB-C cable",
+  );
+  expect(item.store?.trackingKey).toBeTruthy();
+  const { buildStoreProduct, storeProductId } =
+    await import("../lib/store-product");
+  const saved = buildStoreProduct(item);
+  expect(saved?.id).toEqual(storeProductId(item));
+  expect(saved?.listings[0]).toMatchObject({
+    price: 12,
+    stockStatus: "unknown",
+    distributorId: "retail-baseus",
+  });
+  expect(
+    buildStoreProduct({ ...item, url: "https://evil.example/products/cable" }),
+  ).toBeNull();
+  for (const [available, currency, stock] of [
+    [true, "USD", "in_stock"],
+    [false, "USD", "out_of_stock"],
+    [true, "CAD", undefined],
+  ] as const) {
+    const [next] = await createStoreSearch(async () =>
+      response([{ ...row, available, price_max: "12.00" }], currency),
+    )("USB-C cable");
+    const product = buildStoreProduct(next);
+    expect(product?.listings[0]?.stockStatus).toBe(stock);
+    expect(
+      findBestDeal(product?.listings ?? [], "Asia-Pacific", "USD"),
+    ).toBeNull();
+  }
+});
 function response(products: unknown[], currency = "USD") {
   return Response.json(
     { resources: { results: { products } } },

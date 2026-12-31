@@ -17,6 +17,9 @@ const save = vi.hoisted(() =>
 const updateSettings = vi.hoisted(() => vi.fn(async (patch) => patch));
 const push = vi.hoisted(() => vi.fn());
 const trackedIds = vi.hoisted(() => new Set<string>());
+const addStore = vi.hoisted(() =>
+  vi.fn(async (_product: { id: string }) => true),
+);
 vi.mock("@/lib/add-product", () => ({ addCatalogProduct: save }));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ReactGlobal = vi.hoisted(() => require("react"));
@@ -180,7 +183,9 @@ vi.mock("@/hooks/use-search-data", () => ({
     setSelectedTagIds: vi.fn(),
     tagMatchMode: "any",
     setTagMatchMode: vi.fn(),
-    loadData: vi.fn(),
+    loadData: () => {
+      for (const [product] of addStore.mock.calls) trackedIds.add(product.id);
+    },
   }),
 }));
 vi.mock("@/components/ui/toast", () => ({
@@ -195,7 +200,7 @@ vi.mock("@/lib/storage", () => ({
   getWatchlist: async () => [],
   getSettings: async () => ({ displayCurrency: "USD" }),
   updateSettings,
-  addToWatchlist: async () => true,
+  addToWatchlist: addStore,
   getDiscoveredProducts: async () => [],
   updateProductListings: async () => {},
 }));
@@ -328,7 +333,12 @@ vi.mock("@/lib/server-marketplace", () => ({
       title: "Aiden Coffee Maker",
       url: "https://fellowproducts.com/products/aiden",
       host: "fellowproducts.com",
-      store: { available: true, usd: { min: 399.95, max: 399.95 } },
+      store: {
+        trackingKey: "retail-fellowproducts-coffee-maker-1234567890123",
+        fetchedAt: Date.now(),
+        available: true,
+        usd: { min: 399.95, max: 399.95 },
+      },
     },
   ],
   fetchMarketplaceResolution: vi.fn(),
@@ -349,8 +359,7 @@ vi.mock("@/shared/marketplace-url", () => ({
   isMarketplaceInput: () => false,
 }));
 vi.mock("@/lib/entitlements", () => ({
-  shouldEnforceFreeLimits: () => false,
-  track: vi.fn(),
+  getEntitlementProvider: () => null,
 }));
 vi.mock("@/lib/telemetry", () => ({ track: vi.fn() }));
 vi.mock("@/lib/recent-searches", () => ({
@@ -423,6 +432,19 @@ describe("Discover search integration", () => {
     expect(screen.getByText(/399\.95 USD/)).toBeTruthy();
     expect(screen.getByText(/Includes items over budget/)).toBeTruthy();
     expect(screen.getByText(/Shipping unknown/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Track price Aiden Coffee Maker"));
+    const open = await screen.findByLabelText("Open saved Aiden Coffee Maker");
+    expect(addStore).toHaveBeenCalledWith(
+      expect.objectContaining({
+        listings: [expect.objectContaining({ price: 399.95, currency: "USD" })],
+      }),
+    );
+    expect(cache).not.toHaveBeenCalled();
+    fireEvent.click(open);
+    expect(push).toHaveBeenCalledWith(
+      `/product/${addStore.mock.calls[0][0].id}`,
+    );
+    expect(addStore).toHaveBeenCalledTimes(1);
   });
   it("shows the wording and condition for a refurbished alternative", async () => {
     ebayFetch
@@ -500,6 +522,7 @@ describe("Discover search integration", () => {
     expect(screen.queryByLabelText("Search the web with Brave")).toBeNull();
   });
   beforeEach(() => {
+    addStore.mockClear();
     trackedIds.clear();
     route.q = "";
     route.focus = "";

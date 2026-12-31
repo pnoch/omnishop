@@ -7,6 +7,7 @@ import { storeSummary, webPrice } from "@/lib/search-offers";
 import { openListingUrl } from "@/lib/listing-utils";
 import type { EbaySearchListing } from "@/shared/ebay-search";
 import type { RrrSearchListing } from "@/shared/rrr-search";
+import type { StoreAction } from "./use-store-action";
 
 function Action({
   label,
@@ -14,18 +15,21 @@ function Action({
   onPress,
   url,
   expanded,
+  disabled,
 }: {
   label: string;
   text?: string;
   onPress?: () => void;
   url?: string;
   expanded?: boolean;
+  disabled?: boolean;
 }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole={url ? "link" : "button"}
-      accessibilityState={{ expanded }}
+      accessibilityState={{ expanded, disabled }}
+      disabled={disabled}
       accessibilityLabel={label}
       onPress={url ? () => void openListingUrl(url) : onPress}
       style={{ minHeight: 44, justifyContent: "center", maxWidth: "100%" }}
@@ -143,12 +147,14 @@ export function StoreLinks({ search }: { search: GroupedSearch }) {
   );
 }
 export function ProductGroupRow({
+  storeAction,
   group: g,
   search: s,
   trackEbay,
   trackRrr,
 }: {
   group: ProductGroup;
+  storeAction: StoreAction;
   search: GroupedSearch;
   trackEbay: (i: EbaySearchListing) => void;
   trackRrr: (i: RrrSearchListing) => void;
@@ -166,6 +172,7 @@ export function ProductGroupRow({
   };
   if (g.kind === "link" && g.item.store) {
     const { store, title, url, host } = g.item;
+    const action = storeAction(g.item);
     const { price, detail } = storeSummary(
       store,
       s.budget,
@@ -192,6 +199,12 @@ export function ProductGroupRow({
           <Text style={muted}>
             {host} · {detail}
           </Text>
+          {action && <Action {...action} />}
+          {action?.error && (
+            <Text accessibilityRole="alert" style={{ color: c.error }}>
+              {action.error}
+            </Text>
+          )}
         </View>
       </View>
     );

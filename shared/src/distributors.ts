@@ -1,4 +1,5 @@
 import type { Distributor } from "./types";
+import { storeSources } from "../store-search";
 
 export const DISTRIBUTORS: Distributor[] = [
   {
@@ -625,6 +626,18 @@ export function retailerSearchLinks(query: string) {
 }
 
 export function getDistributorById(id: string): Distributor | undefined {
+  const source = storeSources.find(s => s.distributorId === id);
+  if (source) return {
+    id,
+    name: source.host,
+    website: `https://${source.host}`,
+    country: "United States",
+    countryCode: "US",
+    region: "North America",
+    paymentMethods: [],
+    currency: "USD",
+    taxMode: "unknown",
+  };
   return DISTRIBUTORS.find((d) => d.id === id);
 }
 

@@ -28,7 +28,7 @@ export async function backfillLocalHistory(
   for (const product of watchlist) {
     if (!isAutomaticProduct(product)) continue;
     for (const listing of product.listings ?? []) {
-      if (listing.priceSource === "manual") continue;
+      if (listing.priceSource === "manual" || listing.distributorId.startsWith("retail-")) continue;
       const history = listing.priceHistory ?? [];
       if (history.length === 0) continue;
       // The server rejects the whole payload over MAX_UPLOAD_HISTORY_POINTS or

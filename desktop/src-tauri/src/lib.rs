@@ -676,6 +676,13 @@ fn listing_distributor_id(listing: &serde_json::Value) -> Option<&str> {
         .filter(|id| !id.is_empty())
 }
 
+fn alert_quote_current(listing: &serde_json::Value, now: i64) -> bool {
+    !listing_distributor_id(listing).is_some_and(|id| id.starts_with("retail-"))
+        || (listing.get("currency").and_then(|v| v.as_str()) == Some("USD")
+            && listing_last_checked_ms(listing)
+                .is_some_and(|at| at <= now && now - at < SERVER_SNAPSHOT_TTL_MS))
+}
+
 fn listing_last_checked_ms(listing: &serde_json::Value) -> Option<i64> {
     // Parsed, not string-compared: two spellings of the same instant
     // ("…T00:00:00.000Z" vs "…T00:00:00Z") compare unequal lexicographically.
@@ -1290,7 +1297,9 @@ fn check_price_drops_inner(app: &tauri::AppHandle, data_dir: &PathBuf) -> Result
             .iter()
             .filter(|l| {
                 // Only in-stock listings can anchor a price alert (matches mobile).
-                if l.get("stockStatus").and_then(|v| v.as_str()) != Some("in_stock") {
+                if !alert_quote_current(l, now_epoch_ms())
+                    || l.get("stockStatus").and_then(|v| v.as_str()) != Some("in_stock")
+                {
                     return false;
                 }
                 if let Some(dist) = scoped_distributor {
@@ -1458,10 +1467,14 @@ async fn check_all_prices(
             futures.push(async move {
                 let _permit = sem.acquire_owned().await.map_err(|e| e.to_string())?;
                 let start = std::time::Instant::now();
-                let (scrape_result, history) =
+                let (scrape_result, history, checked_at) =
                     match fetch_server_price(&api_url, &dist, &model).await {
-                        Some((r, h)) => (Ok(r), h),
-                        None => (scrape_distributor(&dist, &model).await, Vec::new()),
+                        Some((r, h, at)) => (Ok(r), h, at),
+                        None => (
+                            scrape_distributor(&dist, &model).await,
+                            Vec::new(),
+                            current_iso_timestamp(),
+                        ),
                     };
                 let duration_ms = start.elapsed().as_millis() as u64;
                 let (result, error) = match scrape_result {
@@ -1470,6 +1483,7 @@ async fn check_all_prices(
                 };
                 Ok::<scrapers::ScrapeJobResult, String>(scrapers::ScrapeJobResult {
                     distributor_id: dist,
+                    checked_at,
                     product_id,
                     result,
                     error,
@@ -1637,7 +1651,7 @@ async fn fetch_server_price(
     api_base_url: &str,
     distributor_id: &str,
     model: &str,
-) -> Option<(scrapers::ScrapeResult, Vec<serde_json::Value>)> {
+) -> Option<(scrapers::ScrapeResult, Vec<serde_json::Value>, String)> {
     if api_base_url.is_empty() {
         return None;
     }
@@ -1703,6 +1717,11 @@ async fn fetch_server_price(
             url,
         },
         history,
+        if distributor_id.starts_with("retail-") {
+            iso_timestamp_from_secs((fetched_at / 1000.0) as u64)
+        } else {
+            current_iso_timestamp()
+        },
     ))
 }
 
@@ -1867,6 +1886,7 @@ async fn run_full_price_check(
                 &job_result.distributor_id,
                 scrape,
                 &job_result.history,
+                &job_result.checked_at,
             )?;
             let _ = app.emit(
                 "listing-updated",
@@ -1877,7 +1897,7 @@ async fn run_full_price_check(
                     "currency": scrape.currency,
                     "stockStatus": scrape.stock_status,
                     "expectedDate": scrape.expected_date,
-                    "lastChecked": current_iso_timestamp(),
+                    "lastChecked": job_result.checked_at,
                 }),
             );
         }
@@ -1900,6 +1920,7 @@ fn update_listing_price(
     distributor_id: &str,
     scrape: &scrapers::ScrapeResult,
     server_history: &[serde_json::Value],
+    checked_at: &str,
 ) -> Result<(), String> {
     // Serialize the read-modify-write with the renderer mirror: a UI save built
     // from a pre-sweep snapshot otherwise reverted this listing's fresh price.
@@ -1933,10 +1954,7 @@ fn update_listing_price(
                 } else {
                     obj.remove("expectedDate");
                 }
-                obj.insert(
-                    "lastChecked".to_string(),
-                    serde_json::json!(current_iso_timestamp()),
-                );
+                obj.insert("lastChecked".to_string(), serde_json::json!(checked_at));
                 // Persist the URL actually scraped (mobile's refreshListing does
                 // the same); without it the listing link stays at the stale
                 // seeded/sample URL.
@@ -1954,7 +1972,7 @@ fn update_listing_price(
                 // window silently discarded ~9 months of history on desktop.
                 let cutoff_day = iso_date_from_secs(now.saturating_sub(365 * 86400));
                 let point = serde_json::json!({
-                    "date": current_iso_timestamp(),
+                    "date": checked_at,
                     "price": scrape.price,
                     "currency": scrape.currency,
                     "stockStatus": scrape.stock_status,
@@ -2157,7 +2175,10 @@ fn current_iso_timestamp() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
-    let secs = now.as_secs();
+    iso_timestamp_from_secs(now.as_secs())
+}
+
+fn iso_timestamp_from_secs(secs: u64) -> String {
     let days = secs / 86400;
     let mut year = 1970i64;
     let mut remaining_days = days as i64;
@@ -2455,6 +2476,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn stale_retail_quotes_cannot_trigger_alerts() {
+        let listing = serde_json::json!({"distributorId":"retail-jlab","currency":"USD","lastChecked":"2026-06-01T00:00:00Z"});
+        let at = listing_last_checked_ms(&listing).unwrap();
+        assert!(alert_quote_current(&listing, at));
+        assert!(!alert_quote_current(&listing, at + SERVER_SNAPSHOT_TTL_MS));
+    }
+
+    #[test]
     fn marketplace_products_are_excluded_from_automatic_monitoring() {
         assert!(!is_automatic_product(
             &serde_json::json!({"marketplace": {"platform": "shopee"}, "modelNumber": "edited-model"})
@@ -2648,7 +2677,7 @@ mod tests {
             expected_date: None,
             url: "https://example.test/d1".to_string(),
         };
-        update_listing_price(&dir, "p1", "d1", &scrape, &[]).unwrap();
+        update_listing_price(&dir, "p1", "d1", &scrape, &[], &current_iso_timestamp()).unwrap();
 
         let content = std::fs::read_to_string(dir.join("watchlist_products.json")).unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();

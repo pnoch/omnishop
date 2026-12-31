@@ -5,6 +5,7 @@ import type { CatalogItem, ProductGroup } from "../../../../lib/grouped-search";
 import { groupSummary } from "../../../../lib/group-summary";
 import type { TagDefinition } from "../../../../lib/types";
 import { GroupCard, Link } from "./ProductGroup";
+import type { StoreAction } from "@/components/search/use-store-action";
 import { CatalogPhoto } from "./CatalogPhoto";
 
 type CatalogProps = {
@@ -184,8 +185,10 @@ export function SearchResults({
   discoverError,
   onDiscover,
   onAdded,
+  storeAction,
   ...catalog
 }: CatalogProps & {
+  storeAction: StoreAction;
   query: string;
   discovering: boolean;
   discoverError: { title: string; message: string; retry: boolean } | null;
@@ -210,7 +213,13 @@ export function SearchResults({
           g.kind === "catalog" ? (
             <CatalogCard key={g.id} g={g} single={count === 1} {...catalog} />
           ) : (
-            <GroupCard key={g.id} g={g} s={s} onAdded={onAdded} />
+            <GroupCard
+              key={g.id}
+              g={g}
+              s={s}
+              onAdded={onAdded}
+              storeAction={storeAction}
+            />
           ),
         )}
       </div>

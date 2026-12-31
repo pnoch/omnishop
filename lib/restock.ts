@@ -1,4 +1,5 @@
 import { log } from "@shared/log";
+import { currentStoreListing } from "./price-freshness";
 import { Platform } from "react-native";
 import * as defaultStorageModule from "./storage";
 import { ensureNotificationPermission, scheduleStockAlert } from "./notifications";
@@ -107,7 +108,7 @@ async function runCheckRestocks(
     if (watch.scope === "any" || watch.distributorId === "*") {
       const prev = watch.lastKnownStatusByDistributor ?? {};
       const inStockNow = product.listings.filter(
-        (l) => l.stockStatus === "in_stock",
+        (l) => l.stockStatus === "in_stock" && currentStoreListing(l),
       );
       const newlyInStock = inStockNow.filter(
         (l) => (prev[l.distributorId] ?? "back_order") !== "in_stock",
@@ -168,7 +169,7 @@ async function runCheckRestocks(
     const currentListing = product.listings.find(
       (l) => l.distributorId === watch.distributorId,
     );
-    if (!currentListing) continue;
+    if (!currentListing || !currentStoreListing(currentListing)) continue;
 
     const prevStatus = watch.lastKnownStatus ?? "back_order";
     const newStatus = currentListing.stockStatus;

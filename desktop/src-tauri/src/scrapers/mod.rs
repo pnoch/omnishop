@@ -63,6 +63,7 @@ pub struct ScrapeResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScrapeJobResult {
+    pub checked_at: String,
     pub distributor_id: String,
     pub product_id: String,
     pub result: Option<ScrapeResult>,

@@ -94,6 +94,7 @@ export function findBestDeal(
     );
     if (inStock.length !== 1) return best;
     const fallback = findBestInStockListing(listings, displayCurrency);
+    if (fallback?.distributorId.startsWith("retail-")) return null;
     if (fallback) {
       const price = convertPrice(
         fallback.price,

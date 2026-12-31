@@ -9,7 +9,13 @@ import {
   fetchWebDiscovery,
   fetchStoreLinks,
 } from "@/lib/server-marketplace";
-import { getSettings, updateSettings } from "@/lib/storage";
+import {
+  addToWatchlist,
+  getSettings,
+  getWatchlist,
+  updateSettings,
+} from "@/lib/storage";
+import { useStoreAction } from "@/components/search/use-store-action";
 import {
   constraintNotice,
   type PartsIntent,
@@ -167,8 +173,23 @@ function SearchContent({
           ? 3
           : 4;
   const rows = resultRows(browse ? [] : grouped.groups, columns);
+  const storeAction = useStoreAction({
+    storage: { getWatchlist, addToWatchlist },
+    trackedIds,
+    isPro,
+    onPaywall: () => {
+      track("paywall_shown");
+      setPaywallVisible(true);
+    },
+    onSaved: (productId, added) => {
+      loadData();
+      if (added) track("product_added", { productId });
+    },
+    onOpen: (id) => router.push(`/product/${id}`),
+  });
   const renderGroup = (group: ProductGroup) => (
     <ProductGroupRow
+      storeAction={storeAction}
       key={group.id}
       group={group}
       search={grouped}

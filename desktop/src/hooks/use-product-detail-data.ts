@@ -92,7 +92,7 @@ export function useProductDetailData({
           const client = createTRPCClient();
           const seeds = found.listings ?? [];
           const results = await fetchListingsWithTimeout(client, seeds, found.modelNumber);
-          if (loadIdRef.current === myId && results.some((r) => r !== null)) {
+          if (loadIdRef.current === myId && results.some((r) => r?.snapshot)) {
             const merged = composeLiveListings(seeds, results);
             await storage.updateProductListings(id, merged);
             if (loadIdRef.current !== myId) return;
@@ -119,6 +119,13 @@ export function useProductDetailData({
       }
     }
 
+    if (id?.startsWith("retail-")) {
+      if (loadIdRef.current === myId) {
+        setInsight(null);
+        setInsightLoading(false);
+      }
+      return;
+    }
     if (!isTauri()) {
       const base = getApiBaseUrl();
       if (base) {
