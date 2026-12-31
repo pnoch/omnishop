@@ -49,6 +49,21 @@ it("compares a retail price range without promising delivered costs", () => {
   expect(storeSummary(store, "under USD 25", true).detail).toContain(
     "Budget unconfirmed",
   );
+  expect(storeSummary(store, "between USD 20 and USD 25").detail).toContain(
+    "Budget unconfirmed",
+  );
+  expect(
+    storeSummary(
+      { available: true, usd: { min: 22, max: 24 } },
+      "between USD 20 and USD 25",
+    ).detail,
+  ).toContain("Within budget before shipping");
+  expect(
+    storeSummary(
+      { available: true, usd: { min: 10, max: 12 } },
+      "between USD 20 and USD 25",
+    ).detail,
+  ).toContain("Below budget range");
 });
 
 it("puts estimated routes ahead of cheaper items without shipping and shows the destination", () => {

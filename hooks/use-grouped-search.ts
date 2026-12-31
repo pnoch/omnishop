@@ -447,7 +447,8 @@ export function useGroupedSearch(
     budget &&
     retail.some(
       ({ store }) =>
-        budgetLabel(budget, store?.usd?.min ?? null, "USD") === "Over budget",
+        budgetLabel(budget, store?.usd?.max ?? store?.usd?.min ?? null, "USD") ===
+        "Over budget",
     );
   const groups = groupResults({
     catalog,

@@ -23,7 +23,7 @@ const unitPatterns: [RegExp, string][] = [
   [/\bcoffee\s+mills?\b/gi, "coffee grinder"],
   [/\bwi[\s-]?fi(?:\s*(\d+e?))?\b/gi, "wifi$1"],
   [
-    /\b(?:noise[\s-]*cancel(?:l)?ing|active noise cancel(?:l)?ing|anc)\b/gi,
+    /\b(?:quiet|noise[\s-]*blocking|noise[\s-]*cancel(?:l)?(?:ing|ation)?|active noise cancel(?:l)?ing|anc|cancel(?:s)? noise|block(?:s)? noise)\b/gi,
     "noisecancelling",
   ],
   [/\bcharging\b/gi, "charger"],

@@ -1,5 +1,9 @@
 import { formatPrice } from "@shared/currency";
-import { budgetCurrencyPattern, budgetUnit } from "@shared/budget";
+import {
+  budgetCurrencyPattern,
+  budgetUnit,
+  parseBudgetRange,
+} from "@shared/budget";
 import { getDistributorById } from "@shared/distributors";
 import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
@@ -52,6 +56,21 @@ export function budgetLabel(
 ) {
   if (!budget) return "";
   const unknown = "Budget unconfirmed";
+  const range = parseBudgetRange(budget);
+  if (range) {
+    if (!range.currency || total === null || !Number.isFinite(total))
+      return unknown;
+    const converted =
+      currency.toUpperCase() === range.currency
+        ? total
+        : convertPrice(total, currency, range.currency);
+    if (converted === null) return unknown;
+    return converted < range.min
+      ? "Below budget range"
+      : converted > range.max
+        ? "Over budget"
+        : "Within budget";
+  }
   const match = budget
     .toLowerCase()
     .match(
@@ -116,11 +135,19 @@ export function storeSummary(
   const maximum = budgetLabel(budget, usd?.max ?? null, "USD");
   let status = !budget
     ? ""
-    : minimum === "Over budget"
-      ? minimum
-      : !deliveryRequested && maximum === "Within budget"
-        ? "Within budget before shipping"
-        : "Budget unconfirmed";
+    : parseBudgetRange(budget)
+      ? maximum === "Over budget" || maximum === "Below budget range"
+        ? maximum
+        : !deliveryRequested &&
+            minimum === "Within budget" &&
+            maximum === "Within budget"
+          ? "Within budget before shipping"
+          : "Budget unconfirmed"
+      : minimum === "Over budget"
+        ? minimum
+        : !deliveryRequested && maximum === "Within budget"
+          ? "Within budget before shipping"
+          : "Budget unconfirmed";
   let deliveryDetail = "Shipping unknown";
   const source = store.trackingKey ? storeSource(store.trackingKey) : undefined;
   const destination = home

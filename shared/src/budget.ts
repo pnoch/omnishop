@@ -55,3 +55,28 @@ export function budgetUnit(value: string | undefined) {
   if (lower in budgetAliases) return budgetAliases[lower];
   return value.toUpperCase();
 }
+
+const rangePattern = new RegExp(
+  `^(?:between\\s+|from\\s+)?(${budgetCurrencyPattern})?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(?:-|–|to|and)\\s*(${budgetCurrencyPattern})?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${budgetCurrencyPattern})?$`,
+);
+
+export function parseBudgetRange(budget: string) {
+  const match = budget.trim().toLowerCase().match(rangePattern);
+  if (!match) return null;
+  const [, prefix, first, middle, second, suffix] = match;
+  const raw = [prefix, middle, suffix].filter((value): value is string => !!value);
+  const units = raw.map(budgetUnit);
+  const currency =
+    units.length && units.every((unit) => unit && unit === units[0])
+      ? units[0]
+      : "";
+  const min = Number(first!.replaceAll(",", ""));
+  const max = Number(second!.replaceAll(",", ""));
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
+  return { min, max, currency };
+}
+
+export const budgetRangePattern = new RegExp(
+  `\\b(?:(?:between|from)\\s+)?(?:${budgetCurrencyPattern}\\s*)?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:-|–|to|and)\\s*(?:${budgetCurrencyPattern}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s*${budgetCurrencyPattern})?\\b`,
+  "i",
+);

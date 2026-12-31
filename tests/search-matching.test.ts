@@ -32,6 +32,15 @@ it("matches common shopping synonyms and ranks model and category matches first"
   expect(searchCatalog("ANC headphones").map((p) => p.id)).toContain(
     "sony-wh-1000xm6",
   );
+  expect(searchCatalog("quiet headphones").map((p) => p.id)).toContain(
+    "sony-wh-1000xm6",
+  );
+  expect(searchCatalog("quiet fan").map((p) => p.id)).toContain(
+    "noctua-nf-a12x25",
+  );
+  expect(searchCatalog("blocks noise headphones").map((p) => p.id)).toContain(
+    "sony-wh-1000xm6",
+  );
   expect(
     searchCatalog("noise cancelling headphones").map((p) => p.id),
   ).toContain("sony-wh-1000xm6");
@@ -141,4 +150,29 @@ it("accepts explicit budgets in every supported currency and keeps ambiguous sym
   expect(budgetLabel("under ₹50000", 100, "INR")).toBe("Within budget");
   expect(budgetLabel("under ¥50000", 1, "JPY")).toBe("Budget unconfirmed");
   expect(budgetLabel("under $100", 1, "USD")).toBe("Budget unconfirmed");
+});
+
+it("parses budget ranges without hiding below-range or over-budget items", () => {
+  for (const [query, budget] of [
+    ["headphones between AUD 100 and AUD 200", "between AUD 100 and AUD 200"],
+    ["headphones from $100 to $200", "from $100 to $200"],
+    ["headphones 100-200 USD", "100-200 USD"],
+  ] as const)
+    expect(shoppingQuery(query)).toMatchObject({
+      terms: "headphones",
+      budget,
+    });
+  expect(budgetLabel("between AUD 100 and AUD 200", 150, "AUD")).toBe(
+    "Within budget",
+  );
+  expect(budgetLabel("between AUD 100 and AUD 200", 50, "AUD")).toBe(
+    "Below budget range",
+  );
+  expect(budgetLabel("between AUD 100 and AUD 200", 250, "AUD")).toBe(
+    "Over budget",
+  );
+  expect(budgetLabel("between $100 and $200", 150, "USD")).toBe(
+    "Budget unconfirmed",
+  );
+  expect(budgetLabel("from 100 to 120 EUR", 150, "USD")).toBe("Over budget");
 });

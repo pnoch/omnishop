@@ -1,6 +1,9 @@
 import { partQuery, type PartMode } from "../ebay-search";
 import { COUNTRIES } from "./countries";
-import { budgetCurrencyPattern } from "./budget";
+import {
+  budgetCurrencyPattern,
+  budgetRangePattern,
+} from "./budget";
 
 export const pricePreference =
   /^(?:cheap(?:est)?|affordable|low[- ]cost|inexpensive|budget)\s+/i;
@@ -63,7 +66,8 @@ export function shoppingQuery(input: string) {
   }
   const stock = rest.match(stockPattern)?.[0] ?? "";
   if (stock) rest = clean(rest.replace(stock, " "));
-  const budget = rest.match(budgetPattern)?.[0] ?? "";
+  const budget =
+    rest.match(budgetRangePattern)?.[0] ?? rest.match(budgetPattern)?.[0] ?? "";
   if (budget) {
     rest = clean(rest.replace(budget, " "));
     rest = clean(
