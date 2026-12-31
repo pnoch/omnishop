@@ -1,0 +1,144 @@
+import { expect, it } from "vitest";
+import { searchCatalog } from "@shared/catalog";
+import {
+  matchingStoreLinks,
+  storeCategory,
+} from "../shared/store-search";
+import { shoppingQuery } from "../shared/src/shopping-query";
+import { budgetLabel } from "../lib/search-offers";
+
+it("normalizes capacities, speeds, refresh rates and screen sizes", () => {
+  expect(searchCatalog("32GB graphics card").map((p) => p.modelNumber)).toEqual([
+    "RTX 5090",
+  ]);
+  expect(searchCatalog("32 GB GPU").map((p) => p.modelNumber)).toEqual([
+    "RTX 5090",
+  ]);
+  expect(searchCatalog("1TB handheld gaming").map((p) => p.modelNumber)).toContain(
+    "SD-OLED-1TB",
+  );
+  for (const query of ["16in laptop", "16 inch laptop", "16-inch laptop"])
+    expect(searchCatalog(query).map((p) => p.modelNumber)).toContain("M4 Max");
+  expect(searchCatalog("Samsung 990 Pro 4TB").map((p) => p.modelNumber)).toEqual([
+    "MZ-V9P4T0BW",
+  ]);
+  expect(searchCatalog("Samsung 990 Pro 2TB")).toEqual([]);
+  expect(searchCatalog("2.4GHz wifi router").map((p) => p.modelNumber)).toContain(
+    "L41G-2axD",
+  );
+});
+
+it("matches common shopping synonyms and ranks model and category matches first", () => {
+  expect(searchCatalog("ANC headphones").map((p) => p.id)).toContain(
+    "sony-wh-1000xm6",
+  );
+  expect(
+    searchCatalog("noise cancelling headphones").map((p) => p.id),
+  ).toContain("sony-wh-1000xm6");
+  expect(
+    searchCatalog("2.5GbE router").some(
+      (p) => p.modelNumber === "C53UiG+5HPaxD2HPaxD",
+    ),
+  ).toBe(true);
+  expect(
+    searchCatalog("2.5GbE router").some((p) => p.modelNumber === "U6+"),
+  ).toBe(false);
+  expect(
+    searchCatalog("10GbE network card").some((p) => p.id === "intel-x550-t2"),
+  ).toBe(true);
+  expect(searchCatalog("mikrotik router")[0]?.category).toBe("Router");
+  expect(
+    searchCatalog("active cooler for raspberry pi 5")[0]?.id,
+  ).toBe("raspberry-pi-active-cooler");
+  expect(
+    searchCatalog(
+      "wireless noise cancelling headphones with good battery",
+    ).map((p) => p.id),
+  ).toContain("sony-wh-1000xm6");
+  expect(searchCatalog("wireless headphones").map((p) => p.id)).toContain(
+    "sony-wh-1000xm6",
+  );
+});
+
+const storeRows = [
+  {
+    title: "Keychron K8 Tenkeyless Wireless Mechanical Keyboard",
+    host: "www.keychron.com",
+    url: "https://www.keychron.com/products/k8",
+    store: {
+      trackingKey: "retail-keychron-wireless-keyboard-1",
+      available: true,
+      usd: { min: 59.99, max: 59.99 },
+    },
+  },
+  {
+    title: "Wireless Earbuds",
+    host: "www.jlab.com",
+    url: "https://www.jlab.com/products/earbuds",
+    store: {
+      trackingKey: "retail-jlab-earbuds-2",
+      available: true,
+      usd: { min: 29.99, max: 29.99 },
+    },
+  },
+  {
+    title: "Powerbank 10000mAh",
+    host: "www.baseus.com",
+    url: "https://www.baseus.com/products/powerbank",
+    store: {
+      trackingKey: "retail-baseus-power-bank-3",
+      available: true,
+      usd: { min: 39.99, max: 39.99 },
+    },
+  },
+  {
+    title: "USB-C Cable 100W",
+    host: "www.baseus.com",
+    url: "https://www.baseus.com/products/cable",
+    store: {
+      trackingKey: "retail-baseus-usb-c-cable-4",
+      available: true,
+      usd: { min: 9.99, max: 9.99 },
+    },
+  },
+];
+
+it("adds spelling tolerance and unit normalization to direct store matching", () => {
+  expect(matchingStoreLinks(storeRows, "mechanical keybords")).toHaveLength(1);
+  expect(
+    matchingStoreLinks(storeRows, "keychron keybord")[0]?.title,
+  ).toContain("Keychron");
+  expect(matchingStoreLinks(storeRows, "keychron keyboards")).toHaveLength(1);
+  expect(matchingStoreLinks(storeRows, "wireless earphones")[0]?.title).toBe(
+    "Wireless Earbuds",
+  );
+  expect(matchingStoreLinks(storeRows, "power bank")[0]?.title).toBe(
+    "Powerbank 10000mAh",
+  );
+  expect(matchingStoreLinks(storeRows, "100 W USB-C cable")).toHaveLength(1);
+  expect(matchingStoreLinks(storeRows, "10W USB-C cable")).toHaveLength(0);
+  expect(storeCategory("wireless keybords")).toBe("wireless keyboard");
+});
+
+it("accepts explicit budgets in every supported currency and keeps ambiguous symbols unconfirmed", () => {
+  expect(shoppingQuery("robot vacuum under AUD 500")).toMatchObject({
+    terms: "robot vacuum",
+    budget: "under AUD 500",
+  });
+  expect(shoppingQuery("robot vacuum under 500 aud")).toMatchObject({
+    terms: "robot vacuum",
+    budget: "under 500 aud",
+  });
+  expect(shoppingQuery("camera under ¥50000")).toMatchObject({
+    terms: "camera",
+    budget: "under ¥50000",
+  });
+  expect(budgetLabel("under AUD 500", 100, "AUD")).toBe("Within budget");
+  expect(budgetLabel("under CAD 100", 100, "CAD")).toBe("Over budget");
+  expect(budgetLabel("up to 100 CAD", 100, "CAD")).toBe("Within budget");
+  expect(budgetLabel("under JPY 50000", 100, "USD")).toBe("Within budget");
+  expect(budgetLabel("under 100 USD", 50, "EUR")).toBe("Within budget");
+  expect(budgetLabel("under ₹50000", 100, "INR")).toBe("Within budget");
+  expect(budgetLabel("under ¥50000", 1, "JPY")).toBe("Budget unconfirmed");
+  expect(budgetLabel("under $100", 1, "USD")).toBe("Budget unconfirmed");
+});

@@ -1,5 +1,11 @@
 import Fuse from "fuse.js";
 import { shoppingQuery } from "./shopping-query";
+import {
+  nearToken,
+  searchTokens,
+  tokenMatchesAny,
+  tokenPrefixAllowed,
+} from "../search-match";
 import { mikrotikModels } from './mikrotik-models';
 import type { IFuseOptions } from "fuse.js";
 import type { Product } from "./types";
@@ -295,7 +301,7 @@ export const PRODUCT_CATALOG: Omit<
     brand: "Sony",
     category: "Headphones",
     description:
-      "Industry-leading noise canceling headphones with 40hr battery, LDAC support.",
+      "Wireless industry-leading noise canceling headphones with 40hr battery, LDAC support.",
   },
   {
     id: "apple-airpods-max-2",
@@ -515,55 +521,100 @@ function buildFuse(catalog: typeof PRODUCT_CATALOG) {
   return new Fuse(catalog, SEARCH_OPTIONS);
 }
 
-function words(value: string): string[] {
-  return (
-    value
-      .normalize("NFKC")
-      .toLowerCase()
-      .replace(/\bwi[ -]?fi(?:\s*(\d+e?))?/g, "wifi$1")
-      .replace(/\b(\d+) (sfp\+) ports?\b/g, "$1port $2")
-      .replace(/\b(\d+)(?:[ -]?ports?\b|x\b)/g, "$1port")
-      .replace(/\b(\d+)\s*g(?:bps|be|igabit)?\b/g, "$1g")
-      .replace(/\b(\d+) (?=\d+g\b)/g, "$1port ")
-      .match(/[\p{L}\p{N}]+\+*/gu) ?? []
-  );
+const fillerTokens = new Set([
+  "with",
+  "for",
+  "and",
+  "the",
+  "a",
+  "an",
+  "of",
+  "to",
+  "in",
+  "on",
+  "at",
+  "by",
+  "from",
+  "that",
+  "is",
+  "are",
+  "please",
+  "need",
+  "want",
+  "looking",
+  "find",
+  "show",
+  "me",
+  "my",
+  "good",
+  "great",
+  "best",
+  "top",
+  "nice",
+  "reliable",
+  "durable",
+  "quality",
+  "recommended",
+  "cheap",
+  "cheaper",
+  "cheapest",
+  "affordable",
+  "inexpensive",
+  "budget",
+  "only",
+  "lowest",
+]);
+
+function productFields(p: (typeof PRODUCT_CATALOG)[number]) {
+  return {
+    model: searchTokens(p.modelNumber),
+    name: searchTokens(p.name),
+    brand: searchTokens(p.brand),
+    category: searchTokens(p.category),
+    description: searchTokens(p.description ?? ""),
+  };
 }
 
-function nearToken(a: string, b: string): boolean {
-  const longest = Math.max(a.length, b.length);
-  if (longest < 4 || Math.abs(a.length - b.length) > (longest >= 8 ? 2 : 1))
-    return false;
-  const limit = longest >= 8 ? 2 : 1;
-  let prev2 = Array.from({ length: b.length + 1 }, (_, i) => i);
-  let prev = [...prev2];
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let value = Math.min(
-        row[j - 1] + 1,
-        prev[j] + 1,
-        prev[j - 1] + cost,
-      );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
-        value = Math.min(value, prev2[j - 2] + 1);
-      row.push(value);
+function scoreProduct(
+  fields: ReturnType<typeof productFields>,
+  tokens: string[],
+  key: string,
+) {
+  const weights: [keyof typeof fields, number][] = [
+    ["model", 18],
+    ["name", 11],
+    ["brand", 7],
+    ["category", 5],
+    ["description", 1.5],
+  ];
+  let score = 0;
+  for (const token of tokens) {
+    for (const [field, weight] of weights) {
+      const values = fields[field];
+      if (values.includes(token)) score += weight;
+      else if (
+        tokenPrefixAllowed(token) &&
+        values.some((value) => value.startsWith(token))
+      )
+        score += weight * 0.65;
+      else if (
+        !/\d/.test(token) &&
+        values.some(
+          (value) => !/\d/.test(value) && nearToken(token, value),
+        )
+      )
+        score += weight * 0.4;
     }
-    prev2 = prev;
-    prev = row;
   }
-  return prev[b.length] <= limit;
-}
-
-function tokenMatches(t: string, fields: string[]) {
-  return fields.some(
-    (f) =>
-      f === t ||
-      (t.length >= 3 &&
-        !/^(?:wifi\d+|\d+g|\d+port|sfp\+?)$/.test(t) &&
-        f.startsWith(t)) ||
-      (!/\d/.test(t) && !/\d/.test(f) && nearToken(t, f)),
-  );
+  const modelKey = fields.model.join("");
+  if (modelKey === key) score += 40;
+  else if (modelKey.startsWith(key)) score += 25;
+  else if (modelKey.includes(key)) score += 10;
+  const nameKey = fields.name.join("");
+  if (nameKey === key) score += 25;
+  else if (nameKey.startsWith(key)) score += 12;
+  else if (nameKey.includes(key)) score += 5;
+  return score;
 }
 
 export function searchCatalog(
@@ -572,57 +623,76 @@ export function searchCatalog(
 ): typeof PRODUCT_CATALOG {
   if (!query.trim()) return catalog;
   const { terms } = shoppingQuery(query);
-  const tokens = words(terms).filter((t) => t !== "with");
+  const tokens = searchTokens(terms).filter((t) => !fillerTokens.has(t));
   if (!tokens.length) return [];
   const key = tokens.join("");
   const exact = catalog.filter((p) =>
-    [p.modelNumber, p.name].some((v) => words(v).join("") === key),
+    [p.modelNumber, p.name].some((v) => searchTokens(v).join("") === key),
   );
   if (exact.length) return exact;
   if (tokens.length > 1 && /\d/.test(key) && !key.includes("+")) {
     const spaced = catalog.filter((p) =>
       [p.modelNumber, p.name].some(
-        (v) => words(v).join("").replaceAll("+", "") === key,
+        (v) => searchTokens(v).join("").replaceAll("+", "") === key,
       ),
     );
     if (spaced.length === 1) return spaced;
   }
   const ports = tokens.find((t) => /^\d+port$/.test(t));
   const speed = tokens.find((t) => /^\d+g$/.test(t));
-  const matches = catalog.filter((p) => {
+  const matches = catalog.flatMap((p) => {
+    const fields = productFields(p);
     // A 24-port copper switch with two SFP+ uplinks is not a 24-port SFP+ switch.
     if (ports && (speed || tokens.includes("sfp+"))) {
-      const specs = words(p.description ?? "");
+      const specs = fields.description;
       if (
         !specs.some((field, i) => {
           if (field !== ports) return false;
           const group = specs.slice(i + 1, i + 3);
-          if (speed && group[0] !== speed && !(group[0] === "sfp+" && group[1] === speed)) return false;
+          if (
+            speed &&
+            group[0] !== speed &&
+            !(group[0] === "sfp+" && group[1] === speed)
+          )
+            return false;
           return !tokens.includes("sfp+") || group.includes("sfp+");
         })
       )
-        return false;
+        return [];
     }
-    const fields = words(
-      `${p.brand} ${p.name} ${p.modelNumber} ${p.category} ${p.description ?? ""}`,
-    );
-    return tokens.every((t) => tokenMatches(t, fields));
+    const all = [
+      ...fields.model,
+      ...fields.name,
+      ...fields.brand,
+      ...fields.category,
+      ...fields.description,
+    ];
+    return tokens.every((token) => tokenMatchesAny(token, all))
+      ? [{ product: p, score: scoreProduct(fields, tokens, key) }]
+      : [];
   });
-  if (matches.length && (tokens.length > 1 || /\d/.test(key)))
-    return matches.sort(
-      (a, b) =>
-        Number(words(b.modelNumber).join("").startsWith(key)) -
-        Number(words(a.modelNumber).join("").startsWith(key)),
-    );
-  if (/\d/.test(key) && (tokens.length > 1 || /^[a-z]+\d{3,}/.test(key))) return [];
+  if (matches.length)
+    return matches
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.product);
+  if (
+    /\d/.test(key) &&
+    (tokens.length > 1 || /^[a-z]+\d{3,}/.test(key))
+  )
+    return [];
   return buildFuse(catalog)
     .search(terms)
     .map((result) => result.item)
     .filter((p) => {
-      const fields = words(
-        `${p.brand} ${p.name} ${p.modelNumber} ${p.category} ${p.description ?? ""}`,
-      );
-      return tokens.every((t) => tokenMatches(t, fields));
+      const fields = productFields(p);
+      const all = [
+        ...fields.model,
+        ...fields.name,
+        ...fields.brand,
+        ...fields.category,
+        ...fields.description,
+      ];
+      return tokens.every((token) => tokenMatchesAny(token, all));
     });
 }
 

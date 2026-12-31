@@ -1,5 +1,6 @@
 import type { WebLink } from "./web-discovery";
 import { webQuery } from "./web-discovery";
+import { searchTokens, tokenMatchesAny } from "./search-match";
 
 export const storeCategories = [
   "coffee maker",
@@ -113,34 +114,27 @@ export function storeVariantKey(key: string, variantId: string) {
 }
 
 function tokens(text: string): string[] {
-  return (
+  return searchTokens(
     text
-      .toLowerCase()
-      .replace(/\busb[\s-]*c\b/g, "usbc")
-      .replace(/\b(\d+)\s+(w|mah|ft|gb)\b/g, "$1$2")
-      .replace(/\bpresses\b/g, "press")
-      .replace(/\bcharging\b/g, "charger")
-      .replace(
-        /\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/g,
-        "$1",
-      )
-      .replace(/\b(burr|brew) grinder\b/g, "$1 coffee grinder")
+      .replace(/\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/g, "$1")
+      .replace(/\b(burr|brew)\s+grinder\b/g, "$1 coffee grinder")
       .replace(/\bmice\b/g, "mouse")
-      .replace(/\brobotic\b/g, "robot")
-      .match(/[\p{L}\p{N}]+(?:\.\d+)?/gu) ?? []
+      .replace(/\brobotic\b/g, "robot"),
   );
 }
 
 export function matchesStoreCategory(title: string, category: StoreCategory) {
   const words = tokens(title);
-  return tokens(category).every((word) => words.includes(word));
+  return tokens(category).every((word) =>
+    tokenMatchesAny(word, words, false),
+  );
 }
 
 export function storeCategory(terms: string) {
   if (!webQuery(terms)) return undefined;
   const words = tokens(terms);
   return storeCategories.find((category) =>
-    tokens(category).every((word) => words.includes(word)),
+    tokens(category).every((word) => tokenMatchesAny(word, words, false)),
   );
 }
 
@@ -216,7 +210,7 @@ export function matchingStoreLinks(
           .at(-2)
           ?.replace(/products$/, "") ?? "";
       const words = tokens(`${brand} ${row.title}`);
-      return requested.every((word) => words.includes(word));
+      return requested.every((word) => tokenMatchesAny(word, words));
     })
     .sort((a, b) => {
       const stock = Number(!!b.store?.available) - Number(!!a.store?.available);

@@ -1,4 +1,5 @@
 import { formatPrice } from "@shared/currency";
+import { budgetCurrencyPattern, budgetUnit } from "@shared/budget";
 import { getDistributorById } from "@shared/distributors";
 import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
@@ -53,23 +54,20 @@ export function budgetLabel(
   const match = budget
     .toLowerCase()
     .match(
-      /^(under|below|less than|no more than|up to|max(?:imum)?(?: price)?|within|budget(?: of)?)\s+(usd|thb|gbp|eur|฿|£|€|\$)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(usd|thb|gbp|eur|baht|dollars)?$/,
+      new RegExp(
+        `^(under|below|less than|no more than|up to|max(?:imum)?(?: price)?|within|budget(?: of)?)\\s+(${budgetCurrencyPattern})?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${budgetCurrencyPattern})?$`,
+      ),
     );
   if (!match || total === null || !Number.isFinite(total)) return unknown;
   const [, op, prefix, amount, suffix] = match;
-  const aliases: Record<string, string> = {
-    "£": "GBP",
-    "€": "EUR",
-    "฿": "THB",
-    baht: "THB",
-    dollars: "",
-    $: "",
-  };
-  const unit = (s: string) => aliases[s] ?? s?.toUpperCase();
-  const to = unit(prefix) || unit(suffix);
-  if (!to || (prefix && suffix && unit(prefix) !== unit(suffix)))
-    return unknown;
-  const converted = convertPrice(total, currency, to);
+  const from = budgetUnit(prefix);
+  const to = budgetUnit(suffix);
+  const resolved = from || to;
+  if (!resolved || (from && to && from !== to)) return unknown;
+  const converted =
+    currency.toUpperCase() === resolved
+      ? total
+      : convertPrice(total, currency, resolved);
   if (converted === null) return unknown;
   const limit = Number(amount.replaceAll(",", ""));
   const inclusive =

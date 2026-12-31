@@ -1,5 +1,6 @@
 import { partQuery, type PartMode } from "../ebay-search";
 import { COUNTRIES } from "./countries";
+import { budgetCurrencyPattern } from "./budget";
 
 export const pricePreference =
   /^(?:cheap(?:est)?|affordable|low[- ]cost|inexpensive|budget)\s+/i;
@@ -19,8 +20,10 @@ const sortPatterns = [
 ];
 const stockPattern =
   /\b(?:in stock only|only in stock|available now|only available(?: now)?|in stock)\b/i;
-const budgetPattern =
-  /\b(?:under|below|up to|less than|no more than|within|max(?:imum)?(?: price)?|budget(?: of)?)\s+(?:[$฿€£]|(?:usd|thb|eur|gbp)\s*)?\d[\d,]*(?:\.\d+)?(?:\s*(?:baht|usd|thb|eur|gbp|dollars))?\b/i;
+const budgetPattern = new RegExp(
+  `\\b(?:under|below|up to|less than|no more than|within|max(?:imum)?(?: price)?|budget(?: of)?)\\s+(?:${budgetCurrencyPattern}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s*${budgetCurrencyPattern})?\\b`,
+  "i",
+);
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
