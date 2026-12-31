@@ -106,6 +106,7 @@ export function buildStoreProduct(item: WebLink): Product | null {
     !id ||
     !source ||
     !snapshot ||
+    (identity?.variantId && !variant) ||
     (variant && variant.id !== identity?.variantId)
   )
     return null;

@@ -3,6 +3,7 @@ import { COUNTRIES } from "./countries";
 import {
   budgetCurrencyPattern,
   budgetRangePattern,
+  isYearRange,
 } from "./budget";
 
 export const pricePreference =
@@ -66,8 +67,11 @@ export function shoppingQuery(input: string) {
   }
   const stock = rest.match(stockPattern)?.[0] ?? "";
   if (stock) rest = clean(rest.replace(stock, " "));
+  const rangeMatch = rest.match(budgetRangePattern)?.[0]?.trim() ?? "";
   const budget =
-    rest.match(budgetRangePattern)?.[0] ?? rest.match(budgetPattern)?.[0] ?? "";
+    (rangeMatch && !isYearRange(rangeMatch) ? rangeMatch : "") ||
+    rest.match(budgetPattern)?.[0] ||
+    "";
   if (budget) {
     rest = clean(rest.replace(budget, " "));
     rest = clean(

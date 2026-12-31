@@ -56,27 +56,49 @@ export function budgetUnit(value: string | undefined) {
   return value.toUpperCase();
 }
 
-const rangePattern = new RegExp(
-  `^(?:between\\s+|from\\s+)?(${budgetCurrencyPattern})?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(?:-|–|to|and)\\s*(${budgetCurrencyPattern})?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${budgetCurrencyPattern})?$`,
-);
+export function isYearRange(budget: string) {
+  const range = parseBudgetRange(budget);
+  if (!range || range.currency) return false;
+  const amounts = budget.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
+  return (
+    amounts.length === 2 &&
+    amounts.every(
+      (value) =>
+        /^(?:19|20)\d{2}$/.test(value) &&
+        Number(value) >= 1900 &&
+        Number(value) <= 2100,
+    )
+  );
+}
 
 export function parseBudgetRange(budget: string) {
-  const match = budget.trim().toLowerCase().match(rangePattern);
-  if (!match) return null;
-  const [, prefix, first, middle, second, suffix] = match;
-  const raw = [prefix, middle, suffix].filter((value): value is string => !!value);
-  const units = raw.map(budgetUnit);
+  const text = budget.trim().toLowerCase();
+  if (!exactBudgetRangePattern.test(text)) return null;
+  const amounts = text.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
+  if (amounts.length !== 2) return null;
+  const units = (text.match(new RegExp(budgetCurrencyPattern, "g")) ?? []).map(
+    budgetUnit,
+  );
   const currency =
     units.length && units.every((unit) => unit && unit === units[0])
       ? units[0]
       : "";
-  const min = Number(first!.replaceAll(",", ""));
-  const max = Number(second!.replaceAll(",", ""));
+  const min = Number(amounts[0]!.replaceAll(",", ""));
+  const max = Number(amounts[1]!.replaceAll(",", ""));
   if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
   return { min, max, currency };
 }
 
+const budgetAmount = `\\d[\\d,]*(?:\\.\\d+)?`;
+const budgetRangeSeparator = `(?:-|–|to|and)`;
+const rangeUnits = `(?:${budgetCurrencyPattern}\\s*)?`;
+const keywordRange = `(?:between|from)\\s+${rangeUnits}${budgetAmount}\\s*${budgetRangeSeparator}\\s*${rangeUnits}${budgetAmount}(?:\\s*${budgetCurrencyPattern})?`;
+const prefixRange = `${budgetCurrencyPattern}\\s*${budgetAmount}\\s*${budgetRangeSeparator}\\s*${rangeUnits}${budgetAmount}(?:\\s*${budgetCurrencyPattern})?`;
+const suffixRange = `${rangeUnits}${budgetAmount}\\s*${budgetRangeSeparator}\\s*${rangeUnits}${budgetAmount}\\s*${budgetCurrencyPattern}`;
+const exactRange = `(?:${keywordRange}|${prefixRange}|${suffixRange})`;
+
 export const budgetRangePattern = new RegExp(
-  `\\b(?:(?:between|from)\\s+)?(?:${budgetCurrencyPattern}\\s*)?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:-|–|to|and)\\s*(?:${budgetCurrencyPattern}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s*${budgetCurrencyPattern})?\\b`,
+  `(?:^|\\s)${exactRange}(?=$|[\\s,.;])`,
   "i",
 );
+const exactBudgetRangePattern = new RegExp(`^${exactRange}$`, "i");

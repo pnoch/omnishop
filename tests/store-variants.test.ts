@@ -180,6 +180,17 @@ it("creates an exact variant WebLink and saved product with its own identity", (
       available: true,
     }),
   ).toBeNull();
+  expect(
+    buildStoreProduct({
+      ...item,
+      url: variantUrl,
+      store: {
+        ...item.store,
+        trackingKey: variantKey,
+        usd: { min: 19.99, max: 19.99 },
+      },
+    }),
+  ).toBeNull();
 });
 
 it("reads variant-specific price and availability from the seller detail", async () => {

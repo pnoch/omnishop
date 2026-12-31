@@ -150,7 +150,7 @@ foreground service and keep the WorkManager path.
 | Short description | copy from `docs/store-listing.md` |
 | Full description | copy from `docs/store-listing.md` |
 | App icon | `store-assets/play/app-icon-512.png`, generated from `assets/images/icon.png` by `pnpm store:assets` |
-| Feature graphic | `store-assets/play/feature-graphic.png`, 1024×500 |
+| Feature graphic | `store-assets/play/feature-graphic-1024x500.png`, 1024×500 |
 | Phone screenshots | `store-assets/play/`, 1080×1920, at least two |
 | Category | Tools (Shopping is the alternative) |
 | Contact email | `support@siamcreations.app` |

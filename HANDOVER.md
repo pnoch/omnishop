@@ -13,15 +13,15 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,938 tests** (671 passing files, 113 DB-gated skips). Run `pnpm verify` before
+- **4,939 tests** (671 passing files, 113 DB-gated skips). Run `pnpm verify` before
   every push; CI adds the browser, Expo and desktop E2E gates. Docs are tested too.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
 - **Outstanding:** coordinate production credential rotation with the backup job, Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
 - **Local Android build** (rebuilt 2026-12-31 with the redesigned shopping UI,
-  matching, delivery and Play-readiness updates): AAB `a64f7c4b…`, APK
-  `e4fdc7b1…`, versionCode 80, preflight 12/12 including bundletool, and the
+  matching, delivery and Play-readiness updates): AAB `b5071e38…`, APK
+  `e674e074…`, versionCode 80, preflight 12/12 including bundletool, and the
   Android 15 x86_64 device check passed with background refresh running. The
   build has **not** been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
@@ -44,7 +44,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 671 passing files, **4,938 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 671 passing files, **4,939 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
 | `pnpm --dir desktop test` | 89 files, 411 tests |
 | `pnpm test:rust` | 130 desktop Tauri tests pass |
@@ -54,7 +54,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Local Android | AAB `a64f7c4b…`, APK `e4fdc7b1…`; preflight 12/12; Android 15 device check passed |
+| Local Android | AAB `b5071e38…`, APK `e674e074…`; preflight 12/12; Android 15 device check passed |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -74,6 +74,13 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Production deployment and release hardening (2026-12-31).** Fast-forwarded
+  `main` and deployed the redesigned shopping release to Railway; CI passes all
+  jobs including DB, budget, accessibility, desktop and shared-watchlist E2E.
+  Fixed production audit advisories, moved bundled product photos to WebP
+  assets to restore the web budget, restored the Discover H1, tightened budget
+  range parsing to avoid version/model false positives, and refreshed the
+  signed Android APK/AAB and preflight.
 - **Android and Play readiness (2026-12-31).** Updated the Play listing to the
   current shopping app (33 distributors plus direct stores, 28 retail
   categories, exact variants, used car parts, 44 currencies and delivery

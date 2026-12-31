@@ -206,4 +206,28 @@ it("parses budget ranges without hiding below-range or over-budget items", () =>
     "Budget unconfirmed",
   );
   expect(budgetLabel("from 100 to 120 EUR", 150, "USD")).toBe("Over budget");
+  expect(shoppingQuery("$100-$200")).toMatchObject({
+    terms: "",
+    budget: "$100-$200",
+  });
+  expect(budgetLabel("$100-$200", 150, "USD")).toBe("Budget unconfirmed");
+});
+
+it("does not treat product version or model ranges as budgets", () => {
+  expect(shoppingQuery("USB 3.0-4 port hub")).toMatchObject({
+    terms: "USB 3.0-4 port hub",
+    budget: "",
+  });
+  expect(shoppingQuery("RTX 4090-5090")).toMatchObject({
+    terms: "RTX 4090-5090",
+    budget: "",
+  });
+  expect(shoppingQuery("headphones 100-200")).toMatchObject({
+    terms: "headphones 100-200",
+    budget: "",
+  });
+  expect(shoppingQuery("Volvo XC90 from 2017 to 2020")).toMatchObject({
+    terms: "Volvo XC90 from 2017 to 2020",
+    budget: "",
+  });
 });
