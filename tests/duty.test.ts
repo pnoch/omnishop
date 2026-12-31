@@ -31,6 +31,12 @@ describe("estimateImportDuty", () => {
   it("pins the country VAT rate", () => {
     expect(estimateImportDuty(100, "Router", "TH")!.vatRate).toBe(0.07);
     expect(estimateImportDuty(100, "Router", "DE")!.vatRate).toBe(0.19);
+    expect(estimateImportDuty(100, "Router", "JP")!.vatRate).toBe(0.1);
+    expect(estimateImportDuty(100, "Router", "IN")!.vatRate).toBe(0.18);
+    expect(estimateImportDuty(100, "Router", "SA")!.vatRate).toBe(0.15);
+    expect(estimateImportDuty(100, "Router", "FI")!.vatRate).toBe(0.255);
+    expect(estimateImportDuty(100, "Router", "IL")!.vatRate).toBe(0.18);
+    expect(estimateImportDuty(100, "Router", "QA")!.vatRate).toBe(0);
   });
 
   it("falls back to the default duty rate for unlisted categories", () => {

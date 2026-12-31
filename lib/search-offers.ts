@@ -6,6 +6,7 @@ import { convertPrice } from "./currency";
 import { deliveryInfo, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
 import type { AppSettings, DistributorListing } from "./types";
+import type { LandedCost } from "./shipping-cost";
 import { storeSource } from "../shared/store-search";
 import { COUNTRIES, getCountry } from "@shared/countries";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
@@ -81,6 +82,25 @@ export function budgetLabel(
     : "Over budget";
 }
 
+function routeBreakdown(route: LandedCost, currency: string) {
+  const forwarding = route.via
+    ? (route.flatFee ?? 0) + (route.parcelFee ?? 0)
+    : 0;
+  const sellerShipping = Math.max(0, route.shipping - forwarding);
+  const tax = route.storeTax + route.importEstimate;
+  return [
+    sellerShipping === 0
+      ? "Free shipping"
+      : `Shipping ${formatPrice(sellerShipping, currency)}`,
+    forwarding > 0 ? `Forwarding ${formatPrice(forwarding, currency)}` : "",
+    tax > 0
+      ? `Tax/duty ${formatPrice(tax, currency)}${route.importEstimate > 0 ? " (import estimate)" : ""}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function storeSummary(
   store: NonNullable<WebLink["store"]>,
   budget: string,
@@ -141,10 +161,7 @@ export function storeSummary(
     if (route) {
       deliveryDetail = [
         `Est. ${formatPrice(route.total, destination.currency)} ${destination.currency} to ${destination.countryCode}${route.via ? ` via ${route.via}` : " direct"}`,
-        route.shipping === 0
-          ? "Free shipping"
-          : `Shipping ${formatPrice(route.shipping, destination.currency)}`,
-        route.importEstimate > 0 ? "Includes import estimate" : "",
+        routeBreakdown(route, destination.currency),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -207,7 +224,12 @@ export function compareSearchOffers(
       const title = `${seller?.name ?? offer.distributorId} · ${formatPrice(offer.price, offer.currency)} ${offer.currency}`;
       const detail =
         route && home
-          ? `Est. ${formatPrice(route.total, currency)} ${currency} to ${home.countryCode}${route.via ? ` via ${route.via}` : " direct"} · ${route.shipping === 0 ? "Free shipping" : `Shipping ${formatPrice(route.shipping, currency)}`}`
+          ? [
+              `Est. ${formatPrice(route.total, currency)} ${currency} to ${home.countryCode}${route.via ? ` via ${route.via}` : " direct"}`,
+              routeBreakdown(route, currency),
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : home
             ? settings.requestedVia
               ? `No delivery estimate to ${home.countryCode} via ${settings.requestedVia}. Check forwarding and shipping quotes.`

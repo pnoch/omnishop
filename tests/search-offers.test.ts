@@ -88,6 +88,38 @@ it("puts estimated routes ahead of cheaper items without shipping and shows the 
     },
   });
   expect(free[0].detail).toContain("Free shipping");
+  const imported = compareSearchOffers([offer], {
+    shipToCountry: "TH",
+    displayCurrency: "EUR",
+    includeImportEstimate: true,
+    parcelEstimates: {
+      '["TH","EUR","switch"]': {
+        weight: "",
+        quotes: {},
+        sellerQuotes: { "getic-gr:TH": "0" },
+      },
+    },
+  });
+  expect(imported[0].detail).toContain("Tax/duty");
+  expect(imported[0].detail).toContain("import estimate");
+  const forwarded = compareSearchOffers([offer], {
+    shipToCountry: "TH",
+    displayCurrency: "EUR",
+    forwardersByDestination: {
+      TH: [{ country: "SG", currency: "EUR", flat: 35 }],
+    },
+    parcelEstimates: {
+      '["TH","EUR","switch"]': {
+        weight: "",
+        quotes: {},
+        sellerQuotes: { "getic-gr:SG": "5" },
+      },
+    },
+  });
+  expect(forwarded[0].total).toBe(140);
+  expect(forwarded[0].detail).toContain("to TH via SG");
+  expect(forwarded[0].detail).toContain("Shipping €5.00");
+  expect(forwarded[0].detail).toContain("Forwarding €35.00");
   expect(
     compareSearchOffers(items, { displayCurrency: "EUR" })[0].title,
   ).toContain("Apple");

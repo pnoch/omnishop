@@ -43,10 +43,15 @@ describe("countries", () => {
     }
   });
 
-  it("covers every country in the duty VAT map", () => {
-    for (const code of ["TH", "SG", "MY", "AU", "NZ", "GB", "DE", "FR", "GR", "PL", "CZ", "CA", "ZA", "AE", "US", "HK"]) {
-      expect(estimateImportDuty(100, "Router", code), `${code} missing from COUNTRY_VAT`).not.toBeNull();
-      expect(getCountry(code), `${code} missing from COUNTRIES`).toBeDefined();
+  it("covers every offered country in the duty VAT map", () => {
+    for (const country of COUNTRIES) {
+      const estimate = estimateImportDuty(100, "Router", country.code);
+      expect(
+        estimate,
+        `${country.code} missing from COUNTRY_VAT`,
+      ).not.toBeNull();
+      expect(estimate!.vatRate).toBeGreaterThanOrEqual(0);
+      expect(estimate!.vatRate).toBeLessThan(0.3);
     }
   });
 });
