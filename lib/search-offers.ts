@@ -4,7 +4,8 @@ import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
 import { deliveryInfo, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
-import type { AppSettings } from "./types";
+import type { AppSettings, DistributorListing } from "./types";
+import { storeSource } from "../shared/store-search";
 import { COUNTRIES, getCountry } from "@shared/countries";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
 
@@ -86,6 +87,7 @@ export function storeSummary(
   store: NonNullable<WebLink["store"]>,
   budget: string,
   deliveryRequested = false,
+  home?: ComparisonSettings | null,
 ) {
   const { usd, available } = store;
   const range = usd && usd.max !== usd.min;
@@ -94,16 +96,67 @@ export function storeSummary(
     : "Check price at store";
   const minimum = budgetLabel(budget, usd?.min ?? null, "USD");
   const maximum = budgetLabel(budget, usd?.max ?? null, "USD");
-  const status = !budget
+  let status = !budget
     ? ""
     : minimum === "Over budget"
       ? minimum
       : !deliveryRequested && maximum === "Within budget"
         ? "Within budget before shipping"
         : "Budget unconfirmed";
+  let deliveryDetail = "Shipping unknown";
+  const source = store.trackingKey ? storeSource(store.trackingKey) : undefined;
+  const destination = home
+    ? resolveDestination(
+        home.shipToCountry,
+        home.displayCurrency || "USD",
+        home,
+      )
+    : null;
+  if (destination && source && store.trackingKey && usd) {
+    const listing: DistributorListing = {
+      distributorId: source.distributorId,
+      productId: store.trackingKey,
+      price: usd.min,
+      currency: "USD",
+      stockStatus: !available
+        ? "out_of_stock"
+        : usd.min === usd.max
+          ? "in_stock"
+          : "unknown",
+      url: "",
+      lastChecked: new Date(store.fetchedAt ?? Date.now()).toISOString(),
+      priceHistory: [],
+    };
+    const route = pricedRoutes(
+      listing,
+      destination,
+      landedCostOptions(
+        home?.taxExempt,
+        home?.includeImportEstimate,
+        source.category,
+      ),
+    ).find(
+      (entry) =>
+        !home?.requestedVia ||
+        (!!home.viaCode && entry.via === home.viaCode),
+    );
+    if (route) {
+      deliveryDetail = [
+        `Est. ${formatPrice(route.total, destination.currency)} ${destination.currency} to ${destination.countryCode}${route.via ? ` via ${route.via}` : " direct"}`,
+        route.shipping === 0
+          ? "Free shipping"
+          : `Shipping ${formatPrice(route.shipping, destination.currency)}`,
+        route.importEstimate > 0 ? "Includes import estimate" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      if (budget)
+        status = budgetLabel(budget, route.total, destination.currency);
+    }
+  }
   const detail = [
     available ? "Listed as available" : "Sold out",
-    "Shipping unknown",
+    deliveryDetail,
     status,
   ]
     .filter(Boolean)

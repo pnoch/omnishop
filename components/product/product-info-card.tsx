@@ -88,12 +88,17 @@ export function ProductInfoCard({
     [listings],
   );
 
-  const bestPriceDisplay = useMemo(() => {
-    const best = getDisplayPrice(visibleListings, displayCurrency);
-    return best
-      ? formatPrice(best.price, displayCurrency)
-      : "Price unavailable";
-  }, [visibleListings, displayCurrency]);
+  const displayBest = useMemo(
+    () => getDisplayPrice(visibleListings, displayCurrency),
+    [visibleListings, displayCurrency],
+  );
+  const bestPriceDisplay = useMemo(
+    () =>
+      displayBest
+        ? formatPrice(displayBest.price, displayCurrency)
+        : "Price unavailable",
+    [displayBest, displayCurrency],
+  );
 
   const lastRefreshedData = useMemo(() => {
     const d = lastUpdatedAt ? new Date(lastUpdatedAt) : null;
@@ -197,7 +202,9 @@ export function ProductInfoCard({
         </View>
       )}
       <Text style={{ color: colors.muted, fontSize: 12 }}>
-        Best price before shipping
+        {displayBest?.orderable
+          ? "Best price before shipping"
+          : "Lowest listed price before shipping"}
       </Text>
       <Text
         style={{

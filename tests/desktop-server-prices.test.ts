@@ -67,6 +67,20 @@ describe("fetchListingsWithTimeout", () => {
     expect(onItem).toHaveBeenCalledTimes(1);
   });
 
+  it("omits an empty retailer URL so the request remains valid", async () => {
+    const query = vi.fn(async () => makeResult());
+    const client = makeClient(query);
+    await fetchListingsWithTimeout(
+      client,
+      [{ ...makeListing("retail-jlab"), url: "" }],
+      "retail-jlab-headphones-987654321",
+    );
+    expect(query).toHaveBeenCalledWith({
+      distributorId: "retail-jlab",
+      modelNumber: "retail-jlab-headphones-987654321",
+    });
+  });
+
   it("returns [] for empty listings without calling onItem", async () => {
     const onItem = vi.fn();
     const client = makeClient(async () => makeResult());

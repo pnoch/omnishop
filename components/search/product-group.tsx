@@ -177,6 +177,7 @@ export function ProductGroupRow({
       store,
       s.budget,
       s.deliveryRequested,
+      s.home,
     );
     return (
       <View

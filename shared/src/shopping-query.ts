@@ -1,32 +1,94 @@
 import { partQuery, type PartMode } from "../ebay-search";
+import { COUNTRIES } from "./countries";
 
 export const pricePreference =
   /^(?:cheap(?:est)?|affordable|low[- ]cost|inexpensive|budget)\s+/i;
-export const comparisonSuffix =
-  /[, ]+(cheapest in stock|(?:sort by )?lowest delivered cost|(?:sort by )?(?:lowest|cheapest)(?: price)?(?: first)?|(?:sort by )?price(?: low to high)?|(?:only show |show me )?(?:the )?(?:cheaper|cheapest)(?: ones| options)?(?: first)?)$/i;
+
+const sortPatterns = [
+  /\b(?:sort by\s+)?lowest delivered cost\b/i,
+  /\bcheapest in stock\b/i,
+  /\b(?:sort by\s+)?(?:lowest|cheapest)\s+available\b/i,
+  /\b(?:sort by\s+)?(?:best|lowest|cheapest)\s+price(?:\s+first)?\b/i,
+  /\b(?:sort by\s+)?(?:lowest|cheapest)\s+first\b/i,
+  /\b(?:sort by\s+)?price(?:\s+low to high)?\b/i,
+  /\b(?:only show|show me)\s+(?:the\s+)?(?:cheaper|cheapest)(?:\s+(?:ones|options))?(?:\s+first)?\b/i,
+  /\b(?:the\s+)?(?:cheaper|cheapest)\s+(?:ones|options)\b/i,
+  /\bcheapest\s+first\b/i,
+  /\bcheapest\b/i,
+  /\bcheaper\b/i,
+];
+const stockPattern =
+  /\b(?:in stock only|only in stock|available now|only available(?: now)?|in stock)\b/i;
+const budgetPattern =
+  /\b(?:under|below|up to|less than|no more than|within|max(?:imum)?(?: price)?|budget(?: of)?)\s+(?:[$฿€£]|(?:usd|thb|eur|gbp)\s*)?\d[\d,]*(?:\.\d+)?(?:\s*(?:baht|usd|thb|eur|gbp|dollars))?\b/i;
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const country = `(?:${COUNTRIES.flatMap((entry) => [entry.name, entry.code])
+  .sort((a, b) => b.length - a.length)
+  .map(escapeRegExp)
+  .join("|")})`;
+const deliveryTo = new RegExp(
+  `\\b(?:shipped to|ship to|delivered to|deliver to|shipping to)\\s+${country}(?:\\s+via\\s+${country})?`,
+  "i",
+);
+const deliveryVia = new RegExp(
+  `\\b(?:forwarded|delivered) via\\s+${country}`,
+  "i",
+);
+const legacyDelivery =
+  /\b(?:shipped to|ship to|delivered to|deliver to|shipping to|forwarded via|delivered via) .+$|\bdelivered$/i;
+
+function clean(value: string) {
+  return value.replace(/\s+/g, " ").replace(/^[, ]+|[, ]+$/g, "").trim();
+}
+
 export function shoppingQuery(input: string) {
   const raw = input.trim().replace(/\s+/g, " ");
   if (/https?:\/\//i.test(raw)) return { terms: raw, budget: "", delivery: "" };
-  const budget =
-    raw.match(
-      /\b(?:under|below|up to|less than|no more than|within|max(?:imum)?(?: price)?|budget(?: of)?)\s+(?:[$฿€£]|(?:usd|thb|eur|gbp)\s*)?\d[\d,]*(?:\.\d+)?(?:\s*(?:baht|usd|thb|eur|gbp|dollars))?\b/i,
-    )?.[0] ?? "";
-  const rest = raw
-    .replace(budget, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(comparisonSuffix, "");
+  let rest = raw;
+  let sort = "";
+  for (const pattern of sortPatterns) {
+    const match = rest.match(pattern)?.[0];
+    if (match) {
+      sort = match;
+      rest = clean(rest.replace(match, " "));
+      break;
+    }
+  }
+  const stock = rest.match(stockPattern)?.[0] ?? "";
+  if (stock) rest = clean(rest.replace(stock, " "));
+  const budget = rest.match(budgetPattern)?.[0] ?? "";
+  if (budget) {
+    rest = clean(rest.replace(budget, " "));
+    rest = clean(
+      rest.replace(/^(?:on|with|for)\s+(?:a\s+|an\s+|the\s+)?/i, ""),
+    );
+  }
   const delivery =
-    rest.match(
-      /\b(?:shipped to|ship to|delivered to|deliver to|shipping to|forwarded via|delivered via) .+$|\bdelivered$/i,
-    )?.[0] ?? "";
-  const terms = rest
-    .replace(delivery, "")
-    .replace(/^(?:find me|i need|show me|looking for|find) (?:an? |the )?/i, "")
-    .replace(/^(?:the )?(?:best|top|good|great|recommended)\s+/i, "")
-    .replace(pricePreference, "")
-    .trim();
-  return { terms, budget, delivery };
+    rest.match(deliveryTo)?.[0] ??
+    rest.match(deliveryVia)?.[0] ??
+    rest.match(legacyDelivery)?.[0] ??
+    "";
+  if (delivery) rest = clean(rest.replace(delivery, " "));
+  const terms = clean(
+    rest
+      .replace(
+        /^(?:i(?:'m| am)\s+looking for|i\s+(?:want|need)|find me|show me|looking for|find)\s+(?:a\s+|an\s+|the\s+)?/i,
+        "",
+      )
+      .replace(/^(?:the )?(?:best|top|good|great|recommended)\s+/i, "")
+      .replace(pricePreference, ""),
+  );
+  return {
+    terms,
+    budget,
+    delivery,
+    ...(sort ? { sort } : {}),
+    ...(stock ? { stockOnly: true } : {}),
+  };
 }
 
 export function constraintNotice({

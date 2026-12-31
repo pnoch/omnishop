@@ -53,6 +53,28 @@ it.each([
     deliveredSort: false,
   });
 });
+it("keeps sort detection when constraints are reordered", () => {
+  expect(
+    searchTerms("wireless headphones cheapest in stock delivered to Thailand"),
+  ).toMatchObject({
+    terms: "wireless headphones",
+    priceSensitive: true,
+    deliveredSort: false,
+  });
+  expect(
+    searchTerms(
+      "wireless headphones delivered via Singapore sort by lowest delivered cost",
+    ),
+  ).toMatchObject({
+    terms: "wireless headphones",
+    priceSensitive: true,
+    deliveredSort: true,
+  });
+  expect(searchTerms("wireless headphones best price")).toMatchObject({
+    terms: "wireless headphones",
+    priceSensitive: true,
+  });
+});
 it("uses only a complete Singapore route to the saved destination, even with free direct shipping", () => {
   const request = searchTerms(
     "MikroTik CRS326 Under ฿20000 delivered via Singapore",

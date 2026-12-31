@@ -3,6 +3,7 @@ import * as cheerio from "cheerio";
 import { productImages, watchlistItems } from "../drizzle/schema";
 import { PRODUCT_CATALOG } from "../shared/src/catalog.js";
 import { DISTRIBUTORS } from "../shared/src/distributors.js";
+import { storeHosts } from "../shared/store-search";
 import { PRODUCT_IMAGE_SOURCES } from "../shared/src/product-image-sources.js";
 import { getDb } from "./db";
 import { fetchWithTimeout } from "./fetch-timeout";
@@ -126,16 +127,33 @@ const DISTRIBUTOR_HOSTS = new Set(
   }),
 );
 
-/** Only product pages on known distributor hosts may be fetched. */
+const RETAIL_HOSTS = new Set(
+  Object.values(storeHosts)
+    .flat()
+    .map((host) => host.replace(/^www\./i, "").toLowerCase()),
+);
+
+/** Only product pages on known distributor or retailer hosts may be fetched. */
 export function isAllowedImageSource(sourceUrl: string): boolean {
   try {
     const url = new URL(sourceUrl);
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     const host = url.hostname.replace(/^www\./i, "").toLowerCase();
-    for (const allowed of DISTRIBUTOR_HOSTS) {
-      if (host === allowed || host.endsWith(`.${allowed}`)) return true;
+    const distributor = [...DISTRIBUTOR_HOSTS].some(
+      (allowed) => host === allowed || host.endsWith(`.${allowed}`),
+    );
+    const retail = [...RETAIL_HOSTS].some(
+      (allowed) => host === allowed || host.endsWith(`.${allowed}`),
+    );
+    if (!distributor && !retail) return false;
+    if (retail && !distributor) {
+      return (
+        /^\/products\/[a-z0-9][a-z0-9-]*\/?$/i.test(url.pathname) &&
+        !url.search &&
+        !url.hash
+      );
     }
-    return false;
+    return true;
   } catch {
     return false;
   }

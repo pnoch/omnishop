@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { DISTRIBUTORS } from "@shared/distributors";
 import { formatPrice } from "@shared/currency";
 import { getDisplayPrice } from "../../../../lib/currency";
+import { pickImageSourceUrls } from "../../../../lib/product-stock";
 import type { BestDeal } from "../../../../lib/best-deal";
 import type { DistributorListing, Product } from "../../../../lib/types";
 import { ProductImage } from "../ProductImage";
@@ -35,7 +36,9 @@ export function ProductHeader({
   onBack: () => void;
   onEdit: () => void;
 }) {
-  const displayBest = best ?? getDisplayPrice(visibleListings, displayCurrency);
+  const displayBest = best
+    ? { ...best, orderable: true }
+    : getDisplayPrice(visibleListings, displayCurrency);
   return (
     <>
       <button
@@ -49,7 +52,12 @@ export function ProductHeader({
       {/* Product Header */}
       <div className="flex flex-col items-start gap-5 rounded-3xl bg-white p-5 shadow-sm sm:flex-row dark:bg-gray-800">
         <div className="grid w-full shrink-0 place-items-center rounded-2xl bg-gray-50 py-3 sm:w-48 dark:bg-gray-900">
-          <ProductImage productId={product.id} storeImage={product.imageUrl} size={156} />
+          <ProductImage
+            productId={product.id}
+            storeImage={product.imageUrl}
+            sourceUrls={pickImageSourceUrls(product.listings)}
+            size={156}
+          />
         </div>
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
@@ -126,7 +134,11 @@ export function ProductHeader({
           </p>
         </div>
         <div className="order-first col-span-2 sm:col-span-1">
-          <p className="text-xs text-gray-600 dark:text-gray-300">Best Price · Before shipping</p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">
+            {displayBest?.orderable
+              ? "Best Price · Before shipping"
+              : "Lowest listed price · Before shipping"}
+          </p>
           <p className="text-xl font-bold text-brand-700 dark:text-brand-300">
             {displayBest
               ? formatPrice(displayBest.price, displayBest.currency)

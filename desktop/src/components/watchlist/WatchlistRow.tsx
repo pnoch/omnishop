@@ -6,6 +6,7 @@ import {
 import { formatPrice } from "@shared/currency";
 import { useMemo } from "react";
 import { getDisplayPrice } from "../../../../lib/currency";
+import { pickImageSourceUrls } from "../../../../lib/product-stock";
 import { formatLastRefreshed } from "../../../../lib/last-refreshed";
 import type { DealScore } from "../../../../lib/deal-score";
 import type { Product, TagDefinition } from "../../../../lib/types";
@@ -105,7 +106,11 @@ export function WatchlistRow({
       )}
       <td className="px-4 py-3">
         <div className="flex items-center">
-          <ProductImage productId={product.id} storeImage={product.imageUrl} />
+          <ProductImage
+            productId={product.id}
+            storeImage={product.imageUrl}
+            sourceUrls={pickImageSourceUrls(product.listings)}
+          />
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
               <p className="font-medium text-sm">{product.name}</p>

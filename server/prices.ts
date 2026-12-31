@@ -137,7 +137,9 @@ function refreshSingleFlight(
   modelNumber: string,
   urlHint?: string,
 ): Promise<RefreshOutcome> {
-  const key = cacheKey(distributorId, modelNumber);
+  const key = urlHint
+    ? `${cacheKey(distributorId, modelNumber)}?${urlHint}`
+    : cacheKey(distributorId, modelNumber);
   const existing = inFlight.get(key);
   if (existing) return existing;
   let acquired = false;
@@ -174,7 +176,7 @@ export async function getPrice(
     Date.now() - cached.fetchedAt < PRICE_TTL_MS;
   if (retail && !fresh) {
     const outcome = await refreshSingleFlight(distributorId, modelNumber, urlHint).catch(() => "error");
-    if (outcome !== "refreshed") return {snapshot:null, history};
+    if (outcome !== "refreshed") return { snapshot: cached, history };
     return {snapshot:await getCachedPrice(distributorId, modelNumber), history:await getHistory(distributorId, modelNumber)};
   }
   if (!fresh) {

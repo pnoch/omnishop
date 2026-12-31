@@ -24,8 +24,17 @@ describe("getBestPrice stock-status semantics", () => {
     const listings = [
       { price: 50, currency: "USD", stockStatus: "unknown" },
     ];
-    expect(getDisplayPrice(listings, "USD")?.price).toBe(50);
+    expect(getDisplayPrice(listings, "USD")).toMatchObject({
+      price: 50,
+      orderable: false,
+    });
     expect(getBestPrice(listings, "USD")).toBeNull();
+    expect(
+      getDisplayPrice(
+        [{ price: 40, currency: "USD", stockStatus: "in_stock" }],
+        "USD",
+      ),
+    ).toMatchObject({ price: 40, orderable: true });
   });
 
   it("includes orderable back_order listings", () => {

@@ -109,12 +109,14 @@ export function getBestPrice(
 export function getDisplayPrice(
   listings: { price: number; currency: string; stockStatus: string }[],
   displayCurrency: string,
-): { price: number; currency: string } | null {
+): { price: number; currency: string; orderable: boolean } | null {
   const best = getBestPrice(listings, displayCurrency);
-  if (best) return best;
+  if (best) return { ...best, orderable: true };
   const fallback = selectBestListing(listings, {
     currency: displayCurrency,
     stock: "any",
   });
-  return fallback ? { price: fallback.price, currency: displayCurrency } : null;
+  return fallback
+    ? { price: fallback.price, currency: displayCurrency, orderable: false }
+    : null;
 }

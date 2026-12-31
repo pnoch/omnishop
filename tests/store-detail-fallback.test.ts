@@ -13,6 +13,7 @@ import {
   setCachedPrice,
 } from "../server/price-cache";
 import { clearHistoryForTests } from "../server/price-history";
+import { searchStores } from "../server/store-search";
 
 const model = "retail-jlab-headphones-987654321";
 const seller = "retail-jlab";
@@ -21,6 +22,8 @@ const url = "https://www.jlab.com/products/wireless";
 beforeEach(() => {
   clearPriceCacheForTests();
   clearHistoryForTests();
+  vi.mocked(searchStores).mockReset();
+  vi.mocked(searchStores).mockResolvedValue([]);
 });
 
 it("refreshes a saved product from its page after it leaves the search feed", async () => {
@@ -107,8 +110,45 @@ it("keeps the previous quote when the product-page refresh fails", async () => {
   );
   try {
     const result = await getPrice(seller, model);
-    expect(result.snapshot).toBeNull();
+    expect(result.snapshot).toEqual(original);
     expect(await getCachedPrice(seller, model)).toEqual(original);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not lose a URL hint when another refresh is already in flight", async () => {
+  const started = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<never[]>();
+  vi.mocked(searchStores).mockImplementationOnce(async () => {
+    started.resolve();
+    return gate.promise;
+  });
+  const fetcher = vi.fn(async () =>
+    Response.json(
+      {
+        id: 987654321,
+        title: "Wireless Headphones",
+        handle: "wireless",
+        available: true,
+        price_min: 2400,
+        price_max: 2400,
+      },
+      { headers: { "Set-Cookie": "cart_currency=USD; path=/" } },
+    ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    const first = getPrice(seller, model);
+    await started.promise;
+    const second = getPrice(seller, model, url);
+    expect((await second).snapshot).toMatchObject({
+      price: 24,
+      stockStatus: "in_stock",
+      url,
+    });
+    gate.resolve([]);
+    await first;
   } finally {
     vi.unstubAllGlobals();
   }
@@ -126,7 +166,7 @@ it("does not fetch an unvalidated cached URL for a retail product", async () => 
   vi.stubGlobal("fetch", fetcher);
   try {
     const result = await getPrice(seller, model);
-    expect(result.snapshot).toBeNull();
+    expect(result.snapshot?.price).toBe(24);
     expect(fetcher).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();

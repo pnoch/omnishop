@@ -85,6 +85,7 @@ function tokens(text: string): string[] {
       .replace(/\busb[\s-]*c\b/g, "usbc")
       .replace(/\b(\d+)\s+(w|mah|ft|gb)\b/g, "$1$2")
       .replace(/\bpresses\b/g, "press")
+      .replace(/\bcharging\b/g, "charger")
       .replace(
         /\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/g,
         "$1",
@@ -144,6 +145,9 @@ const matchingFillers = new Set([
   "my",
   "need",
   "want",
+  "am",
+  "on",
+  "i",
   "under",
   "below",
   "less",
@@ -166,10 +170,12 @@ export function matchingStoreLinks(
   rows: WebLink[],
   terms: string,
   lowest = false,
+  stockOnly = false,
 ) {
   const requested = tokens(terms).filter((word) => !matchingFillers.has(word));
   return rows
     .filter((row) => {
+      if (stockOnly && !row.store?.available) return false;
       const brand =
         row.host
           .split(".")

@@ -47,6 +47,61 @@ it("keeps price and delivery requirements separate from the model", () => {
   ).toContain("MikroTik hAP ax³");
   expect(searchCatalog("under $600")).toEqual([]);
 });
+it("extracts budget, delivery, sort and stock constraints in any order", () => {
+  expect(
+    shoppingQuery("wireless headphones cheapest in stock delivered to Thailand"),
+  ).toEqual({
+    terms: "wireless headphones",
+    budget: "",
+    delivery: "delivered to Thailand",
+    sort: "cheapest in stock",
+  });
+  expect(
+    shoppingQuery("delivered to Thailand wireless headphones cheapest available"),
+  ).toEqual({
+    terms: "wireless headphones",
+    budget: "",
+    delivery: "delivered to Thailand",
+    sort: "cheapest available",
+  });
+  expect(
+    shoppingQuery("wireless headphones in stock only under USD 150"),
+  ).toEqual({
+    terms: "wireless headphones",
+    budget: "under USD 150",
+    delivery: "",
+    stockOnly: true,
+  });
+  expect(shoppingQuery("delivered via Singapore wireless headphones")).toEqual({
+    terms: "wireless headphones",
+    budget: "",
+    delivery: "delivered via Singapore",
+  });
+  expect(shoppingQuery("wireless headphones best price")).toEqual({
+    terms: "wireless headphones",
+    budget: "",
+    delivery: "",
+    sort: "best price",
+  });
+  expect(shoppingQuery("on a budget of $80 USB-C hub")).toEqual({
+    terms: "USB-C hub",
+    budget: "budget of $80",
+    delivery: "",
+  });
+  expect(shoppingQuery("i want the best wireless keyboard under $150")).toEqual({
+    terms: "wireless keyboard",
+    budget: "under $150",
+    delivery: "",
+  });
+  expect(
+    shoppingQuery("cheapest in stock wireless headphones delivered to Thailand"),
+  ).toEqual({
+    terms: "wireless headphones",
+    budget: "",
+    delivery: "delivered to Thailand",
+    sort: "cheapest in stock",
+  });
+});
 it("removes shopping modifiers while keeping budgets and delivery", () => {
   expect(
     shoppingQuery(

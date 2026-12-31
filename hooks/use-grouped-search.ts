@@ -435,6 +435,7 @@ export function useGroupedSearch(
             !delivery &&
             !request.deliveredSort &&
             relevance,
+          request.stockOnly,
         )
       : [];
   const includesOverBudget =

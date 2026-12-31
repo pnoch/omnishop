@@ -1431,6 +1431,7 @@ struct WatchedProduct {
     id: String,
     model_number: String,
     distributor_ids: Vec<String>,
+    #[serde(default)]
     listing_urls: std::collections::HashMap<String, String>,
 }
 
@@ -1560,6 +1561,7 @@ async fn fetch_product_image(
     api_base_url: String,
     product_id: String,
     thumb_width: Option<u32>,
+    source_urls: Option<Vec<String>>,
 ) -> Result<Option<serde_json::Value>, String> {
     if api_base_url.is_empty() {
         return Ok(None);
@@ -1571,6 +1573,9 @@ async fn fetch_product_image(
     );
     if let Some(width) = thumb_width {
         input.insert("thumbWidth".to_string(), serde_json::json!(width));
+    }
+    if let Some(urls) = source_urls.filter(|urls| !urls.is_empty()) {
+        input.insert("sourceUrls".to_string(), serde_json::json!(urls));
     }
     let input = serde_json::json!({ "json": serde_json::Value::Object(input) });
     let url = format!(
@@ -1669,7 +1674,7 @@ async fn fetch_server_price(
         "distributorId": distributor_id,
         "modelNumber": model,
     });
-    if !listing_url.is_empty() {
+    if model.starts_with("retail-") && !listing_url.is_empty() {
         query["url"] = serde_json::json!(listing_url);
     }
     let input = serde_json::json!({ "json": query });

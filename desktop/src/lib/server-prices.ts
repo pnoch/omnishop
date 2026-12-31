@@ -36,7 +36,9 @@ export async function fetchListingsWithTimeout(
           client.prices.get.query({
             distributorId: listing.distributorId,
             modelNumber,
-            ...(modelNumber.startsWith("retail-") ? { url: listing.url } : {}),
+            ...(modelNumber.startsWith("retail-") && listing.url
+              ? { url: listing.url }
+              : {}),
           }),
           new Promise<never>((_resolve, reject) => {
             timer = setTimeout(() => reject(new Error("price query timeout")), timeoutMs);

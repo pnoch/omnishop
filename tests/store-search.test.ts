@@ -56,6 +56,26 @@ it.each([
 ])("routes expanded retail category %s", (query, category) => {
   expect(storeCategory(query)).toBe(category);
 });
+it("accepts charging pads as wireless chargers without changing the requested category", async () => {
+  const pad = {
+    ...row,
+    id: 7777777777777,
+    title: "Qi2 Wireless Charging Pad",
+    handle: "wireless-charging-pad",
+    price_min: "39.99",
+    price_max: "39.99",
+    image: undefined,
+  };
+  const links = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "satechi.net"
+      ? response([pad])
+      : new Response(null, { status: 503 }),
+  )("wireless charger");
+  expect(links).toHaveLength(1);
+  expect(links[0]?.store?.trackingKey).toBe(
+    "retail-satechi-wireless-charger-7777777777777",
+  );
+});
 it("matches the requested category even when a title fits another category", async () => {
   const keyboard = {
     ...row,
@@ -238,6 +258,22 @@ it("reads product-page fallback only for the same product and confirmed USD", as
     ),
   ).toBeNull();
   expect(blocked).not.toHaveBeenCalled();
+});
+it("filters sold-out listings only when the shopper asked for in-stock items", () => {
+  const rows = [1, 2, 3].map((min) => ({
+    title: "coffee maker",
+    host: "fellowproducts.com",
+    url: `https://fellowproducts.com/products/p${min}`,
+    store: { available: min !== 1, usd: { min, max: min } },
+  }));
+  expect(
+    matchingStoreLinks(rows, "coffee maker", false, true).map(
+      (r) => r.store?.usd?.min,
+    ),
+  ).toEqual([2, 3]);
+  expect(matchingStoreLinks(rows, "coffee maker").map((r) => r.store?.usd?.min)).toEqual([
+    2, 3, 1,
+  ]);
 });
 it("ranks the cheapest available item across the full feed before limiting results", () => {
   const rows = [3, 9, 5, 7, 6, 4, 2, 1].map((min) => ({

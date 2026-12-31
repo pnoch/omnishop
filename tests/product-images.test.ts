@@ -155,9 +155,37 @@ describe("real product images from distributor pages", () => {
     ).toBeNull();
   });
 
-  it("only accepts distributor hosts", () => {
+  it("only accepts distributor hosts and retailer product pages", () => {
     expect(isAllowedImageSource("https://server2u.com/shop/crs804")).toBe(true);
     expect(isAllowedImageSource("https://evil.example/crs804")).toBe(false);
+    expect(
+      isAllowedImageSource("https://www.keychron.com/products/keychron-k8"),
+    ).toBe(true);
+    expect(
+      isAllowedImageSource("https://www.keychron.com/collections/all"),
+    ).toBe(false);
+    expect(
+      isAllowedImageSource(
+        "https://www.keychron.com/products/keychron-k8?variant=1",
+      ),
+    ).toBe(false);
+  });
+  it("resolves and caches a retail product photo from its store page", async () => {
+    mockedFetch.mockResolvedValue({
+      ok: true,
+      headers: { get: () => "text/html; charset=utf-8" },
+      text: async () =>
+        '<title>Keychron K8</title><meta property="og:image" content="https://cdn.shopify.com/s/files/k8.jpg">',
+      url: "https://www.keychron.com/products/keychron-k8",
+    } as never);
+    const result = await getProductImage(
+      "retail-keychron-wireless-keyboard-4669741170777",
+      ["https://www.keychron.com/products/keychron-k8"],
+    );
+    expect(result).toEqual({
+      imageUrl: "https://cdn.shopify.com/s/files/k8.jpg",
+    });
+    expect(mockedGenerateImage).not.toHaveBeenCalled();
   });
 
   it("uses a real page image before generated images", async () => {

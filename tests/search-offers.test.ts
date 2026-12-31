@@ -2,6 +2,41 @@ import { expect, it } from "vitest";
 import { compareSearchOffers, storeSummary } from "../lib/search-offers";
 import type { SearchOffer } from "../shared/web-discovery";
 
+it("shows a saved seller shipping quote on a retail search card", () => {
+  const productId = "retail-keychron-wireless-keyboard-1";
+  const store = {
+    available: true,
+    usd: { min: 59.99, max: 59.99 },
+    fetchedAt: Date.now(),
+    trackingKey: productId,
+  };
+  const home = {
+    shipToCountry: "TH",
+    displayCurrency: "USD",
+    parcelEstimates: {
+      '["TH","USD","retail-keychron-wireless-keyboard-1"]': {
+        weight: "",
+        quotes: {},
+        sellerQuotes: { "retail-keychron:TH": "20" },
+      },
+    },
+  };
+  const quoted = storeSummary(store, "", false, home);
+  expect(quoted.detail).toContain("Est.");
+  expect(quoted.detail).toContain("79.99");
+  expect(quoted.detail).toContain("to TH");
+  expect(quoted.detail).toContain("Shipping");
+  expect(storeSummary(store, "", false, undefined).detail).toBe(
+    "Listed as available · Shipping unknown",
+  );
+  const range = storeSummary(
+    { ...store, usd: { min: 10, max: 20 } },
+    "",
+    false,
+    home,
+  );
+  expect(range.detail).toContain("Shipping unknown");
+});
 it("compares a retail price range without promising delivered costs", () => {
   const store = { available: true, usd: { min: 10, max: 20 } };
   expect(storeSummary(store, "under USD 10").detail).toContain("Over budget");

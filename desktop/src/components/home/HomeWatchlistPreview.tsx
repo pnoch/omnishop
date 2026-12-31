@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { formatPrice } from "@shared/currency";
 import { getDisplayPrice } from "@/lib/currency";
+import { pickImageSourceUrls } from "../../../../lib/product-stock";
 import type { Product, StockStatus } from "../../../../lib/types";
 import { ProductImage } from "../ProductImage";
 import { StockBadge } from "../StockBadge";
@@ -50,7 +51,12 @@ export function HomeWatchlistPreview({
               className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 transition-colors duration-150"
               aria-label={`View ${product.name} details`}
             >
-              <ProductImage productId={product.id} size={44} />
+              <ProductImage
+                productId={product.id}
+                storeImage={product.imageUrl}
+                sourceUrls={pickImageSourceUrls(product.listings)}
+                size={44}
+              />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{product.name}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">

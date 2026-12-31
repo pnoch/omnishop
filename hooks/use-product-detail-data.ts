@@ -66,23 +66,24 @@ export function useProductDetailData({
         if (watch.productId === id) watchMap[watch.distributorId] = true;
       }
       setStockWatches(watchMap);
-      if (id.startsWith("retail-")) {
+      const retail = id.startsWith("retail-");
+      if (retail) {
         setInsightLoading(false);
-        return;
+      } else {
+        // Optional enrichment runs independently; a slow or failed server call
+        // must not hold the product detail skeleton.
+        void fetchPriceInsight(id)
+          .then((data) => {
+            if (signal?.cancelled) return;
+            if (data) setInsight(data.insight);
+            setInsightLoading(false);
+          })
+          .catch(() => {
+            if (!signal?.cancelled) setInsightLoading(false);
+          });
       }
-
-      // Optional enrichment runs independently; a slow or failed server call
-      // must not hold the product detail skeleton.
-      void fetchPriceInsight(id)
-        .then((data) => {
-          if (signal?.cancelled) return;
-          if (data) setInsight(data.insight);
-          setInsightLoading(false);
-        })
-        .catch(() => {
-          if (!signal?.cancelled) setInsightLoading(false);
-        });
       if (photo) return;
+      if (retail && !imageSourceKey) return;
       void fetchProductImage(id, {
         sourceUrls: imageSourceKey ? imageSourceKey.split("|") : undefined,
         thumbWidth: 512,

@@ -8,21 +8,25 @@ const imageCache = new Map<string, string | null>();
 export function ProductImage({
   productId,
   storeImage,
+  sourceUrls,
   size = 48,
 }: {
   productId: string;
   storeImage?: string;
+  sourceUrls?: string[];
   size?: number;
 }) {
+  const sourceKey = sourceUrls?.join("|") ?? "";
+  const knownPhoto = shoppingPhoto(productId, storeImage);
   const [image, setImage] = useState<{ productId: string; url: string | null } | null>(null);
-  const imageUrl = shoppingPhoto(productId, storeImage) ?? (
+  const imageUrl = knownPhoto ?? (
     image?.productId === productId
       ? image.url
       : (imageCache.get(productId) ?? null));
   const [loadingProductId, setLoadingProductId] = useState<string | null>(() =>
     imageCache.has(productId) ? null : productId,
   );
-  const loading = !productId.startsWith("retail-") && !imageUrl && loadingProductId === productId && !!getApiBaseUrl();
+  const loading = !imageUrl && loadingProductId === productId && !!getApiBaseUrl() && !(productId.startsWith("retail-") && !sourceKey);
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const imgError = errorFor === productId;
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -42,7 +46,12 @@ export function ProductImage({
   const thumbWidth = size >= 64 ? 192 : 96;
 
   useEffect(() => {
-    if (productId.startsWith("retail-") || shoppingPhoto(productId) || imageCache.has(productId)) return;
+    if (
+      knownPhoto ||
+      imageCache.has(productId) ||
+      (productId.startsWith("retail-") && !sourceKey)
+    )
+      return;
     let active = true;
     const base = getApiBaseUrl();
     if (!base) return;
@@ -50,6 +59,7 @@ export function ProductImage({
       apiBaseUrl: base,
       productId,
       thumbWidth,
+      ...(sourceKey ? { sourceUrls: sourceKey.split("|") } : {}),
     })
       .then((res) => {
         const raw = res?.thumbnailUrl ?? res?.imageUrl ?? null;
@@ -70,7 +80,7 @@ export function ProductImage({
     return () => {
       active = false;
     };
-  }, [productId, thumbWidth]);
+  }, [knownPhoto, productId, sourceKey, thumbWidth]);
 
   if (loading) {
     return (

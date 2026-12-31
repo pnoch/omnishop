@@ -72,10 +72,11 @@ export function ProductImage({
   const sourceKey = sourceUrls?.join("|") ?? "";
   const thumbWidth = size <= 64 ? 96 : undefined;
   const cacheKey = `${productId}|${sourceKey}|w${thumbWidth ?? 0}`;
+  const knownPhoto = shoppingPhoto(productId, storeImage);
   const [image, setImage] = useState<{ key: string; url: string | null } | null>(
     null,
   );
-  const imageUrl = shoppingPhoto(productId, storeImage) ?? (
+  const imageUrl = knownPhoto ?? (
     image?.key === cacheKey
       ? image.url
       : (imageCache.get(cacheKey) ?? null));
@@ -91,7 +92,12 @@ export function ProductImage({
     let queued = false;
     let taskRef: QueuedTask | null = null;
     opacity.setValue(0);
-    if (productId.startsWith("retail-") || shoppingPhoto(productId) || imageCache.has(cacheKey)) {
+    if (knownPhoto || imageCache.has(cacheKey)) {
+      return () => {
+        active = false;
+      };
+    }
+    if (productId.startsWith("retail-") && !sourceKey) {
       return () => {
         active = false;
       };
@@ -134,7 +140,7 @@ export function ProductImage({
         if (idx !== -1) imageQueue.splice(idx, 1);
       }
     };
-  }, [cacheKey, productId, sourceKey, thumbWidth, opacity]);
+  }, [cacheKey, knownPhoto, productId, sourceKey, thumbWidth, opacity]);
 
   const handleLoad = useCallback(() => {
     setLoadedFor(cacheKey);

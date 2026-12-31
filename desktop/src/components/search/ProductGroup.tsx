@@ -214,6 +214,7 @@ export function GroupCard({
       store,
       s.budget,
       s.deliveryRequested,
+      s.home,
     );
     return (
       <article className={`${box} flex items-center gap-4`}>

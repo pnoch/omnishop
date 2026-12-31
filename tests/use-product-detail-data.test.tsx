@@ -112,6 +112,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("useProductDetailData", () => {
+  it("loads a retail product photo from its store page without insight", async () => {
+    const id = "retail-keychron-wireless-keyboard-4669741170777";
+    const { result } = setup({
+      id,
+      product: {
+        ...product,
+        id,
+        listings: [{ url: "https://www.keychron.com/products/keychron-k8" }],
+      },
+    });
+    await waitFor(() =>
+      expect(mocks.fetchImage).toHaveBeenCalledWith(id, {
+        sourceUrls: ["https://img.test/a", "https://img.test/b"],
+        thumbWidth: 512,
+      }),
+    );
+    expect(mocks.fetchInsight).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.productImage).toBe("thumb-url"));
+  });
+
   it("shows the bundled switch photo offline without invoking image enrichment", async () => {
     const id = "mikrotik-crs804-4ddq-hrm";
     const { result } = setup({ id, product: { ...product, id } });
