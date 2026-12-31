@@ -21,7 +21,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
 - **Local Android build** (rebuilt 2026-12-31 with the redesigned shopping UI,
   matching, delivery and Play-readiness updates): AAB `b5071e38…`, APK
-  `e674e074…`, versionCode 80, preflight 12/12 including bundletool, and the
+  `e674e074…`, versionCode 80, preflight 13/13 including bundletool, and the
   Android 15 x86_64 device check passed with background refresh running. The
   build has **not** been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
@@ -54,7 +54,7 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Local Android | AAB `b5071e38…`, APK `e674e074…`; preflight 12/12; Android 15 device check passed |
+| Local Android | AAB `b5071e38…`, APK `e674e074…`; preflight 13/13; Android 15 device check passed |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---

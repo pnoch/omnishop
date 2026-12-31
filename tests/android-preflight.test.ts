@@ -4,6 +4,7 @@ import {
   parseBadging,
   parsePermissions,
   parseSignerSha256,
+  productionUrlEmbedded,
   versionCodeFromSource,
 } from "../lib/android-preflight";
 
@@ -24,6 +25,22 @@ uses-permission: name='app.siamcreations.omnishop.DYNAMIC_RECEIVER_NOT_EXPORTED_
 
 const SIGNER = `V2 Signer: certificate DN: CN=Product Stock Finder, OU=Mobile, O=Product Stock Finder
 V2 Signer: certificate SHA-256 digest: 3D:4B:56:42:3A:21:F0:76:12:7D:D5:A2:9F:D7:11:6F:8A:A7:F1:AE:2B:59:C0:E0:5C:91:70:C9:BA:54:9E:CC`;
+
+describe("android preflight production URL gate", () => {
+  it("accepts only a production URL with no local dev server", () => {
+    expect(
+      productionUrlEmbedded(
+        "API=https://web.omnishop.siamcreations.app",
+      ),
+    ).toBe(true);
+    expect(productionUrlEmbedded("API=http://localhost:3000")).toBe(false);
+    expect(
+      productionUrlEmbedded(
+        "https://web.omnishop.siamcreations.app http://10.0.2.2:3000",
+      ),
+    ).toBe(false);
+  });
+});
 
 describe("android preflight parsing", () => {
   it("parses package, versions, SDK levels and ABIs", () => {

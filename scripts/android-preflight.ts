@@ -32,6 +32,7 @@ import {
   parseBadging,
   parsePermissions,
   parseSignerSha256,
+  productionUrlEmbedded,
   versionCodeFromSource,
   type Badging,
 } from "../lib/android-preflight";
@@ -307,6 +308,22 @@ async function main(): Promise<void> {
         );
       }
       return signer;
+    });
+
+    check("production URL", () => {
+      const bundles = [
+        ["APK", apk, "assets/index.android.bundle"],
+        ["AAB", aab, "base/assets/index.android.bundle"],
+      ] as const;
+      for (const [label, file, entry] of bundles) {
+        const bundle = exec("unzip", ["-p", file, entry]);
+        if (!productionUrlEmbedded(bundle)) {
+          throw new Error(
+            `${label} bundle is missing ${"https://web.omnishop.siamcreations.app"} or contains a localhost:3000 URL`,
+          );
+        }
+      }
+      return "web.omnishop.siamcreations.app baked into APK + AAB";
     });
   }
 

@@ -57,6 +57,14 @@ export function missingPermissions(
   return required.filter((permission) => !have.has(permission));
 }
 
+const PRODUCTION_WEB_URL = "https://web.omnishop.siamcreations.app";
+const DEV_BUNDLE_URL = /(?:localhost|127\.0\.0\.1|10\.0\.2\.2):3000/;
+
+/** Rejects an artifact whose JS bundle points at a local dev server. */
+export function productionUrlEmbedded(bundle: string): boolean {
+  return bundle.includes(PRODUCTION_WEB_URL) && !DEV_BUNDLE_URL.test(bundle);
+}
+
 /**
  * `app.config.ts` is the source of the version code; the built artifact must
  * agree with it or the upload will be rejected as a reused/bumped code.
