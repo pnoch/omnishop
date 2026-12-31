@@ -53,7 +53,7 @@ it("isolates local history, serializes promotion, caps it and wipes it on logout
 it("uses bundled photos only for identified product IDs", async () => {
   const { shoppingPhoto } = await import("../lib/shopping-photos");
   expect(shoppingPhoto("mikrotik-crs804-4ddq-hrm")).toMatch(
-    /^data:image\/webp;base64,/,
+    /\.webp(?:\?|$)/,
   );
   expect(shoppingPhoto("mikrotik-crs804-4ddq-hrm-case")).toBeUndefined();
 });

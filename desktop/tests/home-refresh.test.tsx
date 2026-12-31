@@ -82,7 +82,7 @@ describe("shopping home", () => {
       name: /featured product.*compare offers/i,
     });
     expect(feature).toHaveAttribute("href", "/search?q=CRS804-4DDQ-hRM");
-    expect(feature.querySelector("img")?.src).toMatch(/^data:image/);
+    expect(feature.querySelector("img")?.src).toMatch(/\.webp(?:\?|$)/);
     expect(feature).not.toHaveTextContent(/%|\$/);
     expect(screen.getByRole("link", { name: "Watchlist" })).toHaveAttribute(
       "href",

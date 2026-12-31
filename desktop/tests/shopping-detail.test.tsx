@@ -24,5 +24,5 @@ it("labels the item price separately from shipping and uses the exact catalog ph
     />,
   );
   expect(screen.getByText(/before shipping/i)).toBeTruthy();
-  expect(container.querySelector("img")?.src).toMatch(/^data:image\/webp/);
+  expect(container.querySelector("img")?.src).toMatch(/\.webp(?:\?|$)/);
 });

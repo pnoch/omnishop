@@ -136,7 +136,7 @@ describe("useProductDetailData", () => {
     const id = "mikrotik-crs804-4ddq-hrm";
     const { result } = setup({ id, product: { ...product, id } });
     await waitFor(() =>
-      expect(result.current.productImage).toMatch(/^data:image\/webp/),
+      expect(result.current.productImage).toMatch(/\.webp(?:\?|$)/),
     );
     expect(mocks.fetchImage).not.toHaveBeenCalled();
   });
