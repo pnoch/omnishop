@@ -34,7 +34,8 @@ changes the labels and the exact requirement.
 - [ ] A support channel exists (group chat or email) with a stated response
       time; testers know where to report.
 - [ ] Privacy policy and data-safety answers are current:
-      `docs/play-data-safety-audit.md`, `https://web.omnishop.siamcreations.app/privacy`.
+      `docs/play-data-safety-audit.md` (2026-12-31),
+      `https://web.omnishop.siamcreations.app/privacy`.
 - [ ] FCM decision recorded. If push is configured, the AAB contains
       `google-services.json` and `pnpm check:push` passes; if not, mark the push
       steps below as N/A.
@@ -60,8 +61,8 @@ force-stop the app unless the step says so.
 
 | Day | Task | Report |
 | --- | --- | --- |
-| 1 | Browse Home, Discover, Drops, Watchlist, Alerts, Rates and Settings; add a product from search | Crashes, blank screens, wrong counts, slow first load |
-| 2 | Open a product: distributor rows, best price, sparkline, compare screen | Missing distributors, wrong currency, broken chart |
+| 1 | Browse Home, Discover, Drops, Watchlist, Alerts, Rates and Settings; search a natural-language query, then replace it with only a budget or stock constraint | Crashes, blank screens, wrong counts, follow-up losing the product, slow first load |
+| 2 | Open a catalog product (distributor rows, best price, sparkline, compare screen); search a direct-store product, choose an exact variant and reopen it from Saved | Missing distributors, wrong currency or variant, broken chart, wrong price or stock |
 | 3 | Set a price alert below the current best price; wait for a price check | Alert appears in Alerts; notification wording; no duplicate alerts |
 | 4 | Change the alert target, disable and re-enable it, delete one alert | State survives app restart and syncs |
 | 5 | Add a back-order reminder for tomorrow; add a restock watch on an out-of-stock item | Reminders tab shows both; no phantom notifications |
@@ -69,9 +70,9 @@ force-stop the app unless the step says so.
 | 7 | Trigger the diagnostics test push (Settings → Notifications → Push diagnostics, or the You screen) with the app in the foreground and then killed | Push arrives in both states; if it does not, record the device and Android version |
 | 8 | Sign in on a second device (or the web app); edit the watchlist on one | Change appears on the other after sync; no duplicate products |
 | 9 | Delete a product on one device, then sync the other | Tombstone respected; product does not reappear |
-| 10 | Change display currency and theme; restart | Settings persist; converted prices are plausible |
+| 10 | Set a destination, add a forwarding country and seller quote, compare delivery routes and import estimates, then change display currency and theme | Route totals, tax/duty line and converted prices are plausible; settings persist |
 | 11 | Turn on airplane mode, open the app, then restore network | Clear offline state; recovers without a restart |
-| 12 | Add tags to two products and filter the watchlist | Filter matches; orphaned tags are ignored |
+| 12 | Add tags to two products and filter the watchlist; run a used-parts search by OEM number or vehicle | Filters match; orphaned tags ignored; parts results are labelled and fitment is not overclaimed |
 | 13 | Use the app normally; open Statistics and Distributor health from the You screen | Numbers match the watchlist; blocked distributors are labelled |
 | 14 | Final pass: repeat the flows you use most; report anything still open | Confirmation that the build is usable for two weeks |
 

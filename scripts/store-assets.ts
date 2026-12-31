@@ -157,7 +157,7 @@ async function featureGraphic(): Promise<void> {
   const copy = Buffer.from(`
     <svg width="1024" height="500" xmlns="http://www.w3.org/2000/svg">
       <text x="300" y="180" font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="700" fill="#FFFFFF">OmniShop</text>
-      <text x="302" y="232" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#EAF2FF">Stock and price tracking across 33 distributors</text>
+      <text x="302" y="232" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#EAF2FF">Search, track and compare delivered prices worldwide</text>
       <g font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" fill="#FFFFFF">
         <rect x="302" y="288" width="106" height="42" rx="21" fill="#FFFFFF" opacity="0.16"/>
         <text x="355" y="315" text-anchor="middle">Alerts</text>

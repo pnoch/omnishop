@@ -8,8 +8,8 @@ type Colors = ReturnType<typeof useColors>;
 const POINTS = [
   {
     icon: "cart.fill" as const,
-    title: "One search, 33 distributors",
-    body: "See who actually has the part in stock, not just who lists it.",
+    title: `One search, ${DISTRIBUTORS.length} distributors and direct stores`,
+    body: "Compare prices, exact variants and delivery estimates before you buy.",
   },
   {
     icon: "dollarsign.circle.fill" as const,

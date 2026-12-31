@@ -33,7 +33,7 @@ function Section({
 // accurate: it describes what the app actually stores and sends.
 export default function PrivacyPolicyScreen() {
   const colors = useColors();
-  const updated = "December 13, 2026";
+  const updated = "December 31, 2026";
 
   return (
     <ScreenContainer>
@@ -44,10 +44,13 @@ export default function PrivacyPolicyScreen() {
         </Text>
 
         <Section colors={colors} title="What we store">
-          Your watchlist, price alerts, back-order reminders, restock watches, and
-          app settings are stored locally on your device. If you create an
-          account, they also sync to our server so they are available on your
-          other devices.
+          Your watchlist, price alerts, back-order reminders, restock watches,
+          app settings, recent searches and recently viewed product IDs are
+          stored locally on your device. If you create an account, your
+          watchlist, alerts, reminders and settings also sync to our server so
+          they are available on your other devices. Recent searches and
+          recently viewed products stay local, are separated by account, and
+          are never synced.
         </Section>
 
         <Section colors={colors} title="Account data">
@@ -84,6 +87,18 @@ export default function PrivacyPolicyScreen() {
           watchlist, email, or other personal details into a prompt.
         </Section>
 
+        <Section colors={colors} title="Store discovery and used-parts search">
+          When your search matches one of our supported direct-store
+          categories, our server sends only that fixed category phrase to the
+          allowlisted storefront, not your full search text. Your full query is
+          matched locally. If you save a direct-store product, its public
+          product page and variant identity are used to check price, stock and
+          photos. When you use used-parts search or open eBay or RRR results,
+          your search query, OEM number or vehicle details are sent to eBay or
+          RRR to return listings. Leave contact details and vehicle
+          identification numbers out of search text.
+        </Section>
+
         <Section colors={colors} title="Web discovery">
           When you choose Search the web with Brave, OmniShop sends your search
           text to our server and, if enabled, the Brave Search API. Our server
@@ -93,17 +108,17 @@ export default function PrivacyPolicyScreen() {
         </Section>
 
         <Section colors={colors} title="Price data">
-          Prices are fetched from public distributor websites. We do not send
-          your watchlist or account details to those sites — only the product
-          model being looked up.
+          Prices are fetched from public distributor and seller websites. We do
+          not send your watchlist or account details to those sites; they
+          receive only the product model or product page being looked up.
         </Section>
 
         <Section colors={colors} title="Marketplace sessions and imports">
           When you open a distributor or marketplace in the in-app browser,
           that site may set cookies on your device. We do not receive those
-          cookies, and Disconnect clears them. Import and export files you
-          choose (backup or CSV) are read or written on your device; the
-          resulting watchlist may sync like any other change, but the file
+          cookies, and clearing site sessions removes them. Import and export
+          files you choose (backup or CSV) are read or written on your device;
+          the resulting watchlist may sync like any other change, but the file
           itself is not uploaded.
         </Section>
 

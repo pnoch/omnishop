@@ -27,7 +27,7 @@ names below are stable even when the button labels are not.
       `https://web.omnishop.siamcreations.app/privacy`,
       `support@siamcreations.app`.
 - [ ] Read `play-data-safety-audit.md`; the Data safety table below reflects the
-      2026-12-13 audit.
+      2026-12-31 audit.
 
 **Decision (2026-12-14):** launch on a personal Play account under Panoch
 Stitsart with the developer name `SiamCreations`. Company registration and the
@@ -103,7 +103,7 @@ Collected:
 | Personal info → Name (display name) | shown to you and on shared lists | Yes |
 | Personal info → User IDs (numeric account id) | account identity, device list, sync | Yes |
 | App activity → Other user-generated content (watchlist, alerts, reminders, restock watches, sourcing values, imported lists, shared-list titles) | app functionality, sync | Yes |
-| App activity → In-app search history (queries sent to a distributor or AI provider to fulfil a search; not retained by us) | app functionality | Yes — only when you search |
+| App activity → In-app search history (queries sent to a marketplace, used-parts source or AI provider to fulfil a search; direct-store discovery sends only a fixed category phrase; not retained by us) | app functionality | Yes — only when you search |
 | Device or other IDs (device id, push token) | notifications, device list | Yes |
 | App info and performance → Crash logs, Diagnostics | diagnose crashes | No — automatic when reporting is configured |
 

@@ -11,7 +11,7 @@ const SLIDES = [
   {
     icon: ShoppingCart,
     title: "Find It Anywhere",
-    body: `One search across ${DISTRIBUTORS.length} global distributors — see who actually has it in stock.`,
+    body: `One search across ${DISTRIBUTORS.length} global distributors and direct stores — see who actually has it in stock and compare prices, variants and delivery.`,
   },
   {
     icon: Sparkles,

@@ -190,13 +190,21 @@ function main(): void {
     allowFailure: true,
   });
 
-  const profile = findNode(dump(serial), "Open profile and settings");
-  if (!profile) throw new Error("could not find the profile/settings button (is the app on Home?)");
-  tap(serial, profile, "profile");
+  const home = dump(serial);
+  const settingsButton = findNode(home, "Open settings");
+  if (settingsButton) {
+    tap(serial, settingsButton, "settings");
+  } else {
+    const profile = findNode(home, "Open profile and settings");
+    if (!profile)
+      throw new Error("could not find the settings button (is the app on Home?)");
+    tap(serial, profile, "profile");
 
-  const settingsRow = findNode(dump(serial), "Settings");
-  if (!settingsRow) throw new Error("could not find Settings on the profile screen");
-  tap(serial, settingsRow, "Settings");
+    const settingsRow = findNode(dump(serial), "Settings");
+    if (!settingsRow)
+      throw new Error("could not find Settings on the profile screen");
+    tap(serial, settingsRow, "Settings");
+  }
 
   const size = screenSize(serial);
   const serviceRunning = () =>

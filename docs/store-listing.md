@@ -18,30 +18,35 @@ Connect equivalent is in `docs/ios-submission.md`.
 
 ## Short description (Play Store, 80 chars max)
 
-> Track stock and prices across 33 electronics distributors. Alerts and history.
+> Search worldwide across 33 electronics distributors and stores.
 
 ## Full description
 
-> OmniShop tracks product availability and prices across 33 global
-> electronics distributors, with a focus on MikroTik and Ubiquiti networking
-> gear.
+> OmniShop searches products worldwide across 33 global electronics
+> distributors and 10 direct brand stores. Search by product name, exact model,
+> OEM number, specs, budget or delivery preference, then compare direct delivery
+> and forwarding options before tracking the exact offer.
 >
-> Build a watchlist, set target-price alerts, schedule back-order reminders, and
-> watch for restocks. Compare price history across every distributor that
-> carries a product, see the cheapest region, and get notified the moment a
-> price drops or an item is back in stock.
+> Compare prices and stock across distributors and supported direct stores,
+> choose an exact retail variant where available, and see delivery estimates to
+> your country. Add manual shipping quotes, forwarding countries and import
+> estimates to compare landed costs. Used car parts can be searched by OEM
+> number or vehicle year, make, model and part name.
 >
 > FEATURES
-> • Watchlist with tags, sorting, and grouping
-> • Price alerts — get notified when a price drops below your target
-> • Restock watches — know the moment an item is available again
-> • Back-order reminders for items on order
-> • Price history charts and cross-distributor comparison
-> • Distributor health dashboard showing which sites are reachable
-> • 11 display currencies with live exchange rates
+> • Natural-language product search with budgets, currencies and follow-up constraints
+> • 145 catalog products plus direct retail tracking across 28 shopping categories
+> • Exact retailer variant selection with separate price and stock tracking
+> • 33 distributor price comparison, price history charts and seller health checks
+> • Used car parts search by OEM code or vehicle details
+> • International delivery comparison for direct routes, multiple forwarding countries, flat fees, per-kg rates and manual quotes
+> • Delivered-price alerts and import estimates for destinations worldwide
+> • 44 display currencies with live exchange rates
+> • Watchlist tags, sorting, grouping, restock watches and back-order reminders
 > • Works offline; syncs across your devices when you sign in
 >
-> No ads. No tracking SDKs. Your watchlist is yours.
+> No ads or tracking SDKs. No checkout: links open the seller page. Prices,
+> stock, tax and delivery estimates must be confirmed with the seller.
 
 ## Keywords (App Store, 100 chars max)
 
@@ -85,21 +90,30 @@ only needed while `supportsTablet` remains true.
 ## Data safety / privacy answers
 
 - **Data collected:** email address, display name (optional), hashed password,
-  device identifiers, user content (watchlist/alerts/reminders/notification
-  history), and crash diagnostics (error message, stack trace, sanitized screen
-  path, platform).
+  user IDs (account id), device identifiers, user content
+  (watchlist/alerts/reminders/notification history, delivery estimates and
+  seller quotes), in-app search history, and crash diagnostics (error message,
+  stack trace, sanitized screen path, platform).
 - **Purpose:** app functionality, account management, and notifications. Crash
   diagnostics are used only to diagnose and fix crashes.
-- **Shared with third parties:** no. Prices are fetched from public distributor
-  sites; no user data is sent to them.
+- **Shared with third parties:** no for advertising or analytics. User-initiated
+  requests send search queries or product details to the chosen marketplace,
+  used-parts source, AI provider or public seller page. Direct-store discovery
+  sends only a fixed category phrase, not the shopper's full search text.
+  Account email goes to the transactional email service, push tokens to
+  Expo/FCM, and crash reports to the reporting service when configured.
+- **Local only:** recent searches and up to 12 recently viewed product IDs stay
+  on the device, are account-isolated and never sync. Marketplace cookies and
+  imported/exported files also stay on the device.
 - **Encrypted in transit:** yes (HTTPS).
 - **Retention:** account data until deletion; crash reports follow the
   error-reporting project's retention (90 days by default). Nothing is stored
-  while `ERROR_REPORTING_DSN` is unset.
+  while `ERROR_REPORTING_DSN` is unset. Encrypted backups roll off after seven
+  daily snapshots.
 - **Deletion:** in-app via Settings → Account → Delete Account (type `DELETE`,
-  then the account email), which also wipes the local copy. Without installing
-  the app, the same button is reachable in the web app, or email the support
-  address from the account address.
+  then the account email), which also wipes the local copy including recent
+  local activity. Without installing the app, the same button is reachable in
+  the web app, or email the support address from the account address.
 - **Delete account URL:** `https://web.omnishop.siamcreations.app/privacy` —
   public, no install required, and it documents both paths. Paste this into the
   Play Console field. The web app's Settings → Account has the same button, so a

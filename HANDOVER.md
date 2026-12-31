@@ -1,6 +1,6 @@
 # Handover — OmniShop (continue in a new session)
 
-**Updated:** 2026-12-29 · **Version:** `5.32.69` · **Android:** versionCode 80
+**Updated:** 2026-12-31 · **Version:** `5.32.69` · **Android:** versionCode 80
 **Repo:** `/home/pnoch/Development/omnishop` · `git status -sb` and `git log -1` show the current checkout.
 **CI baseline:** `aa035ec9` passed check, docker, and rust in [run 52038948144](https://github.com/pnoch/omnishop/actions/runs/52038948144).
 
@@ -13,16 +13,17 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 
 - Expo/React Native app + Express/tRPC/Drizzle/MySQL server + Tauri desktop
   companion. Local-first when signed out; syncs when signed in.
-- **4,720 tests** (646 passing files, 113 DB-gated skips); coverage 84.7/77.1/84.7/87.1
-  against gates 70/66/71.5/71.
+- **4,938 tests** (671 passing files, 113 DB-gated skips). Run `pnpm verify` before
+  every push; CI adds the browser, Expo and desktop E2E gates. Docs are tested too.
 - **Before every push: `pnpm verify`.** CI adds the browser, Expo and desktop
   E2E gates. Docs are tested too.
 - **Outstanding:** coordinate production credential rotation with the backup job, Play Console, Firebase/FCM, Google
   and Apple OAuth, `ERROR_REPORTING_DSN`, and an off-site backup target.
-- **Local Android build** (rebuilt 2026-12-29 with RRR donor details and delivered estimates):
-  AAB `0ee2f789…`, versionCode 80,
-  preflight 12/12. The previous build passed Android 15 forwarding checks. The new build has **not**
-  been uploaded to Play and has no Firebase push config.
+- **Local Android build** (rebuilt 2026-12-31 with the redesigned shopping UI,
+  matching, delivery and Play-readiness updates): AAB `a64f7c4b…`, APK
+  `e4fdc7b1…`, versionCode 80, preflight 12/12 including bundletool, and the
+  Android 15 x86_64 device check passed with background refresh running. The
+  build has **not** been uploaded to Play and has no Firebase push config.
 - **Play launch decision:** personal account under Panoch Stitsart, developer
   name `SiamCreations`. New personal accounts need 12 testers for 14 continuous
   days of closed testing before production; the run kit is
@@ -43,17 +44,17 @@ Read this first, then `AGENTS.md` (canonical rules) and `CHANGELOG.md`
 | --- | --- |
 | `pnpm check` / `pnpm check:desktop` | 0 TypeScript errors |
 | `pnpm lint` | 0 warnings (build fails on warnings) |
-| `pnpm test` | 646 passing files, **4,720 passed**, 113 skipped (DB-gated) |
+| `pnpm test` | 671 passing files, **4,938 passed**, 113 skipped (DB-gated) |
 | `pnpm test:db` | 22 files / 116 tests (needs MySQL, §7) |
-| `pnpm --dir desktop test` | 86 files, 386 tests |
-| `pnpm test:rust` | desktop Tauri tests pass |
+| `pnpm --dir desktop test` | 89 files, 411 tests |
+| `pnpm test:rust` | 130 desktop Tauri tests pass |
 | Coverage | 84.7% stmts / 77.1% branch / 84.7% func / 87.1% lines (gates 70/66/71.5/71) |
 | Expo gate | `pnpm check:expo` clean (native module versions match SDK 58) |
 | Browser gates | layout 28 routes × 4 widths · contrast 7 × 2 · accessibility 11 routes × 2 viewports · desktop audit · desktop E2E 9 steps · smoke · E2E 8 steps · shared-watchlist E2E · bundle budget (700 KB) |
 | Production | `/api/healthz` 200 `db: ok` · warmer `lastOk: true`, ~50 s ticks · `pnpm smoke:prod` 6/6 · `errorReporting: false` |
 | Database | **37 migrations applied** (37 files; see §8), 25 tables |
 | Releases | app + desktop **v5.32.69**; desktop 14 assets; `android-latest` versionCode 80 |
-| Local Android | AAB `0ee2f789…`, APK `52f5ac9f…`; preflight 12/12 |
+| Local Android | AAB `a64f7c4b…`, APK `e4fdc7b1…`; preflight 12/12; Android 15 device check passed |
 | Backups | newest `omnishop-20261226-022852.sql.gz.enc`; rolling release holds 7; a separate publish job restores every dump into a scratch MySQL before attaching it |
 
 ---
@@ -73,6 +74,15 @@ with its fix.
 
 ## 3. What was built recently (most recent first)
 
+- **Android and Play readiness (2026-12-31).** Updated the Play listing to the
+  current shopping app (33 distributors plus direct stores, 28 retail
+  categories, exact variants, used car parts, 44 currencies and delivery
+  comparisons), expanded the privacy policy for direct-store category lookups,
+  used-parts forwarding and local recent activity, refreshed the data-safety
+  audit and closed-testing script, regenerated store images, fixed the Android
+  device-check navigation for the redesigned Home, rebuilt signed APK/AAB
+  (preflight 12/12 including bundletool), and passed the Android 15 device
+  check. Remote push remains unconfigured pending Firebase/FCM inputs.
 - **Android rebuilt for launch (2026-12-27).** New signed AAB `0f3e9ea3…` and
   APK `0635597a…` at versionCode 80 with the latest app JS. Preflight 12/12
   including bundletool; the temporary x86_64 APK passed the Android 14 device
