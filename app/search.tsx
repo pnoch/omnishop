@@ -8,6 +8,7 @@ import {
   fetchRrrSearch,
   fetchWebDiscovery,
   fetchStoreLinks,
+  fetchStoreOptions,
 } from "@/lib/server-marketplace";
 import {
   addToWatchlist,
@@ -71,6 +72,7 @@ const api: SearchApi = {
   updateSettings,
   web: fetchWebDiscovery,
   stores: fetchStoreLinks,
+  storeOptions: fetchStoreOptions,
   ebay: fetchEbaySearch,
   rrr: fetchRrrSearch,
 };

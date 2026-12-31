@@ -70,12 +70,46 @@ export const storeSources = storeCategories.flatMap((category) =>
   }),
 );
 
-export function storeSource(key: string) {
-  return storeSources.find(
-    (s) =>
-      key.startsWith(s.prefix) &&
-      /^[1-9]\d{0,15}$/.test(key.slice(s.prefix.length)),
+export type StoreIdentity = {
+  source: (typeof storeSources)[number];
+  productId: string;
+  variantId?: string;
+};
+
+const storeNumber = /^[1-9]\d{0,15}$/;
+
+function safeStoreNumber(value: string) {
+  return storeNumber.test(value) && Number.isSafeInteger(Number(value));
+}
+
+export function storeIdentity(key: string): StoreIdentity | undefined {
+  const source = storeSources.find((s) => key.startsWith(s.prefix));
+  if (!source) return;
+  const match = /^([1-9]\d{0,15})(?:-v([1-9]\d{0,15}))?$/.exec(
+    key.slice(source.prefix.length),
   );
+  if (
+    !match ||
+    !safeStoreNumber(match[1]!) ||
+    (match[2] && !safeStoreNumber(match[2]))
+  )
+    return;
+  return {
+    source,
+    productId: match[1]!,
+    ...(match[2] ? { variantId: match[2] } : {}),
+  };
+}
+
+export function storeSource(key: string) {
+  return storeIdentity(key)?.source;
+}
+
+export function storeVariantKey(key: string, variantId: string) {
+  const identity = storeIdentity(key);
+  if (!identity || identity.variantId || !safeStoreNumber(variantId))
+    return;
+  return `${key}-v${variantId}`;
 }
 
 function tokens(text: string): string[] {

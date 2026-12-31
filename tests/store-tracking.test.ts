@@ -55,13 +55,23 @@ it("avoids unrelated catalog discovery for retail items", async () => {
 });
 it("uses only fresh USD retailer quotes for unscoped price and stock alerts", async () => {
   const now = Date.now();
+  const variantTarget = {
+    modelNumber: `${modelNumber}-v555000111222333`,
+    productId: `${modelNumber}-v555000111222333`,
+  };
   const config = {
-    alerts: [{ ...target, id: "a", targetPrice: 30, currency: "USD" }],
-    stockWatches: [{ ...target, id: "b", distributorId: "*" }],
+    alerts: [
+      { ...target, id: "a", targetPrice: 30, currency: "USD" },
+      { ...variantTarget, id: "c", targetPrice: 30, currency: "USD" },
+    ],
+    stockWatches: [
+      { ...target, id: "b", distributorId: "*" },
+      { ...variantTarget, id: "d", distributorId: "*" },
+    ],
     dateReminders: [],
   };
   for (const [currency, fetchedAt, count] of [
-    ["USD", now, 2],
+    ["USD", now, 4],
     ["EUR", now, 0],
     ["USD", now - 3600000, 0],
   ] as const) {

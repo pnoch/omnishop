@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
@@ -5,7 +6,15 @@ import type { ProductGroup } from "@/lib/grouped-search";
 import { groupSummary, listingPrice } from "@/lib/group-summary";
 import { storeSummary, webPrice } from "@/lib/search-offers";
 import { openListingUrl } from "@/lib/listing-utils";
+import { storeVariantLink } from "@/lib/store-product";
+import { storeIdentity } from "@/shared/store-search";
+import { formatPrice } from "@shared/currency";
 import type { EbaySearchListing } from "@/shared/ebay-search";
+import type {
+  StoreOptions,
+  StoreVariant,
+  WebLink,
+} from "@/shared/web-discovery";
 import type { RrrSearchListing } from "@/shared/rrr-search";
 import type { StoreAction } from "./use-store-action";
 
@@ -146,6 +155,174 @@ export function StoreLinks({ search }: { search: GroupedSearch }) {
     </View>
   );
 }
+function StoreLinkCard({
+  item,
+  search,
+  storeAction,
+}: {
+  item: WebLink;
+  search: GroupedSearch;
+  storeAction: StoreAction;
+}) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const [options, setOptions] = useState<StoreOptions | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const [variantId, setVariantId] = useState<string>();
+  const { store, title, host } = item;
+  const identity =
+    store?.trackingKey ? storeIdentity(store.trackingKey) : undefined;
+  const canChoose =
+    !!identity &&
+    !identity.variantId &&
+    !!search.storeOptions &&
+    !!store?.trackingKey;
+  const variant: StoreVariant | undefined = options?.variants.find(
+    (row) => row.id === variantId,
+  );
+  const active =
+    variant && options ? storeVariantLink(item, variant, options.fetchedAt) : null;
+  const shown = active ?? item;
+  const activeStore = shown.store!;
+  const action = storeAction(shown);
+  const { price, detail } = storeSummary(
+    activeStore,
+    search.budget,
+    search.deliveryRequested,
+    search.home,
+  );
+  async function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (options || loading) return;
+    setLoading(true);
+    setError(undefined);
+    const result = await search.storeOptions?.(
+      store!.trackingKey!,
+      item.url,
+    );
+    setLoading(false);
+    if (!result || !result.variants.length) {
+      setError("Variants are unavailable. Open the seller page.");
+      return;
+    }
+    setOptions(result);
+    if (result.variants.length === 1) setVariantId(result.variants[0].id);
+  }
+  const muted = { color: c.muted, fontSize: 13 };
+  return (
+    <View
+      style={{
+        backgroundColor: c.surface,
+        borderColor: c.border,
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: 12,
+        marginBottom: 10,
+        gap: 4,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {store?.image && (
+          <Image
+            source={{ uri: store.image }}
+            resizeMode="contain"
+            style={{ width: 72, height: 72, borderRadius: 10 }}
+          />
+        )}
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Action label={`${title}, ${host}`} text={title} url={shown.url} />
+          <Text
+            style={{ color: c.foreground, fontSize: 17, fontWeight: "700" }}
+          >
+            {price}
+          </Text>
+          <Text style={muted}>
+            {host} · {detail}
+          </Text>
+          {action && <Action {...action} />}
+          {action?.error && (
+            <Text accessibilityRole="alert" style={{ color: c.error }}>
+              {action.error}
+            </Text>
+          )}
+        </View>
+      </View>
+      {canChoose && (
+        <>
+          <Action
+            label={
+              open
+                ? `Hide variants for ${title}`
+                : `Choose variant for ${title}`
+            }
+            text={open ? "Hide variants" : "Choose variant"}
+            expanded={open}
+            onPress={() => void toggle()}
+          />
+          {!open && variant && (
+            <Text style={muted}>
+              Exact variant: {variant.title}
+              {variant.sku ? ` · ${variant.sku}` : ""}
+            </Text>
+          )}
+          {open && (
+            <View style={{ gap: 6, marginTop: 4 }}>
+              {loading && <Text style={muted}>Loading variants…</Text>}
+              {error && (
+                <Text accessibilityRole="alert" style={{ color: c.error }}>
+                  {error}
+                </Text>
+              )}
+              {options?.variants.map((row) => {
+                const selected = row.id === variantId;
+                return (
+                  <Pressable
+                    key={row.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled: loading }}
+                    accessibilityLabel={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                    onPress={() => setVariantId(row.id)}
+                    style={{
+                      minHeight: 44,
+                      minWidth: 0,
+                      justifyContent: "center",
+                      borderWidth: 1,
+                      borderColor: selected ? c.primary : c.border,
+                      backgroundColor: selected ? c.background : c.surface,
+                      borderRadius: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: c.foreground,
+                        fontWeight: selected ? "700" : "500",
+                      }}
+                    >
+                      {row.title}
+                      {row.sku ? ` · ${row.sku}` : ""}
+                    </Text>
+                    <Text style={muted}>
+                      {formatPrice(row.price, "USD")} USD ·{" "}
+                      {row.available ? "In stock" : "Sold out"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
 export function ProductGroupRow({
   storeAction,
   group: g,
@@ -171,43 +348,8 @@ export function ProductGroupRow({
     gap: 4,
   };
   if (g.kind === "link" && g.item.store) {
-    const { store, title, url, host } = g.item;
-    const action = storeAction(g.item);
-    const { price, detail } = storeSummary(
-      store,
-      s.budget,
-      s.deliveryRequested,
-      s.home,
-    );
     return (
-      <View
-        style={[box, { flexDirection: "row", alignItems: "center", gap: 12 }]}
-      >
-        {store.image && (
-          <Image
-            source={{ uri: store.image }}
-            resizeMode="contain"
-            style={{ width: 72, height: 72, borderRadius: 10 }}
-          />
-        )}
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Action label={`${title}, ${host}`} text={title} url={url} />
-          <Text
-            style={{ color: c.foreground, fontSize: 17, fontWeight: "700" }}
-          >
-            {price}
-          </Text>
-          <Text style={muted}>
-            {host} · {detail}
-          </Text>
-          {action && <Action {...action} />}
-          {action?.error && (
-            <Text accessibilityRole="alert" style={{ color: c.error }}>
-              {action.error}
-            </Text>
-          )}
-        </View>
-      </View>
+      <StoreLinkCard item={g.item} search={s} storeAction={storeAction} />
     );
   }
   if (g.kind === "link")

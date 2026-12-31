@@ -90,6 +90,7 @@ export interface FxRatesResult {
 }
 
 export interface Product {
+  retailVariant?: { id: string; title: string; sku?: string };
   marketplace?: MarketplaceIdentity & {
     variant: string;
     seller: string;

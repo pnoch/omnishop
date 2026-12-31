@@ -32,6 +32,7 @@ import {
   webFallbacks,
   isSellerUrl,
   type SearchOffer,
+  type StoreOptions,
   type WebDiscovery,
   type WebLink,
 } from "../shared/web-discovery";
@@ -54,6 +55,10 @@ export interface SearchApi {
   ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
   stores?: (category: StoreCategory) => Promise<WebLink[]>;
+  storeOptions?: (
+    modelNumber: string,
+    url?: string,
+  ) => Promise<StoreOptions | null>;
   ebay: (
     query: string,
     opts: { usedParts: boolean; force: boolean; partCondition?: PartCondition },
@@ -515,6 +520,7 @@ export function useGroupedSearch(
       ? `Sorting by available delivery estimates to ${home.shipToCountry}${home.requestedVia ? ` via ${home.requestedVia}` : ""}. Missing estimates appear last.`
       : "Sorting by available item prices before shipping. Missing prices appear last.",
     groups,
+    storeOptions: api.storeOptions,
     home,
     routeMissing:
       !!home.requestedVia &&

@@ -64,7 +64,9 @@ export function ProductHeader({
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {product.brand} · {product.category} ·{" "}
             {product.id.startsWith("retail-")
-              ? "Starting price across variants"
+              ? product.retailVariant
+                ? `Exact variant · ${product.retailVariant.title}`
+                : "Starting price across variants"
               : product.modelNumber}
           </p>
           {/* Mobile's DetailHeader shows the product region (best deal's region,

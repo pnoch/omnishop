@@ -76,6 +76,32 @@ it("restricts store searches to known categories and rate limits anonymous reque
   }
 });
 
+it("limits variant option lookups and ignores non-retail identities", async () => {
+  const caller = appRouter.createCaller(ctx()).products;
+  const stub = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  try {
+    expect(await caller.storeOptions({ modelNumber: "CRS326" })).toBeNull();
+    await expect(
+      caller.storeOptions({ modelNumber: "retail-jlab-headphones-987654321", url: "x".repeat(2049) }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    for (let i = 0; i < 29; i++)
+      expect(
+        await caller.storeOptions({
+          modelNumber: "retail-jlab-headphones-987654321",
+          url: "https://www.jlab.com/products/wireless",
+        }),
+      ).toBeNull();
+    await expect(
+      caller.storeOptions({
+        modelNumber: "retail-jlab-headphones-987654321",
+        url: "https://www.jlab.com/products/wireless",
+      }),
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  } finally {
+    stub.mockRestore();
+  }
+});
+
 describe('products.searchWeb',()=>{
   it('compares only recent exact in-stock distributor offers even without Brave',async()=>{
     const {setCachedPrice,clearPriceCacheForTests}=await import('../server/price-cache');

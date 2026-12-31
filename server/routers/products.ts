@@ -13,7 +13,7 @@ import { webQuery } from '../../shared/web-discovery';
 import { EBAY_SEARCH_QUERY_MAX } from "../../shared/ebay-search";
 import { RRR_SEARCH_MAX } from "../../shared/rrr-search";
 import { storeCategories } from "../../shared/store-search";
-import { searchStores } from "../store-search";
+import { fetchStoreOptions, searchStores } from "../store-search";
 
 export const productsRouter = router({
   searchStores: publicProcedure
@@ -21,6 +21,18 @@ export const productsRouter = router({
     .query(({ ctx, input }) => {
       checkRateLimit(ctx, "products.searchStores", 10, 60_000);
       return searchStores(input.category);
+    }),
+  storeOptions: publicProcedure
+    .input(
+      z.object({
+        modelNumber: z.string().trim().min(1).max(191),
+        url: z.string().trim().min(1).max(2048).optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      checkRateLimit(ctx, "products.storeOptions", 30, 60_000);
+      if (!input.modelNumber.startsWith("retail-")) return null;
+      return fetchStoreOptions(input.modelNumber, input.url);
     }),
   cachedOffers: publicProcedure
     .input(z.object({productId:z.string().transform(id=>PRODUCT_CATALOG.find(p=>p.id===id)).refine(p=>!!p)}))

@@ -117,6 +117,78 @@ it("keeps the previous quote when the product-page refresh fails", async () => {
   }
 });
 
+it("tracks and refreshes an exact variant without using the parent feed quote", async () => {
+  const variantId = "555000111222333";
+  const variantModel = `${model}-v${variantId}`;
+  const variantUrl = `${url}?variant=${variantId}`;
+  await setCachedPrice(seller, variantModel, {
+    price: 30,
+    currency: "USD",
+    stockStatus: "in_stock",
+    url: variantUrl,
+    fetchedAt: Date.now() - 3_600_000,
+  });
+  const fetcher = vi.fn(async (target: string) => {
+    expect(target).toBe(`${url}.js`);
+    return Response.json(
+      {
+        id: 987654321,
+        title: "Wireless Headphones",
+        handle: "wireless",
+        available: true,
+        price_min: 1999,
+        price_max: 2499,
+        variants: [
+          {
+            id: Number(variantId),
+            title: "Black",
+            available: false,
+            price: 1999,
+          },
+        ],
+      },
+      { headers: { "Set-Cookie": "cart_currency=USD; path=/" } },
+    );
+  });
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    const result = await getPrice(seller, variantModel);
+    expect(result.snapshot).toMatchObject({
+      price: 19.99,
+      currency: "USD",
+      stockStatus: "out_of_stock",
+      url: variantUrl,
+    });
+    expect(result.history.at(-1)).toMatchObject({
+      price: 19.99,
+      stockStatus: "out_of_stock",
+    });
+    expect((await getPrice(seller, model)).history.at(-1)?.price).not.toBe(19.99);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("never fetches a variant page when the cached URL names another variant", async () => {
+  const variantModel = `${model}-v555000111222333`;
+  await setCachedPrice(seller, variantModel, {
+    price: 24,
+    currency: "USD",
+    stockStatus: "in_stock",
+    url: `${url}?variant=666000111222333`,
+    fetchedAt: Date.now() - 3_600_000,
+  });
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    const result = await getPrice(seller, variantModel);
+    expect(result.snapshot?.price).toBe(24);
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("does not lose a URL hint when another refresh is already in flight", async () => {
   const started = Promise.withResolvers<void>();
   const gate = Promise.withResolvers<never[]>();

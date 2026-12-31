@@ -1,5 +1,5 @@
 import { getParserByDistributorId } from "../lib/scrapers/registry";
-import { storeSource } from "../shared/store-search";
+import { storeIdentity, storeSource } from "../shared/store-search";
 import { storeSnapshot } from "../lib/store-product";
 import { fetchStoreDetail, searchStores } from "./store-search";
 import { createSemaphore } from "../lib/concurrency";
@@ -80,10 +80,16 @@ async function refreshPrice(
   try {
     let snapshot: PriceSnapshot;
     if (modelNumber.startsWith("retail-")) {
-      const source = storeSource(modelNumber);
-      if (source?.distributorId !== distributorId) return "unsupported";
-      const matches = (await searchStores(source.category)).filter(item => item.store?.trackingKey === modelNumber);
-      let quote = matches.length === 1 ? storeSnapshot(matches[0]) : null;
+      const identity = storeIdentity(modelNumber);
+      if (!identity || identity.source.distributorId !== distributorId)
+        return "unsupported";
+      let quote: PriceSnapshot | null = null;
+      if (!identity.variantId) {
+        const matches = (await searchStores(identity.source.category)).filter(
+          (item) => item.store?.trackingKey === modelNumber,
+        );
+        quote = matches.length === 1 ? storeSnapshot(matches[0]) : null;
+      }
       if (!quote) {
         const cached = await getCachedPrice(distributorId, modelNumber);
         const hints = [...new Set([urlHint, cached?.url].filter((v): v is string => !!v))];

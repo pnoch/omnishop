@@ -7,6 +7,14 @@ import type {
 import type { ProductGroup } from "../../../../lib/grouped-search";
 import { groupSummary, listingPrice } from "../../../../lib/group-summary";
 import { storeSummary, webPrice } from "../../../../lib/search-offers";
+import { storeVariantLink } from "../../../../lib/store-product";
+import { storeIdentity } from "../../../../shared/store-search";
+import { formatPrice } from "@shared/currency";
+import type {
+  StoreOptions,
+  StoreVariant,
+  WebLink,
+} from "../../../../shared/web-discovery";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import type { EbaySearchListing } from "../../../../shared/ebay-search";
@@ -23,6 +31,11 @@ export const desktopSearch: SearchApi = {
   web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
   stores: async (category) =>
     createTRPCClient().products.searchStores.query({ category }),
+  storeOptions: async (modelNumber, url) =>
+    createTRPCClient().products.storeOptions.query({
+      modelNumber,
+      ...(url ? { url } : {}),
+    }),
   ebay: async (query, options) =>
     createTRPCClient().products.searchEbay.query({ query, ...options }),
   rrr: async (partNumber, options) =>
@@ -194,31 +207,61 @@ function Review({
   );
 }
 
-export function GroupCard({
-  storeAction,
-  g,
+function StoreOfferCard({
+  item,
   s,
-  onAdded,
+  storeAction,
 }: {
-  g: Exclude<ProductGroup, { kind: "catalog" }>;
-  storeAction: StoreAction;
+  item: WebLink;
   s: GroupedSearch;
-  onAdded: () => void;
+  storeAction: StoreAction;
 }) {
-  const box =
-    "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
-  if (g.kind === "link" && g.item.store) {
-    const { store, title, url, host } = g.item;
-    const action = storeAction(g.item);
-    const { price, detail } = storeSummary(
-      store,
-      s.budget,
-      s.deliveryRequested,
-      s.home,
-    );
-    return (
-      <article className={`${box} flex items-center gap-4`}>
-        {store.image && (
+  const [open, setOpen] = useState(false);
+  const [options, setOptions] = useState<StoreOptions | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [variantId, setVariantId] = useState<string>();
+  const { store, title, host } = item;
+  const identity =
+    store?.trackingKey ? storeIdentity(store.trackingKey) : undefined;
+  const canChoose =
+    !!identity && !identity.variantId && !!s.storeOptions && !!store?.trackingKey;
+  const variant: StoreVariant | undefined = options?.variants.find(
+    (row) => row.id === variantId,
+  );
+  const active =
+    variant && options ? storeVariantLink(item, variant, options.fetchedAt) : null;
+  const shown = active ?? item;
+  const activeStore = shown.store!;
+  const action = storeAction(shown);
+  const { price, detail } = storeSummary(
+    activeStore,
+    s.budget,
+    s.deliveryRequested,
+    s.home,
+  );
+  async function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (options || loading) return;
+    setLoading(true);
+    setError("");
+    const result = await s.storeOptions?.(store!.trackingKey!, item.url);
+    setLoading(false);
+    if (!result || !result.variants.length) {
+      setError("Variants are unavailable. Open the seller page.");
+      return;
+    }
+    setOptions(result);
+    if (result.variants.length === 1) setVariantId(result.variants[0].id);
+  }
+  return (
+    <article className="col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words">
+      <div className="flex items-center gap-4">
+        {store?.image && (
           <img
             src={store.image}
             alt=""
@@ -228,7 +271,7 @@ export function GroupCard({
           />
         )}
         <div className="min-w-0 space-y-1">
-          <Link url={url}>{title}</Link>
+          <Link url={shown.url}>{title}</Link>
           <p className="font-bold text-lg">{price}</p>
           <p>
             {host} · {detail}
@@ -245,8 +288,79 @@ export function GroupCard({
           )}
           {action?.error && <p role="alert">{action.error}</p>}
         </div>
-      </article>
-    );
+      </div>
+      {canChoose && (
+        <div className="space-y-2">
+          <button
+            className={button}
+            aria-expanded={open}
+            aria-label={
+              open
+                ? `Hide variants for ${title}`
+                : `Choose variant for ${title}`
+            }
+            onClick={() => void toggle()}
+          >
+            {open ? "Hide variants" : "Choose variant"}
+          </button>
+          {!open && variant && (
+            <p>
+              Exact variant: {variant.title}
+              {variant.sku ? ` · ${variant.sku}` : ""}
+            </p>
+          )}
+          {open && (
+            <div className="space-y-2">
+              {loading && <p>Loading variants…</p>}
+              {error && <p role="alert">{error}</p>}
+              {options?.variants.map((row) => {
+                const selected = row.id === variantId;
+                return (
+                  <button
+                    key={row.id}
+                    aria-pressed={selected}
+                    aria-label={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                    onClick={() => setVariantId(row.id)}
+                    className={`block w-full min-w-0 rounded-lg border px-3 py-2 text-left ${
+                      selected
+                        ? "border-blue-600 dark:border-blue-400"
+                        : "border-gray-200 dark:border-gray-700"
+                    }`}
+                  >
+                    <span className="block font-medium break-words">
+                      {row.title}
+                      {row.sku ? ` · ${row.sku}` : ""}
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      {formatPrice(row.price, "USD")} USD ·{" "}
+                      {row.available ? "In stock" : "Sold out"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export function GroupCard({
+  storeAction,
+  g,
+  s,
+  onAdded,
+}: {
+  g: Exclude<ProductGroup, { kind: "catalog" }>;
+  storeAction: StoreAction;
+  s: GroupedSearch;
+  onAdded: () => void;
+}) {
+  const box =
+    "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
+  if (g.kind === "link" && g.item.store) {
+    return <StoreOfferCard item={g.item} s={s} storeAction={storeAction} />;
   }
   if (g.kind === "link")
     return (

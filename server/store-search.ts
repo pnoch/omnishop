@@ -3,11 +3,15 @@ import { isPlausiblePrice } from "../shared/const";
 import {
   matchesStoreCategory,
   storeHosts,
-  storeSource,
+  storeIdentity,
   storeSources,
   type StoreCategory,
 } from "../shared/store-search";
-import type { WebLink } from "../shared/web-discovery";
+import type {
+  StoreOptions,
+  StoreVariant,
+  WebLink,
+} from "../shared/web-discovery";
 import type { PriceSnapshot } from "../lib/types";
 import { storeSnapshot } from "../lib/store-product";
 import { readCapped } from "./product-parse";
@@ -154,9 +158,46 @@ const detail = z.object({
   available: z.boolean(),
   price_min: z.number().int().positive().max(1_000_000_000),
   price_max: z.number().int().positive().max(1_000_000_000),
+  variants: z.array(z.unknown()).max(250).optional(),
+});
+const variant = z.object({
+  id: z.number().int().positive().safe(),
+  title: z.string().trim().min(1).max(240),
+  sku: z.string().max(120).nullable().optional(),
+  available: z.boolean(),
+  price: z.number().int().positive().max(1_000_000_000),
 });
 
-function storeHandle(host: string, hint: string | undefined) {
+function usableVariants(rows: unknown): StoreVariant[] {
+  if (!Array.isArray(rows)) return [];
+  const seen = new Set<string>();
+  const variants: StoreVariant[] = [];
+  for (const row of rows) {
+    const parsed = variant.safeParse(row);
+    if (!parsed.success) continue;
+    const id = String(parsed.data.id);
+    if (seen.has(id)) continue;
+    const price = parsed.data.price / 100;
+    if (!isPlausiblePrice(price)) continue;
+    seen.add(id);
+    const sku = parsed.data.sku?.trim();
+    variants.push({
+      id,
+      title: parsed.data.title,
+      ...(sku ? { sku } : {}),
+      price,
+      available: parsed.data.available,
+    });
+    if (variants.length >= 100) break;
+  }
+  return variants;
+}
+
+function storeHandle(
+  host: string,
+  hint: string | undefined,
+  variantId?: string,
+) {
   if (!hint) return;
   try {
     const url = new URL(hint);
@@ -166,17 +207,57 @@ function storeHandle(host: string, hint: string | undefined) {
       url.port ||
       url.username ||
       url.password ||
-      url.search ||
       url.hash ||
       !url.pathname.startsWith("/products/")
     )
       return;
+    if (variantId) {
+      if (url.search !== `?variant=${variantId}`) return;
+    } else if (url.search) return;
     const handle = url.pathname.slice("/products/".length);
     if (!/^[a-z0-9][a-z0-9-]{0,199}$/i.test(handle)) return;
-    return { handle, url: `https://${host}/products/${handle}` };
+    return {
+      handle,
+      url: `https://${host}/products/${handle}`,
+      ...(variantId ? { variantId } : {}),
+    };
   } catch {
     return;
   }
+}
+
+async function readDetail(
+  fetcher: Fetcher,
+  target: { handle: string; url: string },
+  productId: string,
+) {
+  const response = await fetcher(`${target.url}.js`, {
+    redirect: "error",
+    signal: AbortSignal.timeout(6500),
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    return null;
+  }
+  const body = await readCapped(response, 512_000);
+  if (!body) return null;
+  const parsed = detail.safeParse(JSON.parse(body));
+  if (
+    !parsed.success ||
+    String(parsed.data.id) !== productId ||
+    parsed.data.handle.toLowerCase() !== target.handle.toLowerCase() ||
+    parsed.data.price_min > parsed.data.price_max
+  )
+    return null;
+  const currencies = response.headers
+    .getSetCookie()
+    .filter((c) => /^cart_currency=/i.test(c));
+  const dollars =
+    currencies.length === 1 &&
+    /^cart_currency=USD(?:;|$)/.test(currencies[0]);
+  if (!dollars) return null;
+  return parsed.data;
 }
 
 export function createStoreDetailLookup(fetcher: Fetcher) {
@@ -184,49 +265,48 @@ export function createStoreDetailLookup(fetcher: Fetcher) {
     modelNumber: string,
     urlHint?: string,
   ): Promise<PriceSnapshot | null> => {
-    const source = storeSource(modelNumber);
-    const target = source && storeHandle(source.host, urlHint);
-    if (!source || !target) return null;
-    const expectedId = Number(modelNumber.slice(source.prefix.length));
-    if (!Number.isSafeInteger(expectedId)) return null;
+    const identity = storeIdentity(modelNumber);
+    const source = identity?.source;
+    const target =
+      source && storeHandle(source.host, urlHint, identity.variantId);
+    if (!identity || !source || !target) return null;
     try {
-      const response = await fetcher(`${target.url}.js`, {
-        redirect: "error",
-        signal: AbortSignal.timeout(6500),
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok) {
-        await response.body?.cancel();
-        return null;
+      const data = await readDetail(fetcher, target, identity.productId);
+      if (!data) return null;
+      const fetchedAt = Date.now();
+      if (identity.variantId) {
+        const selected = usableVariants(data.variants).find(
+          (row) => row.id === identity.variantId,
+        );
+        if (!selected) return null;
+        return storeSnapshot({
+          title: data.title,
+          host: source.host,
+          url: `${target.url}?variant=${identity.variantId}`,
+          store: {
+            available: selected.available,
+            usd: { min: selected.price, max: selected.price },
+            fetchedAt,
+            trackingKey: modelNumber,
+            variant: {
+              id: selected.id,
+              title: selected.title,
+              ...(selected.sku ? { sku: selected.sku } : {}),
+            },
+          },
+        });
       }
-      const body = await readCapped(response, 512_000);
-      if (!body) return null;
-      const parsed = detail.safeParse(JSON.parse(body));
-      if (
-        !parsed.success ||
-        parsed.data.id !== expectedId ||
-        parsed.data.handle.toLowerCase() !== target.handle.toLowerCase() ||
-        parsed.data.price_min > parsed.data.price_max
-      )
-        return null;
-      const currencies = response.headers
-        .getSetCookie()
-        .filter((c) => /^cart_currency=/i.test(c));
-      const dollars =
-        currencies.length === 1 &&
-        /^cart_currency=USD(?:;|$)/.test(currencies[0]);
-      if (!dollars) return null;
       return storeSnapshot({
-        title: parsed.data.title,
+        title: data.title,
         host: source.host,
         url: target.url,
         store: {
-          available: parsed.data.available,
+          available: data.available,
           usd: {
-            min: parsed.data.price_min / 100,
-            max: parsed.data.price_max / 100,
+            min: data.price_min / 100,
+            max: data.price_max / 100,
           },
-          fetchedAt: Date.now(),
+          fetchedAt,
           trackingKey: modelNumber,
         },
       });
@@ -234,6 +314,63 @@ export function createStoreDetailLookup(fetcher: Fetcher) {
       return null;
     }
   };
+}
+
+export function createStoreOptionsLookup(fetcher: Fetcher) {
+  return async (
+    modelNumber: string,
+    urlHint?: string,
+  ): Promise<StoreOptions | null> => {
+    const identity = storeIdentity(modelNumber);
+    const source = identity?.source;
+    const target = source && storeHandle(source.host, urlHint);
+    if (!identity || identity.variantId || !source || !target) return null;
+    try {
+      const data = await readDetail(fetcher, target, identity.productId);
+      if (!data) return null;
+      const variants = usableVariants(data.variants);
+      if (!variants.length) return null;
+      return { fetchedAt: Date.now(), variants };
+    } catch {
+      return null;
+    }
+  };
+}
+
+const optionsCache = new Map<
+  string,
+  { until: number; value: StoreOptions }
+>();
+const optionsInFlight = new Map<string, Promise<StoreOptions | null>>();
+const lookupStoreOptions = createStoreOptionsLookup((url, init) =>
+  fetch(url, init),
+);
+
+export function fetchStoreOptions(modelNumber: string, urlHint?: string) {
+  const key = `${modelNumber}|${urlHint ?? ""}`;
+  const hit = optionsCache.get(key);
+  if (hit && hit.until > Date.now()) return Promise.resolve(hit.value);
+  const existing = optionsInFlight.get(key);
+  if (existing) return existing;
+  const job = lookupStoreOptions(modelNumber, urlHint)
+    .then((result) => {
+      if (result) {
+        if (optionsCache.size >= 100) {
+          const oldest = optionsCache.keys().next().value;
+          if (oldest) optionsCache.delete(oldest);
+        }
+        optionsCache.set(key, { until: Date.now() + 120_000, value: result });
+      }
+      return result;
+    })
+    .finally(() => optionsInFlight.delete(key));
+  optionsInFlight.set(key, job);
+  return job;
+}
+
+export function clearStoreOptionsCacheForTests() {
+  optionsCache.clear();
+  optionsInFlight.clear();
 }
 
 export const fetchStoreDetail = createStoreDetailLookup((url, init) =>

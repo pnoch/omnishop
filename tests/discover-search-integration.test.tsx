@@ -341,6 +341,25 @@ vi.mock("@/lib/server-marketplace", () => ({
       },
     },
   ],
+  fetchStoreOptions: async () => ({
+    fetchedAt: Date.now(),
+    variants: [
+      {
+        id: "555000111222333",
+        title: "Matte Black",
+        sku: "AIDEN-BLK",
+        price: 379.95,
+        available: true,
+      },
+      {
+        id: "666000111222333",
+        title: "Stainless",
+        sku: "AIDEN-SS",
+        price: 419.95,
+        available: false,
+      },
+    ],
+  }),
   fetchMarketplaceResolution: vi.fn(),
   fetchWebDiscovery: webFetch,
   fetchEbaySearch: ebayFetch,
@@ -445,6 +464,53 @@ describe("Discover search integration", () => {
       `/product/${addStore.mock.calls[0][0].id}`,
     );
     expect(addStore).toHaveBeenCalledTimes(1);
+  });
+  it("selects and tracks an exact retailer variant with its own price and link", async () => {
+    render(<DiscoverScreen />);
+    const input = screen.getByLabelText("Catalog search");
+    fireEvent.change(input, { target: { value: "coffee maker" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.click(
+      await screen.findByLabelText("Choose variant for Aiden Coffee Maker"),
+    );
+    expect(
+      await screen.findByLabelText("Hide variants for Aiden Coffee Maker"),
+    ).toBeTruthy();
+    const black = await screen.findByLabelText(
+      "Select variant Matte Black, $379.95 USD, in stock",
+    );
+    fireEvent.click(black);
+    expect(
+      await screen.findByLabelText(
+        "Selected variant Matte Black, $379.95 USD, in stock",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("$379.95 USD")).toBeTruthy();
+    fireEvent.click(
+      screen.getByLabelText("Hide variants for Aiden Coffee Maker"),
+    );
+    expect(screen.getByText(/Exact variant: Matte Black/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Track price Aiden Coffee Maker"));
+    await waitFor(() =>
+      expect(addStore).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "retail-fellowproducts-coffee-maker-1234567890123-v555000111222333",
+          name: "Aiden Coffee Maker – Matte Black",
+          retailVariant: {
+            id: "555000111222333",
+            title: "Matte Black",
+            sku: "AIDEN-BLK",
+          },
+          listings: [
+            expect.objectContaining({
+              price: 379.95,
+              stockStatus: "in_stock",
+              url: "https://fellowproducts.com/products/aiden?variant=555000111222333",
+            }),
+          ],
+        }),
+      ),
+    );
   });
   it("shows the wording and condition for a refurbished alternative", async () => {
     ebayFetch

@@ -318,6 +318,14 @@ export function ProductInfoCard({
             {[
               { label: "Brand", value: product.brand },
               ...(product.id.startsWith("retail-") ? [] : [{ label: "Model", value: product.modelNumber }]),
+              ...(product.retailVariant
+                ? [{
+                    label: "Variant",
+                    value: product.retailVariant.sku
+                      ? `${product.retailVariant.title} · ${product.retailVariant.sku}`
+                      : product.retailVariant.title,
+                  }]
+                : []),
               { label: "Category", value: product.category },
               ...(product.imageUrl
                 ? [{ label: "Image", value: "Available" }]

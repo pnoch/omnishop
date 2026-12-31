@@ -24,6 +24,17 @@ export type SearchOffer = PriceSnapshot & {
   modelNumber: string;
   category: string;
 };
+export type StoreVariant = {
+  id: string;
+  title: string;
+  sku?: string;
+  price: number;
+  available: boolean;
+};
+export type StoreOptions = {
+  fetchedAt: number;
+  variants: StoreVariant[];
+};
 export type WebLink = {
   store?: {
     trackingKey?: string;
@@ -31,6 +42,7 @@ export type WebLink = {
     available: boolean;
     image?: string;
     usd?: { min: number; max: number };
+    variant?: { id: string; title: string; sku?: string };
   };
   title: string;
   url: string;

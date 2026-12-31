@@ -362,7 +362,7 @@ export const ProductCard = memo(function ProductCard({
             >
               {product.marketplace
                 ? `${marketplaceShortName(product.marketplace.platform)} · ${product.marketplace.variant}`
-                : product.id.startsWith("retail-") ? "Starting price · Shipping unknown" : product.modelNumber}
+                : product.id.startsWith("retail-") ? product.retailVariant ? "Exact variant · Shipping unknown" : "Starting price · Shipping unknown" : product.modelNumber}
             </Text>
             {!compact && (
               <Text

@@ -1,64 +1,138 @@
 import { isPlausiblePrice, PRICE_SNAPSHOT_TTL_MS } from "../shared/const";
-import { storeSource } from "../shared/store-search";
-import type { WebLink } from "../shared/web-discovery";
+import {
+  storeIdentity,
+  storeVariantKey,
+} from "../shared/store-search";
+import type {
+  StoreVariant,
+  WebLink,
+} from "../shared/web-discovery";
 import type { PriceSnapshot, Product } from "./types";
+
+function storeUrl(item: WebLink, variantId?: string) {
+  const base = `https://${item.host}/products/`;
+  if (!item.url.startsWith(base)) return null;
+  const match = /^([a-z0-9][a-z0-9-]{0,199})(?:\?variant=([1-9]\d{0,15}))?$/.exec(
+    item.url.slice(base.length),
+  );
+  if (!match) return null;
+  if (variantId) {
+    if (match[2] !== variantId) return null;
+  } else if (match[2]) return null;
+  return base + match[1];
+}
 
 export function storeProductId(item: WebLink) {
   const key = item.store?.trackingKey;
-  const source = key && storeSource(key);
-  const base = `https://${item.host}/products/`;
-  if (
-    !source ||
-    source.host !== item.host ||
-    !item.url.startsWith(base) ||
-    !/^[a-z0-9][a-z0-9-]{0,199}$/i.test(item.url.slice(base.length))
-  )
-    return null;
+  const identity = key ? storeIdentity(key) : undefined;
+  if (!identity || identity.source.host !== item.host) return null;
+  if (!storeUrl(item, identity.variantId)) return null;
   return key ?? null;
 }
 
+export function storeVariantLink(
+  item: WebLink,
+  variant: StoreVariant,
+  fetchedAt = Date.now(),
+): WebLink | null {
+  const key = item.store?.trackingKey;
+  const identity = key ? storeIdentity(key) : undefined;
+  if (!key || !identity || identity.variantId) return null;
+  if (!isPlausiblePrice(variant.price) || !variant.title.trim()) return null;
+  const base = storeUrl(item);
+  const variantKey = storeVariantKey(key, variant.id);
+  if (!base || !variantKey) return null;
+  const link: WebLink = {
+    ...item,
+    url: `${base}?variant=${variant.id}`,
+    store: {
+      ...item.store!,
+      trackingKey: variantKey,
+      available: variant.available,
+      usd: { min: variant.price, max: variant.price },
+      fetchedAt,
+      variant: {
+        id: variant.id,
+        title: variant.title,
+        ...(variant.sku ? { sku: variant.sku } : {}),
+      },
+    },
+  };
+  return storeProductId(link) ? link : null;
+}
+
 export function storeSnapshot(item: WebLink): PriceSnapshot | null {
-  const { usd, available, fetchedAt } = item.store ?? {};
+  const { usd, available } = item.store ?? {};
+  const id = storeProductId(item);
+  const variant = id ? !!storeIdentity(id)?.variantId : false;
   if (
-    !storeProductId(item) ||
+    !id ||
     !usd ||
+    (variant && usd.min !== usd.max) ||
     !isPlausiblePrice(usd.min) ||
     !isPlausiblePrice(usd.max) ||
     usd.min > usd.max ||
     typeof available !== "boolean" ||
-    !fetchedAt ||
-    !Number.isSafeInteger(fetchedAt) ||
-    Date.now() - fetchedAt >= PRICE_SNAPSHOT_TTL_MS ||
-    fetchedAt > Date.now() + 60000
+    !item.store?.fetchedAt ||
+    !Number.isSafeInteger(item.store.fetchedAt) ||
+    Date.now() - item.store.fetchedAt >= PRICE_SNAPSHOT_TTL_MS ||
+    item.store.fetchedAt > Date.now() + 60000
   )
     return null;
   return {
     price: usd.min,
     currency: "USD",
     url: item.url,
-    fetchedAt,
-    stockStatus: !available
-      ? "out_of_stock"
-      : usd.min === usd.max
+    fetchedAt: item.store.fetchedAt,
+    stockStatus: variant
+      ? available
         ? "in_stock"
-        : "unknown",
+        : "out_of_stock"
+      : !available
+        ? "out_of_stock"
+        : usd.min === usd.max
+          ? "in_stock"
+          : "unknown",
   };
 }
 
 export function buildStoreProduct(item: WebLink): Product | null {
   const id = storeProductId(item);
-  const source = id && storeSource(id);
+  const identity = id ? storeIdentity(id) : undefined;
+  const source = identity?.source;
   const snapshot = storeSnapshot(item);
-  if (!id || !source || !snapshot) return null;
+  const variant = identity?.variantId ? item.store?.variant : undefined;
+  if (
+    !id ||
+    !source ||
+    !snapshot ||
+    (variant && variant.id !== identity?.variantId)
+  )
+    return null;
   const { fetchedAt, ...quote } = snapshot;
   const date = new Date(fetchedAt).toISOString();
+  const variantName =
+    variant?.title && variant.title.toLowerCase() !== "default title"
+      ? variant.title
+      : undefined;
   return {
     id,
     modelNumber: id,
-    name: item.title,
+    name: variantName ? `${item.title} – ${variantName}` : item.title,
     brand: item.host,
     category: source.category,
-    description: `${item.host} starting price across variants. Check the seller for your preferred option and delivery.`,
+    description: variant
+      ? `${item.host} exact variant price and availability. Check delivery and taxes at the seller.`
+      : `${item.host} starting price across variants. Check the seller for your preferred option and delivery.`,
+    ...(variant
+      ? {
+          retailVariant: {
+            id: variant.id,
+            title: variant.title,
+            ...(variant.sku ? { sku: variant.sku } : {}),
+          },
+        }
+      : {}),
     imageUrl: item.store?.image,
     addedAt: new Date().toISOString(),
     lastRefreshed: date,

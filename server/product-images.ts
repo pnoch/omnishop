@@ -147,10 +147,12 @@ export function isAllowedImageSource(sourceUrl: string): boolean {
     );
     if (!distributor && !retail) return false;
     if (retail && !distributor) {
+      const variant = url.search.match(/^\?variant=([1-9]\d{0,15})$/);
       return (
         /^\/products\/[a-z0-9][a-z0-9-]*\/?$/i.test(url.pathname) &&
-        !url.search &&
-        !url.hash
+        !url.hash &&
+        (!url.search ||
+          (!!variant && Number.isSafeInteger(Number(variant[1]))))
       );
     }
     return true;

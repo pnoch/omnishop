@@ -122,7 +122,7 @@ export function WatchlistRow({
               />
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {product.brand} · {product.id.startsWith("retail-") ? "Starting price" : product.modelNumber}
+              {product.brand} · {product.id.startsWith("retail-") ? product.retailVariant ? "Exact variant" : "Starting price" : product.modelNumber}
             </p>
             {(product.listings ?? []).length === 0 && (
               <button

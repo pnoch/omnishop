@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, renderHook } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
 import { useSearchData } from "../src/hooks/use-search-data";
 import { MemoryRouter, Routes, Route } from "react-router";
 import { SearchModal } from "../src/components/SearchModal";
@@ -72,6 +78,30 @@ vi.mock("../src/lib/trpc", () => ({
             store: { available: false, usd: { min: 10, max: 10 } },
           },
         ],
+      },
+      storeOptions: {
+        query: async ({ modelNumber }: { modelNumber: string }) =>
+          modelNumber === "retail-baseus-usb-c-cable-1234567890123"
+            ? {
+                fetchedAt: Date.now(),
+                variants: [
+                  {
+                    id: "555000111222333",
+                    title: "Black",
+                    sku: "CBL-B",
+                    price: 9.99,
+                    available: true,
+                  },
+                  {
+                    id: "666000111222333",
+                    title: "White",
+                    sku: "CBL-W",
+                    price: 12.99,
+                    available: false,
+                  },
+                ],
+              }
+            : null,
       },
       searchWeb: {
         mutate: async () => ({
@@ -189,6 +219,56 @@ it("shows a direct seller link, full variant range and sold-out label", async ()
   fireEvent.click(open);
   expect(screen.getByText("Saved detail")).toBeVisible();
   expect(api.add).toHaveBeenCalledTimes(1);
+});
+it("selects and tracks an exact retailer variant on desktop", async () => {
+  api.add.mockClear();
+  render(
+    <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
+      <Routes>
+        <Route path="/search" element={<Search />} />
+        <Route path="/product/:id" element={<p>Saved detail</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Choose variant for USB-C Cable",
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Select variant Black, $9.99 USD, in stock",
+    }),
+  );
+  expect(
+    screen.getByRole("link", { name: /^USB-C Cable ↗/ }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.baseus.com/products/cable?variant=555000111222333",
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Track price USB-C Cable" }),
+  );
+  await waitFor(() =>
+    expect(api.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "retail-baseus-usb-c-cable-1234567890123-v555000111222333",
+        name: "USB-C Cable – Black",
+        retailVariant: {
+          id: "555000111222333",
+          title: "Black",
+          sku: "CBL-B",
+        },
+        listings: [
+          expect.objectContaining({
+            price: 9.99,
+            stockStatus: "in_stock",
+            url: "https://www.baseus.com/products/cable?variant=555000111222333",
+          }),
+        ],
+      }),
+    ),
+  );
 });
 it("checks current limits and opens a duplicate even if the free watchlist is full", async () => {
   api.add.mockClear();
