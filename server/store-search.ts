@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { isPlausiblePrice } from "../shared/const";
 import {
-  storeCategory,
+  matchesStoreCategory,
   storeHosts,
+  storeSource,
   storeSources,
   type StoreCategory,
 } from "../shared/store-search";
 import type { WebLink } from "../shared/web-discovery";
+import type { PriceSnapshot } from "../lib/types";
+import { storeSnapshot } from "../lib/store-product";
 import { readCapped } from "./product-parse";
 
 const feed = z.object({
@@ -87,7 +90,7 @@ async function lookup(
     const { title, handle, image, available, price_min, price_max } =
       parsed.data;
     if (
-      storeCategory(title) !== category ||
+      !matchesStoreCategory(title, category) ||
       /\b(?:replacement|clips?|filters?|bags?|brushes|spare|accessories|cases?|covers?|for use with|compatible with)\b/i.test(
         title,
       )
@@ -141,4 +144,99 @@ export function createStoreSearch(fetcher: Fetcher) {
     return job;
   };
 }
+const detail = z.object({
+  id: z.number().int().positive().safe(),
+  title: z.string().trim().min(1).max(240),
+  handle: z
+    .string()
+    .max(200)
+    .regex(/^[a-z0-9][a-z0-9-]*$/i),
+  available: z.boolean(),
+  price_min: z.number().int().positive().max(1_000_000_000),
+  price_max: z.number().int().positive().max(1_000_000_000),
+});
+
+function storeHandle(host: string, hint: string | undefined) {
+  if (!hint) return;
+  try {
+    const url = new URL(hint);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== host ||
+      url.port ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !url.pathname.startsWith("/products/")
+    )
+      return;
+    const handle = url.pathname.slice("/products/".length);
+    if (!/^[a-z0-9][a-z0-9-]{0,199}$/i.test(handle)) return;
+    return { handle, url: `https://${host}/products/${handle}` };
+  } catch {
+    return;
+  }
+}
+
+export function createStoreDetailLookup(fetcher: Fetcher) {
+  return async (
+    modelNumber: string,
+    urlHint?: string,
+  ): Promise<PriceSnapshot | null> => {
+    const source = storeSource(modelNumber);
+    const target = source && storeHandle(source.host, urlHint);
+    if (!source || !target) return null;
+    const expectedId = Number(modelNumber.slice(source.prefix.length));
+    if (!Number.isSafeInteger(expectedId)) return null;
+    try {
+      const response = await fetcher(`${target.url}.js`, {
+        redirect: "error",
+        signal: AbortSignal.timeout(6500),
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      const body = await readCapped(response, 512_000);
+      if (!body) return null;
+      const parsed = detail.safeParse(JSON.parse(body));
+      if (
+        !parsed.success ||
+        parsed.data.id !== expectedId ||
+        parsed.data.handle.toLowerCase() !== target.handle.toLowerCase() ||
+        parsed.data.price_min > parsed.data.price_max
+      )
+        return null;
+      const currencies = response.headers
+        .getSetCookie()
+        .filter((c) => /^cart_currency=/i.test(c));
+      const dollars =
+        currencies.length === 1 &&
+        /^cart_currency=USD(?:;|$)/.test(currencies[0]);
+      if (!dollars) return null;
+      return storeSnapshot({
+        title: parsed.data.title,
+        host: source.host,
+        url: target.url,
+        store: {
+          available: parsed.data.available,
+          usd: {
+            min: parsed.data.price_min / 100,
+            max: parsed.data.price_max / 100,
+          },
+          fetchedAt: Date.now(),
+          trackingKey: modelNumber,
+        },
+      });
+    } catch {
+      return null;
+    }
+  };
+}
+
+export const fetchStoreDetail = createStoreDetailLookup((url, init) =>
+  fetch(url, init),
+);
 export const searchStores = createStoreSearch((url, init) => fetch(url, init));

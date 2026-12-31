@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ArrowRight, Heart } from "lucide-react";
 import { PRODUCT_CATALOG } from "@shared/catalog";
 import { formatPrice } from "@shared/currency";
-import { convertPrice, getBestPrice } from "../../../../lib/currency";
+import { convertPrice, getDisplayPrice } from "../../../../lib/currency";
 import { activeProducts } from "../../../../lib/acquired";
 import {
   computeLocalDrops,
@@ -118,7 +118,7 @@ function ProductTile({
 }) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const best = getBestPrice(saved?.listings ?? [], currency);
+  const best = getDisplayPrice(saved?.listings ?? [], currency);
   const details = `/product/${item.id}`;
   const save = async () => {
     setSaving(true);

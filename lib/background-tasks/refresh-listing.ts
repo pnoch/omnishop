@@ -21,10 +21,14 @@ export async function refreshListing(
   healthCollector: HealthCollector,
 ): Promise<DistributorListing> {
   if (!isAutomaticProduct(product) || listing.priceSource === "manual") return listing;
-  const serverResult = await fetchServerPrice(
-    listing.distributorId,
-    product.modelNumber,
-  );
+  const serverResult =
+    product.modelNumber.startsWith("retail-")
+      ? await fetchServerPrice(
+          listing.distributorId,
+          product.modelNumber,
+          listing.url,
+        )
+      : await fetchServerPrice(listing.distributorId, product.modelNumber);
   const snapshot = serverResult?.snapshot;
   const snapshotFresh = isFreshPriceSnapshot(snapshot);
   if (snapshot && snapshotFresh) {

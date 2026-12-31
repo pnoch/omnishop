@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@shared/currency";
 import { useMemo } from "react";
-import { getBestPrice } from "../../../../lib/currency";
+import { getDisplayPrice } from "../../../../lib/currency";
 import { formatLastRefreshed } from "../../../../lib/last-refreshed";
 import type { DealScore } from "../../../../lib/deal-score";
 import type { Product, TagDefinition } from "../../../../lib/types";
@@ -64,7 +64,7 @@ export function WatchlistRow({
   // Virtualized rows re-render on every scroll tick; keep the per-row scans
   // (best-price over listings, trend over history) off that path.
   const best = useMemo(
-    () => getBestPrice(product.listings ?? [], displayCurrency),
+    () => getDisplayPrice(product.listings ?? [], displayCurrency),
     [product.listings, displayCurrency],
   );
   const trend = useMemo(() => getTrend(product), [product]);

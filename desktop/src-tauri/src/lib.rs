@@ -1431,6 +1431,7 @@ struct WatchedProduct {
     id: String,
     model_number: String,
     distributor_ids: Vec<String>,
+    listing_urls: std::collections::HashMap<String, String>,
 }
 
 fn is_automatic_product(product: &serde_json::Value) -> bool {
@@ -1453,22 +1454,30 @@ async fn check_all_prices(
     let mut futures = futures::stream::FuturesUnordered::new();
 
     for product in products {
-        if product.model_number.starts_with("shopee-th-")
-            || product.model_number.starts_with("lazada-th-")
-        {
+        let WatchedProduct {
+            id,
+            model_number,
+            distributor_ids,
+            listing_urls,
+        } = product;
+        if model_number.starts_with("shopee-th-") || model_number.starts_with("lazada-th-") {
             continue;
         }
-        for distributor_id in product.distributor_ids {
+        for distributor_id in distributor_ids {
             let sem = semaphore.clone();
             let api_url = api_base_url.clone();
-            let product_id = product.id.clone();
-            let model = product.model_number.clone();
+            let product_id = id.clone();
+            let model = model_number.clone();
             let dist = distributor_id.clone();
+            let listing_url = listing_urls
+                .get(&distributor_id)
+                .cloned()
+                .unwrap_or_default();
             futures.push(async move {
                 let _permit = sem.acquire_owned().await.map_err(|e| e.to_string())?;
                 let start = std::time::Instant::now();
                 let (scrape_result, history, checked_at) =
-                    match fetch_server_price(&api_url, &dist, &model).await {
+                    match fetch_server_price(&api_url, &dist, &model, &listing_url).await {
                         Some((r, h, at)) => (Ok(r), h, at),
                         None => (
                             scrape_distributor(&dist, &model).await,
@@ -1651,16 +1660,19 @@ async fn fetch_server_price(
     api_base_url: &str,
     distributor_id: &str,
     model: &str,
+    listing_url: &str,
 ) -> Option<(scrapers::ScrapeResult, Vec<serde_json::Value>, String)> {
     if api_base_url.is_empty() {
         return None;
     }
-    let input = serde_json::json!({
-        "json": {
-            "distributorId": distributor_id,
-            "modelNumber": model,
-        }
+    let mut query = serde_json::json!({
+        "distributorId": distributor_id,
+        "modelNumber": model,
     });
+    if !listing_url.is_empty() {
+        query["url"] = serde_json::json!(listing_url);
+    }
+    let input = serde_json::json!({ "json": query });
     let url = format!(
         "{}/api/trpc/prices.get?input={}",
         api_base_url.trim_end_matches('/'),
@@ -1854,11 +1866,19 @@ async fn run_full_price_check(
             }
             let id = p.get("id")?.as_str()?.to_string();
             let model_number = p.get("modelNumber")?.as_str()?.to_string();
-            let distributor_ids: Vec<String> = p
-                .get("listings")
-                .and_then(|v| v.as_array())?
+            let listings = p.get("listings").and_then(|v| v.as_array())?;
+            let distributor_ids: Vec<String> = listings
                 .iter()
                 .filter_map(|l| l.get("distributorId")?.as_str().map(|s| s.to_string()))
+                .collect();
+            let listing_urls: std::collections::HashMap<String, String> = listings
+                .iter()
+                .filter_map(|l| {
+                    Some((
+                        l.get("distributorId")?.as_str()?.to_string(),
+                        l.get("url")?.as_str()?.to_string(),
+                    ))
+                })
                 .collect();
             if distributor_ids.is_empty() {
                 None
@@ -1867,6 +1887,7 @@ async fn run_full_price_check(
                     id,
                     model_number,
                     distributor_ids,
+                    listing_urls,
                 })
             }
         })

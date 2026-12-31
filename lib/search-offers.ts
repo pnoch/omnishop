@@ -52,7 +52,7 @@ export function budgetLabel(
   const match = budget
     .toLowerCase()
     .match(
-      /^(under|below|less than|up to|max)\s+(usd|thb|gbp|eur|฿|£|€|\$)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(usd|thb|gbp|eur|baht|dollars)?$/,
+      /^(under|below|less than|no more than|up to|max(?:imum)?(?: price)?|within|budget(?: of)?)\s+(usd|thb|gbp|eur|฿|£|€|\$)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(usd|thb|gbp|eur|baht|dollars)?$/,
     );
   if (!match || total === null || !Number.isFinite(total)) return unknown;
   const [, op, prefix, amount, suffix] = match;
@@ -71,9 +71,13 @@ export function budgetLabel(
   const converted = convertPrice(total, currency, to);
   if (converted === null) return unknown;
   const limit = Number(amount.replaceAll(",", ""));
-  return (
-    op === "up to" || op === "max" ? converted <= limit : converted < limit
-  )
+  const inclusive =
+    op === "up to" ||
+    op.startsWith("max") ||
+    op === "no more than" ||
+    op === "within" ||
+    op.startsWith("budget");
+  return (inclusive ? converted <= limit : converted < limit)
     ? "Within budget"
     : "Over budget";
 }

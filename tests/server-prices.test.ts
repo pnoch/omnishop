@@ -87,6 +87,19 @@ describe("fetchServerPrice", () => {
     expect(await fetchServerPrice("server2u-my", "CRS804")).toBeNull();
   });
 
+  it("forwards a retailer product URL hint for fallback refresh", async () => {
+    const query = vi.fn().mockResolvedValue({ snapshot: null, history: [] });
+    mockClient(query, vi.fn());
+    const model = "retail-jlab-headphones-987654321";
+    const url = "https://www.jlab.com/products/wireless";
+    await fetchServerPrice("retail-jlab", model, url);
+    expect(query).toHaveBeenCalledWith({
+      distributorId: "retail-jlab",
+      modelNumber: model,
+      url,
+    });
+  });
+
   it("returns null when the query rejects", async () => {
     const query = vi.fn().mockRejectedValue(new Error("network"));
     mockClient(query, vi.fn());
@@ -130,9 +143,7 @@ describe("fetchServerPrice (backgrounded)", () => {
   }
 
   it("bypasses the tRPC client with a direct GET using the 4s deadline", async () => {
-    respond([
-      { result: { data: { json: { snapshot, history: [] } } } },
-    ]);
+    respond([{ result: { data: { json: { snapshot, history: [] } } } }]);
     const result = await fetchServerPrice("server2u-my", "CRS804");
     expect(result).toEqual({ snapshot, history: [] });
     expect(mockedCreateClient).not.toHaveBeenCalled();
@@ -140,6 +151,18 @@ describe("fetchServerPrice (backgrounded)", () => {
     expect(url).toContain("/api/trpc/prices.get?batch=1&input=");
     expect(url).toContain(encodeURIComponent("CRS804"));
     expect(timeout).toBe(4_000);
+  });
+
+  it("includes a retailer URL hint in the direct background request", async () => {
+    respond([{ result: { data: { json: { snapshot, history: [] } } } }]);
+    const url = "https://www.jlab.com/products/wireless";
+    await fetchServerPrice(
+      "retail-jlab",
+      "retail-jlab-headphones-987654321",
+      url,
+    );
+    const [requestUrl] = bg.fetch.mock.calls[0]!;
+    expect(decodeURIComponent(requestUrl)).toContain(`"url":"${url}"`);
   });
 
   it("defaults a missing history array to empty", async () => {
@@ -218,7 +241,13 @@ describe("isFreshPriceSnapshot", () => {
     const now = 1_800_000_000_000;
     expect(
       isFreshPriceSnapshot(
-        { price: 1, currency: "USD", stockStatus: "in_stock", url: "", fetchedAt: now - 1000 },
+        {
+          price: 1,
+          currency: "USD",
+          stockStatus: "in_stock",
+          url: "",
+          fetchedAt: now - 1000,
+        },
         now,
       ),
     ).toBe(true);
@@ -229,7 +258,13 @@ describe("isFreshPriceSnapshot", () => {
     const now = 1_800_000_000_000;
     expect(
       isFreshPriceSnapshot(
-        { price: 1, currency: "USD", stockStatus: "in_stock", url: "", fetchedAt: now - 2 * 60 * 60 * 1000 },
+        {
+          price: 1,
+          currency: "USD",
+          stockStatus: "in_stock",
+          url: "",
+          fetchedAt: now - 2 * 60 * 60 * 1000,
+        },
         now,
       ),
     ).toBe(false);
@@ -241,7 +276,13 @@ describe("isFreshPriceSnapshot", () => {
     expect(isFreshPriceSnapshot(null, now)).toBe(false);
     expect(
       isFreshPriceSnapshot(
-        { price: 1, currency: "USD", stockStatus: "in_stock", url: "", fetchedAt: NaN },
+        {
+          price: 1,
+          currency: "USD",
+          stockStatus: "in_stock",
+          url: "",
+          fetchedAt: NaN,
+        },
         now,
       ),
     ).toBe(false);

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { convertPrice, getBestPrice, selectBestListing } from "@/lib/currency";
+import { convertPrice, getDisplayPrice, selectBestListing } from "@/lib/currency";
 import { computePriceChange } from "@/lib/price-change";
 import { computeAvailability } from "@/lib/availability";
 import { getLastRefreshedColor } from "@/lib/last-refreshed";
@@ -26,7 +26,7 @@ export function useProductCardDerived({
     (insight != null && (insight.atAllTimeLow || insight.dropStreak >= 2)) ||
     (dealScore != null && dealScore.band === "hot");
   const bestPrice = useMemo(
-    () => getBestPrice(product.listings ?? [], currency),
+    () => getDisplayPrice(product.listings ?? [], currency),
     [product.listings, currency],
   );
   const bestInStockListing = useMemo(

@@ -6,7 +6,11 @@ export const QUERY_TIMEOUT_MS = 20_000;
 export interface PriceQueryClient {
   prices: {
     get: {
-      query: (input: { distributorId: string; modelNumber: string }) => Promise<ServerPriceResult>;
+      query: (input: {
+        distributorId: string;
+        modelNumber: string;
+        url?: string;
+      }) => Promise<ServerPriceResult>;
     };
   };
 }
@@ -32,6 +36,7 @@ export async function fetchListingsWithTimeout(
           client.prices.get.query({
             distributorId: listing.distributorId,
             modelNumber,
+            ...(modelNumber.startsWith("retail-") ? { url: listing.url } : {}),
           }),
           new Promise<never>((_resolve, reject) => {
             timer = setTimeout(() => reject(new Error("price query timeout")), timeoutMs);

@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { DISTRIBUTORS } from "@shared/distributors";
 import { formatPrice } from "@shared/currency";
+import { getDisplayPrice } from "../../../../lib/currency";
 import type { BestDeal } from "../../../../lib/best-deal";
 import type { DistributorListing, Product } from "../../../../lib/types";
 import { ProductImage } from "../ProductImage";
@@ -34,6 +35,7 @@ export function ProductHeader({
   onBack: () => void;
   onEdit: () => void;
 }) {
+  const displayBest = best ?? getDisplayPrice(visibleListings, displayCurrency);
   return (
     <>
       <button
@@ -52,7 +54,10 @@ export function ProductHeader({
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {product.brand} · {product.category}{!product.id.startsWith("retail-") && ` · ${product.modelNumber}`}
+            {product.brand} · {product.category} ·{" "}
+            {product.id.startsWith("retail-")
+              ? "Starting price across variants"
+              : product.modelNumber}
           </p>
           {/* Mobile's DetailHeader shows the product region (best deal's region,
               else the first listing's). */}
@@ -123,7 +128,9 @@ export function ProductHeader({
         <div className="order-first col-span-2 sm:col-span-1">
           <p className="text-xs text-gray-600 dark:text-gray-300">Best Price · Before shipping</p>
           <p className="text-xl font-bold text-brand-700 dark:text-brand-300">
-            {best ? formatPrice(best.price, best.currency) : "Price unavailable"}
+            {displayBest
+              ? formatPrice(displayBest.price, displayBest.currency)
+              : "Price unavailable"}
           </p>
         </div>
       </div>

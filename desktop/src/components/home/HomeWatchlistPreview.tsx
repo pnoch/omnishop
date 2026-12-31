@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { formatPrice } from "@shared/currency";
-import { getBestPrice } from "@/lib/currency";
+import { getDisplayPrice } from "@/lib/currency";
 import type { Product, StockStatus } from "../../../../lib/types";
 import { ProductImage } from "../ProductImage";
 import { StockBadge } from "../StockBadge";
@@ -41,7 +41,7 @@ export function HomeWatchlistPreview({
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {products.slice(0, 3).map((product) => {
-          const bestPrice = getBestPrice(product.listings ?? [], displayCurrency);
+          const bestPrice = getDisplayPrice(product.listings ?? [], displayCurrency);
           const bestStatus = getBestStatus(product.listings ?? []);
           return (
             <Link

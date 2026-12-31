@@ -2356,7 +2356,7 @@ describe("desktop chart guard", () => {
     );
     expect(text).toContain("getBestPrice(a.listings ?? [], displayCurrency)");
     expect(text).toContain("getBestPrice(b.listings ?? [], displayCurrency)");
-    expect(row).toContain("getBestPrice(product.listings ?? [], displayCurrency)");
+    expect(row).toContain("getDisplayPrice(product.listings ?? [], displayCurrency)");
     expect(text).not.toContain("getBestPrice(product.listings, displayCurrency)");
     expect(text).not.toContain("getBestPrice(a.listings, displayCurrency)");
   });

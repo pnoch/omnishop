@@ -2,7 +2,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { formatPrice } from "@shared/currency";
 import { useColors } from "@/hooks/use-colors";
 import { StockBadge } from "@/components/stock-badge";
-import { getBestPrice } from "@/lib/currency";
+import { getDisplayPrice } from "@/lib/currency";
 import { getBestStatus } from "@/lib/product-stock";
 import type { Product } from "@/lib/types";
 
@@ -24,7 +24,7 @@ export function HomeWatchlistPreview({
         Your Watchlist
       </Text>
       {watchlist.slice(0, 3).map((product) => {
-        const bestPrice = getBestPrice(
+        const bestPrice = getDisplayPrice(
           product.listings ?? [],
           displayCurrency,
         );

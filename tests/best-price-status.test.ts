@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getBestPrice, selectBestListing } from "../lib/currency";
+import { getBestPrice, getDisplayPrice, selectBestListing } from "../lib/currency";
 import { getBestPrice as sharedGetBestPrice } from "@shared/currency";
 
 describe("getBestPrice stock-status semantics", () => {
@@ -18,6 +18,14 @@ describe("getBestPrice stock-status semantics", () => {
         "USD",
       ),
     ).toBeNull();
+  });
+
+  it("shows a known price with unknown availability without making it orderable", () => {
+    const listings = [
+      { price: 50, currency: "USD", stockStatus: "unknown" },
+    ];
+    expect(getDisplayPrice(listings, "USD")?.price).toBe(50);
+    expect(getBestPrice(listings, "USD")).toBeNull();
   });
 
   it("includes orderable back_order listings", () => {

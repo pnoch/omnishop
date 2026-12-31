@@ -17,13 +17,23 @@ export const storeCategories = [
   "wireless charger",
   "mouse pad",
   "coffee grinder",
+  "wireless keyboard",
+  "USB-C adapter",
+  "french press",
+  "drip kettle",
+  "pour over",
+  "gaming headset",
+  "microphone",
+  "pressure cooker",
+  "cordless vacuum",
+  "monitor stand",
 ] as const;
 export type StoreCategory = (typeof storeCategories)[number];
 
 export const storeHosts: Record<StoreCategory, string[]> = {
   "coffee maker": ["www.hario-usa.com", "fellowproducts.com"],
-  "USB-C cable": ["www.baseus.com", "satechi.net"],
-  "power bank": ["www.baseus.com"],
+  "USB-C cable": ["www.baseus.com", "satechi.net", "www.nativeunion.com"],
+  "power bank": ["www.baseus.com", "www.nativeunion.com"],
   "robot vacuum": ["us.roborock.com"],
   "wireless mouse": ["www.keychron.com"],
   "mechanical keyboard": ["www.keychron.com"],
@@ -32,10 +42,20 @@ export const storeHosts: Record<StoreCategory, string[]> = {
   "USB-C hub": ["satechi.net"],
   headphones: ["www.jlab.com"],
   "docking station": ["www.baseus.com"],
-  "electric kettle": ["fellowproducts.com"],
-  "wireless charger": ["www.nativeunion.com"],
+  "electric kettle": ["fellowproducts.com", "cosori.com"],
+  "wireless charger": ["www.nativeunion.com", "satechi.net"],
   "mouse pad": ["www.keychron.com"],
   "coffee grinder": ["fellowproducts.com"],
+  "wireless keyboard": ["www.keychron.com"],
+  "USB-C adapter": ["satechi.net"],
+  "french press": ["fellowproducts.com"],
+  "drip kettle": ["www.hario-usa.com"],
+  "pour over": ["www.hario-usa.com"],
+  "gaming headset": ["www.jlab.com"],
+  microphone: ["www.jlab.com"],
+  "pressure cooker": ["cosori.com"],
+  "cordless vacuum": ["us.roborock.com"],
+  "monitor stand": ["satechi.net"],
 };
 
 export const storeSources = storeCategories.flatMap((category) =>
@@ -64,8 +84,9 @@ function tokens(text: string): string[] {
       .toLowerCase()
       .replace(/\busb[\s-]*c\b/g, "usbc")
       .replace(/\b(\d+)\s+(w|mah|ft|gb)\b/g, "$1$2")
+      .replace(/\bpresses\b/g, "press")
       .replace(
-        /\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder)s\b/g,
+        /\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/g,
         "$1",
       )
       .replace(/\b(burr|brew) grinder\b/g, "$1 coffee grinder")
@@ -73,6 +94,11 @@ function tokens(text: string): string[] {
       .replace(/\brobotic\b/g, "robot")
       .match(/[\p{L}\p{N}]+(?:\.\d+)?/gu) ?? []
   );
+}
+
+export function matchesStoreCategory(title: string, category: StoreCategory) {
+  const words = tokens(title);
+  return tokens(category).every((word) => words.includes(word));
 }
 
 export function storeCategory(terms: string) {
@@ -83,12 +109,65 @@ export function storeCategory(terms: string) {
   );
 }
 
+const matchingFillers = new Set([
+  "best",
+  "top",
+  "good",
+  "great",
+  "recommended",
+  "cheap",
+  "cheaper",
+  "cheapest",
+  "affordable",
+  "inexpensive",
+  "budget",
+  "deal",
+  "option",
+  "only",
+  "show",
+  "first",
+  "lowest",
+  "price",
+  "buy",
+  "purchase",
+  "online",
+  "please",
+  "looking",
+  "find",
+  "for",
+  "with",
+  "and",
+  "the",
+  "a",
+  "an",
+  "me",
+  "my",
+  "need",
+  "want",
+  "under",
+  "below",
+  "less",
+  "than",
+  "up",
+  "to",
+  "delivered",
+  "shipping",
+  "shipped",
+  "via",
+  "forwarded",
+  "from",
+  "in",
+  "of",
+  "is",
+  "are",
+]);
+
 export function matchingStoreLinks(
   rows: WebLink[],
   terms: string,
   lowest = false,
 ) {
-  const requested = tokens(terms);
+  const requested = tokens(terms).filter((word) => !matchingFillers.has(word));
   return rows
     .filter((row) => {
       const brand =

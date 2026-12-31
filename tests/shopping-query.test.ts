@@ -47,6 +47,29 @@ it("keeps price and delivery requirements separate from the model", () => {
   ).toContain("MikroTik hAP ax³");
   expect(searchCatalog("under $600")).toEqual([]);
 });
+it("removes shopping modifiers while keeping budgets and delivery", () => {
+  expect(
+    shoppingQuery(
+      "Show me the best wireless headphones under $150 delivered to Thailand",
+    ),
+  ).toEqual({
+    terms: "wireless headphones",
+    budget: "under $150",
+    delivery: "delivered to Thailand",
+  });
+  expect(
+    shoppingQuery("Find me a good coffee maker no more than $100"),
+  ).toEqual({
+    terms: "coffee maker",
+    budget: "no more than $100",
+    delivery: "",
+  });
+  expect(shoppingQuery("budget of $80 USB-C hub")).toMatchObject({
+    terms: "USB-C hub",
+    budget: "budget of $80",
+  });
+  expect(shoppingQuery("within $90 air fryers").budget).toBe("within $90");
+});
 it("matches superscripts and protects plus variants", () => {
   expect(searchCatalog("MikroTik CRS326 24S 2Q RM").map((p) => p.id)).toEqual([
     "mikrotik-crs326-24s",

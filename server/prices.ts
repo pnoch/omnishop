@@ -1,7 +1,7 @@
 import { getParserByDistributorId } from "../lib/scrapers/registry";
 import { storeSource } from "../shared/store-search";
 import { storeSnapshot } from "../lib/store-product";
-import { searchStores } from "./store-search";
+import { fetchStoreDetail, searchStores } from "./store-search";
 import { createSemaphore } from "../lib/concurrency";
 import {
   createMemoryBreakerStore,
@@ -75,6 +75,7 @@ function cacheKey(distributorId: string, modelNumber: string): string {
 async function refreshPrice(
   distributorId: string,
   modelNumber: string,
+  urlHint?: string,
 ): Promise<RefreshOutcome> {
   try {
     let snapshot: PriceSnapshot;
@@ -82,7 +83,15 @@ async function refreshPrice(
       const source = storeSource(modelNumber);
       if (source?.distributorId !== distributorId) return "unsupported";
       const matches = (await searchStores(source.category)).filter(item => item.store?.trackingKey === modelNumber);
-      const quote = matches.length === 1 && storeSnapshot(matches[0]);
+      let quote = matches.length === 1 ? storeSnapshot(matches[0]) : null;
+      if (!quote) {
+        const cached = await getCachedPrice(distributorId, modelNumber);
+        const hints = [...new Set([urlHint, cached?.url].filter((v): v is string => !!v))];
+        for (const hint of hints) {
+          quote = await fetchStoreDetail(modelNumber, hint);
+          if (quote) break;
+        }
+      }
       if (!quote) return "noMatch";
       snapshot = quote;
     } else {
@@ -126,6 +135,7 @@ async function refreshPrice(
 function refreshSingleFlight(
   distributorId: string,
   modelNumber: string,
+  urlHint?: string,
 ): Promise<RefreshOutcome> {
   const key = cacheKey(distributorId, modelNumber);
   const existing = inFlight.get(key);
@@ -134,7 +144,7 @@ function refreshSingleFlight(
   const promise = acquireScrapeSlot()
     .then(() => {
       acquired = true;
-      return refreshPrice(distributorId, modelNumber);
+      return refreshPrice(distributorId, modelNumber, urlHint);
     })
     .finally(() => {
       // Only release a slot that was actually acquired: acquireScrapeSlot can
@@ -150,6 +160,7 @@ function refreshSingleFlight(
 export async function getPrice(
   distributorId: string,
   modelNumber: string,
+  urlHint?: string,
 ): Promise<ServerPriceResult> {
   const retail = modelNumber.startsWith("retail-") || distributorId.startsWith("retail-");
   if (retail && storeSource(modelNumber)?.distributorId !== distributorId) return { snapshot: null, history: [] };
@@ -162,7 +173,7 @@ export async function getPrice(
     cached.fetchedAt <= Date.now() &&
     Date.now() - cached.fetchedAt < PRICE_TTL_MS;
   if (retail && !fresh) {
-    const outcome = await refreshSingleFlight(distributorId, modelNumber).catch(() => "error");
+    const outcome = await refreshSingleFlight(distributorId, modelNumber, urlHint).catch(() => "error");
     if (outcome !== "refreshed") return {snapshot:null, history};
     return {snapshot:await getCachedPrice(distributorId, modelNumber), history:await getHistory(distributorId, modelNumber)};
   }

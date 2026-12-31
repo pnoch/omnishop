@@ -52,7 +52,11 @@ function createAuthedContext(userId = 7): TrpcContext {
       updatedAt: new Date(),
       lastSignedIn: new Date(),
     } as TrpcContext["user"],
-    req: { protocol: "https", hostname: "localhost", headers: {} } as TrpcContext["req"],
+    req: {
+      protocol: "https",
+      hostname: "localhost",
+      headers: {},
+    } as TrpcContext["req"],
     res: {
       clearCookie: (_name: string, _options: Record<string, unknown>) => {},
     } as TrpcContext["res"],
@@ -110,6 +114,23 @@ describe("prices router", () => {
       modelNumber: "CRS804",
     });
     expect(result).toEqual({ snapshot: null, history: [] });
+  });
+
+  it("forwards an optional retailer URL hint", async () => {
+    mockedGetPrice.mockResolvedValue({ snapshot: null, history: [] });
+    const caller = appRouter.createCaller(createPublicContext());
+    const modelNumber = "retail-jlab-headphones-987654321";
+    const url = "https://www.jlab.com/products/wireless";
+    await caller.prices.get({
+      distributorId: "retail-jlab",
+      modelNumber,
+      url,
+    });
+    expect(mockedGetPrice).toHaveBeenCalledWith(
+      "retail-jlab",
+      modelNumber,
+      url,
+    );
   });
 
   it("works without authentication (public procedure)", async () => {
@@ -182,7 +203,10 @@ describe("prices.uploadHistory validation", () => {
         distributorId: "server2u-my",
         modelNumber: "CRS804-4DDQ-hRM",
         points: [
-          { ...validPoint, date: new Date(Date.now() + 2 * 3_600_000).toISOString() },
+          {
+            ...validPoint,
+            date: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+          },
         ],
       }),
     ).rejects.toThrow();
@@ -194,7 +218,10 @@ describe("prices.uploadHistory validation", () => {
         distributorId: "server2u-my",
         modelNumber: "CRS804-4DDQ-hRM",
         points: [
-          { ...validPoint, date: new Date(Date.now() + 10 * 60_000).toISOString() },
+          {
+            ...validPoint,
+            date: new Date(Date.now() + 10 * 60_000).toISOString(),
+          },
         ],
       }),
     ).resolves.toEqual({ accepted: 1 });

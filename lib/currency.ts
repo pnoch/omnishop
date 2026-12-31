@@ -103,3 +103,18 @@ export function getBestPrice(
   });
   return best ? { price: best.price, currency: displayCurrency } : null;
 }
+
+// Display-only fallback: an orderable price wins, otherwise show a known
+// listing price while availability is unknown or sold out.
+export function getDisplayPrice(
+  listings: { price: number; currency: string; stockStatus: string }[],
+  displayCurrency: string,
+): { price: number; currency: string } | null {
+  const best = getBestPrice(listings, displayCurrency);
+  if (best) return best;
+  const fallback = selectBestListing(listings, {
+    currency: displayCurrency,
+    stock: "any",
+  });
+  return fallback ? { price: fallback.price, currency: displayCurrency } : null;
+}

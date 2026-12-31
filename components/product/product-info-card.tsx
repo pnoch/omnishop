@@ -10,7 +10,7 @@ import {
 import { useColors } from "@/hooks/use-colors";
 import { DistributorListing } from "@/lib/types";
 import { formatPrice } from "@shared/currency";
-import { convertPrice, getBestPrice, selectBestListing } from "@/lib/currency";
+import { convertPrice, getDisplayPrice, selectBestListing } from "@/lib/currency";
 import {
   formatLastRefreshed,
   getLastRefreshedColor,
@@ -89,7 +89,7 @@ export function ProductInfoCard({
   );
 
   const bestPriceDisplay = useMemo(() => {
-    const best = getBestPrice(visibleListings, displayCurrency);
+    const best = getDisplayPrice(visibleListings, displayCurrency);
     return best
       ? formatPrice(best.price, displayCurrency)
       : "Price unavailable";

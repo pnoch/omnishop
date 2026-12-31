@@ -16,11 +16,15 @@ const TIMEOUT_MS = 4000;
 async function fetchServerPriceDirect(
   distributorId: string,
   modelNumber: string,
+  url?: string,
 ): Promise<ServerPriceResult | null> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) return null;
+  const payload = url
+    ? { distributorId, modelNumber, url }
+    : { distributorId, modelNumber };
   const input = encodeURIComponent(
-    JSON.stringify({ "0": { json: { distributorId, modelNumber } } }),
+    JSON.stringify({ "0": { json: payload } }),
   );
   const { html, status } = await backgroundFetch(
     `${baseUrl}/api/trpc/prices.get?batch=1&input=${input}`,
@@ -51,16 +55,21 @@ async function fetchServerPriceDirect(
 export async function fetchServerPrice(
   distributorId: string,
   modelNumber: string,
+  url?: string,
 ): Promise<ServerPriceResult | null> {
   try {
     if (getBackgroundAppState() === "background") {
-      return await fetchServerPriceDirect(distributorId, modelNumber);
+      return await fetchServerPriceDirect(distributorId, modelNumber, url);
     }
     const client = createTRPCClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await Promise.race([
-        client.prices.get.query({ distributorId, modelNumber }),
+        client.prices.get.query(
+          url
+            ? { distributorId, modelNumber, url }
+            : { distributorId, modelNumber },
+        ),
         new Promise<null>((resolve) => {
           timer = setTimeout(() => resolve(null), TIMEOUT_MS);
         }),

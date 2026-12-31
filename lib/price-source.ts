@@ -59,11 +59,15 @@ export async function scrapePriceOnDevice(
 export async function resolvePrice(
   distributorId: string,
   modelNumber: string,
+  url?: string,
 ): Promise<ResolvedPrice | null> {
   if (isMarketplaceKey(modelNumber)) return null;
   let server: ServerPriceResult | null = null;
   if (isServerConfigured()) {
-    server = await fetchServerPrice(distributorId, modelNumber);
+    server =
+      modelNumber.startsWith("retail-") && url
+        ? await fetchServerPrice(distributorId, modelNumber, url)
+        : await fetchServerPrice(distributorId, modelNumber);
     // A fresh server snapshot is authoritative.
     if (server && isFreshPriceSnapshot(server.snapshot)) {
       return { ...server, source: "server" };

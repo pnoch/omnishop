@@ -1,8 +1,15 @@
 import { expect, it, vi } from "vitest";
 import { shoppingPhoto } from "../lib/shopping-photos";
 import { findBestDeal } from "../lib/best-deal";
-import { createStoreSearch } from "../server/store-search";
-import { storeCategory, matchingStoreLinks } from "../shared/store-search";
+import {
+  createStoreSearch,
+  createStoreDetailLookup,
+} from "../server/store-search";
+import {
+  storeCategory,
+  matchingStoreLinks,
+  storeHosts,
+} from "../shared/store-search";
 
 it("reuses only a validated store thumbnail in Saved and detail", () => {
   const key = "retail-baseus-usb-c-cable-1234567890123";
@@ -34,6 +41,43 @@ it("routes additional retail searches and preserves exact retailer product ident
   expect(item.store?.trackingKey).toBe(
     "retail-baseus-usb-c-cable-1234567890123",
   );
+});
+it.each([
+  ["wireless keyboards", "wireless keyboard"],
+  ["USB C adapters", "USB-C adapter"],
+  ["french presses", "french press"],
+  ["drip kettles", "drip kettle"],
+  ["pour over", "pour over"],
+  ["gaming headsets", "gaming headset"],
+  ["microphones", "microphone"],
+  ["pressure cookers", "pressure cooker"],
+  ["cordless vacuums", "cordless vacuum"],
+  ["monitor stands", "monitor stand"],
+])("routes expanded retail category %s", (query, category) => {
+  expect(storeCategory(query)).toBe(category);
+});
+it("matches the requested category even when a title fits another category", async () => {
+  const keyboard = {
+    ...row,
+    id: 8888888888888,
+    title: "Keychron K8 Wireless Mechanical Keyboard",
+    handle: "wireless-keyboard",
+    price_min: "59.99",
+    price_max: "82.49",
+    image: undefined,
+  };
+  const links = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "www.keychron.com"
+      ? response([keyboard])
+      : new Response(null, { status: 503 }),
+  )("wireless keyboard");
+  expect(links).toHaveLength(1);
+  expect(links[0]?.store?.trackingKey).toBe(
+    "retail-keychron-wireless-keyboard-8888888888888",
+  );
+  expect(storeHosts["USB-C cable"]).toContain("www.nativeunion.com");
+  expect(storeHosts["wireless charger"]).toContain("satechi.net");
+  expect(storeHosts["electric kettle"]).toContain("cosori.com");
 });
 it("saves only validated prices and never assumes the cheapest variant is available", async () => {
   const [item] = await createStoreSearch(async () => response([row]))(
@@ -98,7 +142,7 @@ it("shares concurrent lookups, fixes the origin and skips malformed records and 
     store: { available: true, usd: { min: 12, max: 18.5 } },
   });
   expect(await search("USB-C cable")).toEqual(a);
-  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher).toHaveBeenCalledTimes(storeHosts["USB-C cable"].length);
 });
 it("suppresses unconfirmed currency, non-Shopify images and invalid price ranges", async () => {
   for (const currency of ["THB", "USD"]) {
@@ -128,8 +172,72 @@ it("matches variants literally, including wattage, without sending user text to 
   const items = await createStoreSearch(async () => response([row]))(
     "USB-C cable",
   );
-  expect(matchingStoreLinks(items, "100W USB C cable")).toHaveLength(2);
+  expect(matchingStoreLinks(items, "100W USB C cable")).toHaveLength(
+    items.length,
+  );
   expect(matchingStoreLinks(items, "10W USB-C cable")).toHaveLength(0);
+  expect(matchingStoreLinks(items, "best 100W USB-C cable")).toHaveLength(
+    items.length,
+  );
+  expect(
+    matchingStoreLinks(items, "only show cheaper 10W cables"),
+  ).toHaveLength(0);
+  expect(
+    matchingStoreLinks(items, "only show cheaper 100W cables"),
+  ).toHaveLength(items.length);
+});
+it("reads product-page fallback only for the same product and confirmed USD", async () => {
+  const model = "retail-jlab-headphones-987654321";
+  const url = "https://www.jlab.com/products/wireless";
+  const detail = {
+    id: 987654321,
+    title: "Wireless Headphones",
+    handle: "wireless",
+    available: false,
+    price_min: 2400,
+    price_max: 2400,
+  };
+  let fetched = "";
+  const lookup = createStoreDetailLookup(async (target) => {
+    fetched = target;
+    return Response.json(detail, {
+      headers: { "Set-Cookie": "cart_currency=USD; path=/" },
+    });
+  });
+  expect(await lookup(model, url)).toMatchObject({
+    price: 24,
+    currency: "USD",
+    stockStatus: "out_of_stock",
+    url,
+  });
+  expect(fetched).toBe(`${url}.js`);
+  for (const [hint, body, currency] of [
+    [url, { ...detail, id: 987654322 }, "USD"],
+    [url, detail, "EUR"],
+    ["https://evil.example/products/wireless", detail, "USD"],
+  ] as const) {
+    const bad = createStoreDetailLookup(async () =>
+      Response.json(body, {
+        headers: { "Set-Cookie": `cart_currency=${currency}; path=/` },
+      }),
+    );
+    expect(await bad(model, hint)).toBeNull();
+  }
+  const rejected = vi.fn(async () => new Response(null, { status: 429 }));
+  expect(await createStoreDetailLookup(rejected)(model, url)).toBeNull();
+  expect(rejected).toHaveBeenCalledTimes(1);
+  const blocked = vi.fn(async () =>
+    Response.json(detail, {
+      headers: { "Set-Cookie": "cart_currency=USD; path=/" },
+    }),
+  );
+  expect(
+    await createStoreDetailLookup(blocked)(
+      model,
+      "https://evil.example/products/wireless",
+    ),
+  ).toBeNull();
+  expect(blocked).not.toHaveBeenCalled();
 });
 it("ranks the cheapest available item across the full feed before limiting results", () => {
   const rows = [3, 9, 5, 7, 6, 4, 2, 1].map((min) => ({

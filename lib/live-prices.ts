@@ -169,7 +169,7 @@ export function deriveListingQueries(
   return listings.map((listing) => ({
     enabled: !("priceSource" in listing && listing.priceSource === "manual") && !isMarketplaceKey(modelNumber),
     queryKey: ["price", listing.distributorId, modelNumber] as const,
-    queryFn: () => resolvePrice(listing.distributorId, modelNumber),
+    queryFn: () => resolvePrice(listing.distributorId, modelNumber, listing.url),
     staleTime: PRICE_STALE_TIME_MS,
     retry: 1,
   }));

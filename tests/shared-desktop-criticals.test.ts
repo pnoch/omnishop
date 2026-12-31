@@ -17,7 +17,9 @@ describe("shared/desktop release blockers", () => {
     for (const file of livePages) {
       const text = await readFile(file, "utf8");
       const libImport = /import\s*{([^}]*)}[^;]*@\/lib\/currency/.exec(text);
-      expect(libImport?.[1] ?? "").toMatch(/convertPrice|getBestPrice/);
+      expect(libImport?.[1] ?? "").toMatch(
+        /convertPrice|getBestPrice|getDisplayPrice/,
+      );
     }
     for (const file of [
       "desktop/src/pages/Rates.tsx",

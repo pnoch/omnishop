@@ -41,6 +41,18 @@ const settings = {
     },
   },
 };
+it.each([
+  ["wireless headphones, cheapest first", "wireless headphones"],
+  ["wireless headphones only show cheaper ones", "wireless headphones"],
+  ["wireless headphones sort by price", "wireless headphones"],
+  ["wireless headphones lowest price", "wireless headphones"],
+])("turns price follow-ups into a price sort for %s", (query, terms) => {
+  expect(searchTerms(query)).toMatchObject({
+    terms,
+    priceSensitive: true,
+    deliveredSort: false,
+  });
+});
 it("uses only a complete Singapore route to the saved destination, even with free direct shipping", () => {
   const request = searchTerms(
     "MikroTik CRS326 Under ฿20000 delivered via Singapore",

@@ -31,6 +31,12 @@ it("shows the saved product photo, availability and missing price on narrow scre
   fireEvent.click(screen.getByLabelText("Delete product"));
   expect(onDelete).toHaveBeenCalledOnce();
 });
+it("keeps a saved product's starting price visible when availability is unknown", () => {
+  render(<ProductCard product={{id:"retail-keychron-wireless-keyboard-1", name:"Keyboard", modelNumber:"retail-keychron-wireless-keyboard-1", brand:"keychron.com", description:"", category:"wireless keyboard", addedAt:"2026-01-01", isWatched:true, listings:[{distributorId:"retail-keychron", productId:"retail-keychron-wireless-keyboard-1", price:59.99, currency:"USD", stockStatus:"unknown", url:"https://www.keychron.com/products/k", lastChecked:"2026-01-01T00:00:00.000Z", priceHistory:[]}]}} displayCurrency="USD" onPress={vi.fn()} onDelete={vi.fn()} onTagPress={vi.fn()} tagDefinitions={{}}/>);
+  expect(screen.getByText("$59.99")).toBeTruthy();
+  expect(screen.getByText(/No data/i)).toBeTruthy();
+  expect(screen.queryByText("No price")).toBeNull();
+});
 
 it("keeps the saved list compact until the shopper opens tools or sorting", () => {
   const plan = vi.fn();

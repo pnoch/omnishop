@@ -84,4 +84,6 @@ it("compares only explicit budgets and compatible destinations", () => {
     comparisonSettings({ shipToCountry: "TH" }, "delivered to Thailand")
       .shipToCountry,
   ).toBe("TH");
+  expect(budgetLabel("no more than USD 100", 100, "USD")).toBe("Within budget");
+  expect(budgetLabel("budget of USD 100", 101, "USD")).toBe("Over budget");
 });

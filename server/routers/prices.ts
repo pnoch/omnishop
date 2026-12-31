@@ -13,11 +13,14 @@ export const pricesRouter = router({
       z.object({
         distributorId: z.string().min(1).max(64),
         modelNumber: z.string().min(1).max(128),
+        url: z.string().min(1).max(2048).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
       checkRateLimit(ctx, "prices.get", 60, 60_000);
-      return getPrice(input.distributorId, input.modelNumber);
+      return input.url
+        ? getPrice(input.distributorId, input.modelNumber, input.url)
+        : getPrice(input.distributorId, input.modelNumber);
     }),
   uploadHistory: protectedProcedure
     .input(
