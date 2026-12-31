@@ -5,6 +5,7 @@ import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
 import type { useSearchScreen } from "@/hooks/use-search-screen";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { Heading } from "@/components/ui/heading";
 import { TagFilterRow } from "@/components/tag-filter-row";
 import { RecentSearches } from "./recent-searches";
 import { PillFilterRow } from "./pill-filter-row";
@@ -117,6 +118,20 @@ export function SearchListHeader({
   const count = catalog.sortedResults.length;
   return (
     <View style={{ gap: 6 }}>
+      {browse && (
+        <Heading
+          level={1}
+          style={{
+            marginHorizontal: 16,
+            marginTop: 8,
+            color: c.foreground,
+            fontWeight: "800",
+            fontSize: 26,
+          }}
+        >
+          Browse products
+        </Heading>
+      )}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
