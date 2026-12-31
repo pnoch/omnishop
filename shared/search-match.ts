@@ -20,6 +20,7 @@ const unitPatterns: [RegExp, string][] = [
   [/\buninterruptible\s+power\s+suppl(?:y|ies)\b/gi, "ups"],
   [/\bpower[\s-]*banks?\b/gi, "powerbank"],
   [/\b(?:long|good|great|large|big)\s+battery(?:\s+life)?\b/gi, "battery"],
+  [/\bcoffee\s+mills?\b/gi, "coffee grinder"],
   [/\bwi[\s-]?fi(?:\s*(\d+e?))?\b/gi, "wifi$1"],
   [
     /\b(?:noise[\s-]*cancel(?:l)?ing|active noise cancel(?:l)?ing|anc)\b/gi,

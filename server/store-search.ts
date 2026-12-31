@@ -95,9 +95,10 @@ async function lookup(
       parsed.data;
     if (
       !matchesStoreCategory(title, category) ||
-      /\b(?:replacement|clips?|filters?|bags?|brushes|spare|accessories|cases?|covers?|for use with|compatible with)\b/i.test(
+      /\b(?:replacement|clips?|filters?|bags?|brushes|spare|accessories|cases?|covers?|lanyards?|straps?|for use with|compatible with)\b/i.test(
         title,
-      )
+      ) ||
+      /\b(?:tray|rack)\s*$/i.test(title)
     )
       continue;
     const min = price.safeParse(price_min),

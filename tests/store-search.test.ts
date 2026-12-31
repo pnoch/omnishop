@@ -76,6 +76,23 @@ it("accepts charging pads as wireless chargers without changing the requested ca
     "retail-satechi-wireless-charger-7777777777777",
   );
 });
+it("routes added categories and expands verified allowlisted stores", () => {
+  expect(storeCategory("USB-C charger")).toBe("USB-C charger");
+  expect(storeCategory("fast USB C charger")).toBe("USB-C charger");
+  expect(storeCategory("coffee scale")).toBe("coffee scale");
+  expect(storeCategory("coffee mill")).toBe("coffee grinder");
+  expect(storeCategory("food dehydrator")).toBe("food dehydrator");
+  expect(storeHosts["wireless keyboard"]).toContain("satechi.net");
+  expect(storeHosts["wireless mouse"]).toContain("satechi.net");
+  expect(storeHosts["USB-C hub"]).toContain("www.baseus.com");
+  expect(storeHosts["docking station"]).toContain("www.baseus.com");
+  expect(storeHosts["docking station"]).toContain("satechi.net");
+  expect(storeHosts["USB-C charger"]).toContain("www.spigen.com");
+  expect(storeHosts["wireless charger"]).toContain("www.spigen.com");
+  expect(storeHosts["coffee grinder"]).toContain("www.hario-usa.com");
+  expect(storeHosts["pour over"]).toContain("fellowproducts.com");
+  expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
+});
 it("matches the requested category even when a title fits another category", async () => {
   const keyboard = {
     ...row,
@@ -147,6 +164,8 @@ it("shares concurrent lookups, fixes the origin and skips malformed records and 
       row,
       { ...row, handle: "../bad" },
       { ...row, handle: "clip", title: "Clips for USB-C cable" },
+      { ...row, handle: "tray", title: "USB-C Cable Tray" },
+      { ...row, handle: "rack", title: "USB-C Cable Rack" },
       row,
     ]);
   });
