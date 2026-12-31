@@ -220,6 +220,20 @@ it("shows a direct seller link, full variant range and sold-out label", async ()
   expect(screen.getByText("Saved detail")).toBeVisible();
   expect(api.add).toHaveBeenCalledTimes(1);
 });
+it("merges a constraint-only follow-up into the previous desktop search", () => {
+  render(
+    <MemoryRouter initialEntries={["/search?q=wireless%20headphones"]}>
+      <Routes>
+        <Route path="/search" element={<Search />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const input = screen.getByLabelText("Search products");
+  expect(input).toHaveValue("wireless headphones");
+  fireEvent.change(input, { target: { value: "under $150" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(input).toHaveValue("wireless headphones under $150");
+});
 it("selects and tracks an exact retailer variant on desktop", async () => {
   api.add.mockClear();
   render(

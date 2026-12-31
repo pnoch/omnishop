@@ -98,6 +98,40 @@ export function shoppingQuery(input: string) {
   };
 }
 
+export function mergeFollowUp(previous: string, next: string) {
+  const previousQuery = shoppingQuery(previous);
+  const trimmed = next.trim();
+  if (!previousQuery.terms || !trimmed) return null;
+  const follow = shoppingQuery(trimmed);
+  const conditionOnly = /^(?:used|refurbished)(?:\s+only)?$/i.test(trimmed);
+  const constrained = !!(
+    follow.budget ||
+    follow.delivery ||
+    follow.sort ||
+    follow.stockOnly
+  );
+  if ((follow.terms && !conditionOnly) || (!constrained && !conditionOnly))
+    return null;
+  const conditionPattern = /\b(?:used|refurbished)(?:\s+only)?\b/gi;
+  const previousCondition =
+    previousQuery.terms.match(/\b(?:used|refurbished)(?:\s+only)?\b/i)?.[0] ??
+    "";
+  const terms = clean(previousQuery.terms.replace(conditionPattern, " "));
+  const condition = conditionOnly ? trimmed : previousCondition;
+  return clean(
+    [
+      terms,
+      condition,
+      follow.sort || previousQuery.sort || "",
+      follow.budget || previousQuery.budget || "",
+      follow.delivery || previousQuery.delivery || "",
+      follow.stockOnly || previousQuery.stockOnly ? "in stock only" : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
 export function constraintNotice({
   budget,
   delivery,

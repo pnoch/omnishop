@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { UsedPartsSearch } from "@/components/search/used-parts-search";
 import { ProductGroupRow, StoreLinks } from "@/components/search/product-group";
 import { useGroupedSearch, type SearchApi } from "@/hooks/use-grouped-search";
@@ -19,6 +19,7 @@ import {
 import { useStoreAction } from "@/components/search/use-store-action";
 import {
   constraintNotice,
+  mergeFollowUp,
   type PartsIntent,
   shoppingQuery,
 } from "@shared/shopping-query";
@@ -105,6 +106,7 @@ function SearchContent({
   const [parts, setParts] = useState(false);
   const [rrrPrefill, setRrrPrefill] = useState<RrrSearchListing | null>(null);
   const colors = useColors();
+  const lastQuery = useRef(initialQuery);
   const [submission, submit] = useState<{
     query: string;
     manual?: PartsIntent;
@@ -248,9 +250,13 @@ function SearchContent({
               query={query}
               onQueryChange={changeQuery}
               onSearchSubmit={() => {
-                void handleSearchSubmit();
+                const next =
+                  mergeFollowUp(lastQuery.current, query) ?? query.trim();
+                if (next !== query) setQuery(next);
+                lastQuery.current = next;
+                void handleSearchSubmit(next);
                 submit({
-                  query,
+                  query: next,
                   manual:
                     submission?.query === query ? submission.manual : undefined,
                 });
@@ -310,7 +316,10 @@ function SearchContent({
                   screen={screen}
                   search={grouped}
                   browse={browse}
-                  onSelectRecent={changeQuery}
+                  onSelectRecent={(value) => {
+                    lastQuery.current = value;
+                    changeQuery(value);
+                  }}
                   edit={() => setParts(true)}
                   backToCatalog={submitted && !!intent}
                   onParts={() =>

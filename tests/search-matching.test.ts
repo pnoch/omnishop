@@ -4,7 +4,10 @@ import {
   matchingStoreLinks,
   storeCategory,
 } from "../shared/store-search";
-import { shoppingQuery } from "../shared/src/shopping-query";
+import {
+  mergeFollowUp,
+  shoppingQuery,
+} from "../shared/src/shopping-query";
 import { budgetLabel } from "../lib/search-offers";
 
 it("normalizes capacities, speeds, refresh rates and screen sizes", () => {
@@ -129,6 +132,34 @@ it("adds spelling tolerance and unit normalization to direct store matching", ()
   expect(storeCategory("wireless keybords")).toBe("wireless keyboard");
 });
 
+it("merges constraint-only follow-ups into the previous search", () => {
+  expect(mergeFollowUp("wireless headphones", "under $150")).toBe(
+    "wireless headphones under $150",
+  );
+  expect(
+    mergeFollowUp("wireless headphones under $150", "in stock only"),
+  ).toBe("wireless headphones under $150 in stock only");
+  expect(
+    mergeFollowUp(
+      "wireless headphones under $200 delivered to Thailand",
+      "under $150",
+    ),
+  ).toBe("wireless headphones under $150 delivered to Thailand");
+  expect(mergeFollowUp("wireless headphones", "delivered via Singapore")).toBe(
+    "wireless headphones delivered via Singapore",
+  );
+  expect(mergeFollowUp("wireless headphones", "cheapest")).toBe(
+    "wireless headphones cheapest",
+  );
+  expect(
+    mergeFollowUp("2017 Volvo XC90 ERAD, used, delivered to Thailand", "used only"),
+  ).toBe("2017 Volvo XC90 ERAD used only delivered to Thailand");
+  expect(mergeFollowUp("2017 Volvo XC90 ERAD", "refurbished")).toBe(
+    "2017 Volvo XC90 ERAD refurbished",
+  );
+  expect(mergeFollowUp("wireless headphones", "gaming headphones")).toBeNull();
+  expect(mergeFollowUp("", "under $150")).toBeNull();
+});
 it("accepts explicit budgets in every supported currency and keeps ambiguous symbols unconfirmed", () => {
   expect(shoppingQuery("robot vacuum under AUD 500")).toMatchObject({
     terms: "robot vacuum",

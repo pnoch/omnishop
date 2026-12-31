@@ -85,12 +85,16 @@ export function useSearchScreen(initialQuery = "") {
     loadData,
   } = useSearchData();
 
-  const handleSearchSubmit = useCallback(async () => {
-    if (!query.trim()) return;
-    Keyboard.dismiss();
-    if (isMarketplaceInput(query)) setManualVisible(true);
-    setRecentSearches(await recordSearch(query));
-  }, [query]);
+  const handleSearchSubmit = useCallback(
+    async (submittedQuery?: string) => {
+      const text = (submittedQuery ?? query).trim();
+      if (!text) return;
+      Keyboard.dismiss();
+      if (isMarketplaceInput(text)) setManualVisible(true);
+      setRecentSearches(await recordSearch(text));
+    },
+    [query],
+  );
 
   const handleClearRecent = useCallback(async () => {
     await clearRecentSearches();

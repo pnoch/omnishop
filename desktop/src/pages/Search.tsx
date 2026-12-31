@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStoreAction } from "@/components/search/use-store-action";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { storage } from "../storage";
@@ -8,6 +8,7 @@ import { Tools, desktopSearch } from "../components/search/ProductGroup";
 import { useGroupedSearch } from "../../../hooks/use-grouped-search";
 import {
   constraintNotice,
+  mergeFollowUp,
   type PartsIntent,
   shoppingQuery,
 } from "@shared/shopping-query";
@@ -43,6 +44,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
     onDiscovered: (productId) => navigate(`/product/${productId}`),
   });
 
+  const lastQuery = useRef(initialQuery);
   const [submission, submit] = useState<
     | {
         query: string;
@@ -117,7 +119,10 @@ function SearchPage({ params }: { params: URLSearchParams }) {
             query={search.query}
             onQuery={changeQuery}
             recentSearches={search.recentSearches}
-            onRecent={changeQuery}
+            onRecent={(value) => {
+              lastQuery.current = value;
+              changeQuery(value);
+            }}
             onClearRecent={() => {
               localStorage.removeItem(RECENT_KEY);
               search.setRecentSearches([]);
@@ -126,9 +131,14 @@ function SearchPage({ params }: { params: URLSearchParams }) {
             onManualOpen={() => search.openManual(search.query)}
             inputRef={search.inputRef}
             onEnter={() => {
-              search.setRecentSearches(recordRecent(search.query));
+              const next =
+                mergeFollowUp(lastQuery.current, search.query) ??
+                search.query.trim();
+              if (next !== search.query) search.setQuery(next);
+              lastQuery.current = next;
+              search.setRecentSearches(recordRecent(next));
               submit({
-                query: search.query,
+                query: next,
                 manual: submitted ? submission?.manual : undefined,
               });
             }}
