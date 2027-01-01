@@ -84,6 +84,44 @@ it("loads every matching direct-store category for a combined query", async () =
     ),
   ).toEqual(["Wireless Keyboard", "Wireless Mouse"]);
 });
+it("keeps a known model and a second category in a combined query", async () => {
+  const stores = vi.fn(async () => [
+    {
+      title: "Keychron K8 Wireless Mechanical Keyboard",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/keychron-k8",
+      store: {
+        trackingKey: "retail-keychron-wireless-keyboard-1",
+        available: true,
+        usd: { min: 59.99, max: 59.99 },
+        fetchedAt: Date.now(),
+      },
+    },
+    {
+      title: "Keychron M3 Wireless Mouse",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/keychron-m3",
+      store: {
+        trackingKey: "retail-keychron-wireless-mouse-2",
+        available: true,
+        usd: { min: 39.99, max: 39.99 },
+        fetchedAt: Date.now(),
+      },
+    },
+  ]);
+  const api = { ...provider(), stores };
+  api.ebay.mockResolvedValue({ kind: "empty", source: "api" });
+  const h = renderHook(() =>
+    useGroupedSearch("Keychron K8 and wireless mouse", [], true, api),
+  );
+  await waitFor(() => expect(h.result.current.groups).toHaveLength(2));
+  expect(stores).toHaveBeenCalledWith(["wireless mouse"], ["keychron-k8"]);
+  expect(
+    h.result.current.groups.map((g) =>
+      g.kind === "link" ? g.item.title : g.kind,
+    ),
+  ).toEqual(["Keychron K8 Wireless Mechanical Keyboard", "Keychron M3 Wireless Mouse"]);
+});
 it("loads a known model retail feed when no category word is typed", async () => {
   const stores = vi.fn(async () => [
     {

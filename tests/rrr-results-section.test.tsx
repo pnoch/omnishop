@@ -84,6 +84,7 @@ const listing: RrrSearchListing = {
   sellerCountryName: "Sweden",
   fitment: "Volvo XC90 2018, 235kw, 1969cm3 B4204T35",
   partNumber: "36011534",
+  visibleNumbers: ["36011726"],
   warrantyDays: 365,
   availability: "instant",
 };
@@ -118,12 +119,34 @@ describe("RRR inline results", () => {
     expect(screen.getByText(/€949\.08/)).toBeTruthy();
     expect(screen.getByText(/Showing 1 of 77 offers/)).toBeTruthy();
     expect(screen.getByText(`Donor vehicle: ${listing.fitment}`)).toBeTruthy();
+    expect(
+      screen.getByText("OEM code matches search · Fitment unverified"),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {target:{value:"10"}});
     expect(screen.getByText("Delivered estimate: €959.08")).toBeTruthy();
     fireEvent.click(
       screen.getByLabelText(`Track RRR listing ${listing.title}`),
     );
     expect(track).toHaveBeenCalledWith({ ...listing, partSearch: "36011726" });
+  });
+
+  it("keeps listings without the searched code marked for checking", async () => {
+    state.fetch.mockResolvedValueOnce({
+      ...result,
+      listings: [
+        {
+          ...listing,
+          manufacturerNumber: "36011534",
+          visibleNumbers: ["99999999"],
+          partNumber: "36011534",
+        },
+      ],
+    });
+    render(<RrrResultsSection partNumber="36011726" onTrack={() => {}} />);
+    await flush();
+    expect(
+      screen.getByText("Check OEM code against search · Fitment unverified"),
+    ).toBeTruthy();
   });
 
   it("opens the individual RRR listing for inspection", async () => {

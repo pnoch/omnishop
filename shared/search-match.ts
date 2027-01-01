@@ -118,3 +118,43 @@ export function tokenMatchesAny(
     tokenMatchesField(token, field, allowPrefix),
   );
 }
+
+function codeBoundary(value: string, index: number) {
+  const char = value[index];
+  return !char || !/[a-z0-9]/i.test(char);
+}
+
+export function matchesPartCode(code: string, value: string) {
+  const parts = code.trim().match(/[a-z0-9]+/gi);
+  if (!parts?.length) return false;
+  const pattern = new RegExp(
+    parts
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("[\\s\\-./]*"),
+    "gi",
+  );
+  for (const match of value.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (start > 0) {
+      if (!codeBoundary(value, start - 1)) continue;
+      if (
+        /[-/]/.test(value[start - 1]!) &&
+        start > 1 &&
+        !codeBoundary(value, start - 2)
+      )
+        continue;
+    }
+    if (end < value.length) {
+      if (!codeBoundary(value, end)) continue;
+      if (
+        /[-/]/.test(value[end]!) &&
+        end + 1 < value.length &&
+        !codeBoundary(value, end + 1)
+      )
+        continue;
+    }
+    return true;
+  }
+  return false;
+}

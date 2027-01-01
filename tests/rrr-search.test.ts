@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { compareRrrOffers } from "../shared/rrr-search";
+import { compareRrrOffers, rrrCodeMatches } from "../shared/rrr-search";
 import {
   createRrrSearch,
   searchRrr,
@@ -152,6 +152,10 @@ describe("RRR used-parts search", () => {
         warrantyDays: 365,
       }),
     ]);
+    const listing = result.listings[0]!;
+    expect(rrrCodeMatches(listing, "36011534")).toBe(true);
+    expect(rrrCodeMatches(listing, "36011726")).toBe(true);
+    expect(rrrCodeMatches(listing, "3601172")).toBe(false);
   });
 
   it("returns empty for zero results and surfaces blocked or unreadable pages", () => {

@@ -47,6 +47,77 @@ function part(
     warrantyDays: null,
   };
 }
+it("keeps visible OEM code matches in the exact section", () => {
+  const visible = {
+    ...part("visible", "36011534"),
+    visibleNumbers: ["36011726"],
+    partNumber: "36011534",
+  };
+  const other = part("other", "99999999");
+  const groups = groupResults({ rrr: [other, visible], code: "36011726" });
+  expect(groups.map((group) => group.id)).toEqual([
+    JSON.stringify(["rrr", "", "36011534", "Used", ""]),
+    JSON.stringify(["rrr", "", "99999999", "Used", ""]),
+  ]);
+  expect(groups[0]?.kind === "parts" && groups[0].offers[0]?.itemId).toBe(
+    "visible",
+  );
+});
+
+it("keeps code-confirmed eBay offers ahead of possible matches", () => {
+  const ebay = [
+    {
+      itemId: "possible",
+      title: "Used lamp",
+      url: "https://www.ebay.com/itm/possible",
+      imageUrl: null,
+      price: null,
+      currency: null,
+      condition: null,
+      seller: null,
+      shipping: null,
+    },
+    {
+      itemId: "exact",
+      title: "Used lamp OEM 36011726",
+      url: "https://www.ebay.com/itm/exact",
+      imageUrl: null,
+      price: null,
+      currency: null,
+      condition: null,
+      seller: null,
+      shipping: null,
+    },
+  ];
+  const groups = groupResults({ ebay, code: "36011726" });
+  expect(
+    groups.map((group) => (group.kind === "ebay" ? group.item.itemId : "")),
+  ).toEqual(["exact", "possible"]);
+});
+
+it("labels code-confirmed RRR offers without claiming fitment", () => {
+  const group = groupResults({
+    rrr: [
+      {
+        ...part("visible", "36011534"),
+        visibleNumbers: ["36011726"],
+        partNumber: "36011534",
+      },
+    ],
+    code: "36011726",
+  })[0];
+  if (!group || group.kind !== "parts") throw Error("missing group");
+  const summary = groupSummary(group, {
+    home: { displayCurrency: "USD" },
+    budget: "",
+    costs: {},
+    code: "36011726",
+  });
+  expect(summary.summary).toContain("OEM code matches search");
+  expect(summary.summary).toContain("Fitment unverified");
+  expect(summary.rows[0]?.detail).toContain("OEM code matches search");
+});
+
 it("keeps unknown make, visible markings, leading zeroes and suffixes distinct", () => {
   const rrr = [
     part("a", "00123"),

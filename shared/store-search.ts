@@ -344,6 +344,70 @@ export function matchesStoreCategory(title: string, category: StoreCategory) {
   );
 }
 
+const storeAccessoryPattern =
+  /\b(?:replacement|clips?|filters?|bags?|brushes?|spare|accessories|cases?|covers?|lanyards?|straps?|shower\s*heads?|for use with|compatible with)\b/i;
+const storeAccessorySuffix =
+  /(?:,|\s)(?:removable\s+water\s+tank|water\s+tank|thermal\s+carafe\s*(?:\+|&|and)?\s*lid|carafe\s+lid|lid)\s*$/i;
+
+export function isStoreAccessoryTitle(title: string) {
+  return (
+    storeAccessoryPattern.test(title) ||
+    storeAccessorySuffix.test(title) ||
+    /\b(?:tray|rack)\s*$/i.test(title)
+  );
+}
+
+function storeMatchTitle(row: Pick<WebLink, "host" | "title">) {
+  return row.title
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .replace(
+      /\b(?:upgraded?\s+from|replaces?|compatible\s+with|for\s+use\s+with)\b.*$/i,
+      " ",
+    );
+}
+
+function storeBrand(row: Pick<WebLink, "host">) {
+  return (
+    row.host
+      .split(".")
+      .at(-2)
+      ?.replace(/products$/, "") ?? ""
+  );
+}
+
+function modelWords(row: Pick<WebLink, "host" | "title">) {
+  return tokens(`${storeBrand(row)} ${storeMatchTitle(row)}`);
+}
+
+function modelSequences(row: Pick<WebLink, "host" | "title">) {
+  const brand = storeBrand(row);
+  const base = brand.split("-")[0]!;
+  const brands = base && base !== brand ? [brand, base] : [brand];
+  return brands.map((name) => tokens(`${name} ${storeMatchTitle(row)}`));
+}
+
+function includesSequence(words: string[], term: string[]) {
+  if (!term.length) return false;
+  for (let start = 0; start <= words.length - term.length; start += 1)
+    if (
+      term.every((word, offset) =>
+        tokenMatchesAny(word, [words[start + offset]!]),
+      )
+    )
+      return true;
+  return false;
+}
+
+function containsModel(
+  sequences: string[][],
+  modelId: StoreModelId,
+) {
+  const terms = storeModels[modelId].terms.map((term) => tokens(term));
+  return sequences.some((words) =>
+    terms.some((term) => includesSequence(words, term)),
+  );
+}
+
 export function storeCategoriesFor(terms: string): StoreCategory[] {
   if (!webQuery(terms)) return [];
   const words = tokens(terms);
@@ -482,36 +546,56 @@ export function matchingStoreLinks(
   lowest = false,
   stockOnly = false,
   categories: readonly StoreCategory[] = [],
+  models: readonly StoreModelId[] = [],
 ) {
+  const request = storeSearchRequest(terms);
+  const selectedModels = models.length ? models : request.models;
+  const selectedCategories = categories.length
+    ? categories
+    : selectedModels.length
+      ? request.categories
+      : [];
   const requested = tokens(terms).filter((word) => !matchingFillers.has(word));
-  const categoryWords = new Set(categories.flatMap((category) => tokens(category)));
-  const extra = categories.length
-    ? requested.filter((word) => !categoryWords.has(word))
-    : requested;
+  const categoryWords = new Set(
+    selectedCategories.flatMap((category) => tokens(category)),
+  );
+  const requestedModelWords = new Set(
+    selectedModels.flatMap((id) =>
+      storeModels[id].terms.flatMap((term) => tokens(term)),
+    ),
+  );
+  const extra = requested.filter(
+    (word) => !categoryWords.has(word) && !requestedModelWords.has(word),
+  );
   return rows
     .filter((row) => {
       if (stockOnly && !row.store?.available) return false;
-      const brand =
-        row.host
-          .split(".")
-          .at(-2)
-          ?.replace(/products$/, "") ?? "";
-      const words = tokens(`${brand} ${row.title}`);
-      if (categories.length) {
+      if (isStoreAccessoryTitle(row.title)) return false;
+      const words = modelWords(row);
+      const sequences = modelSequences(row);
+      if (selectedCategories.length || selectedModels.length) {
         const rowCategory = row.store?.trackingKey
           ? storeSource(row.store.trackingKey)?.category
           : undefined;
-        const categoryMatches = rowCategory
-          ? categories.includes(rowCategory) &&
-            tokens(rowCategory).every((word) =>
-              tokenMatchesAny(word, words, false),
-            )
-          : categories.some((category) =>
-              tokens(category).every((word) =>
+        const categoryMatches = selectedCategories.some((category) =>
+          rowCategory
+            ? rowCategory === category &&
+              tokens(rowCategory).every((word) =>
+                tokenMatchesAny(word, words, false),
+              )
+            : tokens(category).every((word) =>
                 tokenMatchesAny(word, words, false),
               ),
-            );
-        if (!categoryMatches) return false;
+        );
+        const modelMatches = selectedModels.some((id) => {
+          const model = storeModels[id];
+          return (
+            row.host.replace(/^www\./, "") ===
+              model.host.replace(/^www\./, "") &&
+            containsModel(sequences, id)
+          );
+        });
+        if (!categoryMatches && !modelMatches) return false;
       }
       return extra.every((word) => tokenMatchesAny(word, words));
     })

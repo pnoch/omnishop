@@ -1,3 +1,5 @@
+import { matchesPartCode } from "./search-match";
+
 export const RRR_SEARCH_MAX = 60;
 
 export interface RrrSearchListing {
@@ -36,6 +38,14 @@ export type RrrSearchResult =
 
 export function rrrSearchUrl(partNumber: string): string {
   return `https://rrr.lt/en/search?q=${encodeURIComponent(partNumber.trim())}&exact=1`;
+}
+
+export function rrrCodeMatches(item: RrrSearchListing, code: string) {
+  return [
+    item.manufacturerNumber,
+    item.partNumber,
+    ...(item.visibleNumbers ?? []),
+  ].some((value) => !!value && matchesPartCode(code, value));
 }
 
 export function rrrCodes(item: RrrSearchListing) {

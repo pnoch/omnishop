@@ -37,7 +37,6 @@ import {
   type WebLink,
 } from "../shared/web-discovery";
 import {
-  storeModel,
   storeSearchRequest,
   matchingStoreLinks,
   type StoreCategory,
@@ -451,12 +450,6 @@ export function useGroupedSearch(
   ]
     .filter((o) => currentSearchOffer(o, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
-  const lookupCategories = [
-    ...new Set([
-      ...categories,
-      ...models.map((id) => storeModel(id).category),
-    ]),
-  ];
   const retail =
     (categoryKey || modelKey) && state.storeLinks
       ? matchingStoreLinks(
@@ -467,7 +460,8 @@ export function useGroupedSearch(
             !request.deliveredSort &&
             relevance,
           request.stockOnly,
-          lookupCategories,
+          categories,
+          models,
         )
       : [];
   const includesOverBudget =

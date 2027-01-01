@@ -23,7 +23,9 @@ import {
   EBAY_SEARCH_QUERY_MAX,
   type EbaySearchListing,
   type EbaySearchResult,
+  type PartMode,
 } from "@/shared/ebay-search";
+import { matchesPartCode } from "@/shared/search-match";
 import { ProductImageFallback } from "@/components/ui/product-image-fallback";
 
 function ListingThumbnail({
@@ -51,10 +53,12 @@ export function EbayResultsSection({
   query,
   onTrack,
   usedParts = false,
+  partMode,
 }: {
   query: string;
   onTrack: (listing: EbaySearchListing) => void;
   usedParts?: boolean;
+  partMode?: PartMode;
 }) {
   const colors = useColors();
   const [result, setResult] = useState<EbaySearchResult | null>(null);
@@ -317,6 +321,13 @@ export function EbayResultsSection({
                       {item.country ? ` · Item in ${item.country}` : ""}
                     </Text>
                   </TouchableOpacity>
+                  {usedParts && partMode === "oem" && (
+                    <Text style={{ color: colors.muted, fontSize: 12 }}>
+                      {matchesPartCode(trimmed, item.title)
+                        ? "OEM code in title · Fitment unverified"
+                        : "Possible match · Check OEM code"}
+                    </Text>
+                  )}
                   <Text style={{ color: colors.primaryText, paddingTop: 4 }}>
                     {item.price !== null && item.currency
                       ? formatPrice(item.price, item.currency)

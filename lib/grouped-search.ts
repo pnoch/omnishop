@@ -4,7 +4,8 @@ import {
   pricePreference,
 } from "../shared/src/shopping-query";
 import type { EbaySearchListing, PartCondition } from "../shared/ebay-search";
-import type { RrrSearchListing } from "../shared/rrr-search";
+import { rrrCodeMatches, type RrrSearchListing } from "../shared/rrr-search";
+import { matchesPartCode } from "../shared/search-match";
 import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import type { Product } from "./types";
 
@@ -100,9 +101,19 @@ export function groupResults({
     else
       parts.set(id, { kind: "parts", id, code: number, make, offers: [row] });
   }
-  const exact = (g: { code: string }) =>
-    !!code && g.code.toUpperCase() === code.trim().toUpperCase();
+  const exact = (g: { offers: RrrSearchListing[] }) =>
+    !!code && g.offers.some((offer) => rrrCodeMatches(offer, code));
+  const exactEbay: ProductGroup[] = [];
+  const possibleEbay: ProductGroup[] = [];
+  for (const item of ebay) {
+    const id = `ebay:${item.itemId}`;
+    if (!unique(id, item.url)) continue;
+    const group: ProductGroup = { kind: "ebay", id, item, offers: [] };
+    if (code && matchesPartCode(code, item.title)) exactEbay.push(group);
+    else possibleEbay.push(group);
+  }
   for (const group of parts.values()) if (exact(group)) groups.push(group);
+  groups.push(...exactEbay);
   for (const product of catalog) {
     const rows = offers.filter(
       (o) =>
@@ -113,11 +124,7 @@ export function groupResults({
     groups.push({ kind: "catalog", id: product.id, product, offers: rows });
   }
   for (const group of parts.values()) if (!exact(group)) groups.push(group);
-  for (const item of ebay) {
-    const id = `ebay:${item.itemId}`;
-    if (unique(id, item.url))
-      groups.push({ kind: "ebay", id, item, offers: [] });
-  }
+  groups.push(...possibleEbay);
   for (const item of links) {
     const id = `link:${item.url}`;
     if (unique(id, item.url))

@@ -20,6 +20,7 @@ import type {
 } from "../../../../shared/web-discovery";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
+import { matchesPartCode } from "../../../../shared/search-match";
 import type { EbaySearchListing } from "../../../../shared/ebay-search";
 import type { RrrSearchListing } from "../../../../shared/rrr-search";
 import { storage } from "../../storage";
@@ -381,7 +382,12 @@ export function GroupCard({
     const i = g.item;
     return (
       <article className={box}>
-        <p>eBay {i.market} · Possible match</p>
+        <p>
+          eBay {i.market} ·{" "}
+          {s.code && matchesPartCode(s.code, i.title)
+            ? "OEM code in title"
+            : "Possible match"}
+        </p>
         {i.matchedQuery && <p>Matched: {i.matchedQuery}</p>}
         <Link url={i.regionalUrl ?? i.url}>{i.title}</Link>
         <p>{listingPrice(i, s.home.displayCurrency)} before shipping</p>

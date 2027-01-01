@@ -58,6 +58,9 @@ it("reviews a used OEM offer before adding the manual listing", async () => {
   });
   fireEvent.click(screen.getByText("Search used parts"));
   fireEvent.click(await screen.findByText("Review listing"));
+  expect(
+    screen.getByText("Possible match · Check OEM code"),
+  ).toBeTruthy();
   expect(add).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Add to watchlist"));
   await waitFor(() =>
@@ -85,6 +88,9 @@ it("reviews an RRR offer and saves it with the EUR manual price", async () => {
   ).toBeTruthy();
   expect(
     screen.getByText(/Manufacturer: 36011534 · Visible: 36011726/),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("OEM code matches search · Fitment unverified"),
   ).toBeTruthy();
   fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {
     target: { value: "50,92" },

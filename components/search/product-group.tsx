@@ -8,6 +8,7 @@ import { storeSummary, webPrice } from "@/lib/search-offers";
 import { openListingUrl } from "@/lib/listing-utils";
 import { storeVariantLink } from "@/lib/store-product";
 import { storeIdentity } from "@/shared/store-search";
+import { matchesPartCode } from "@/shared/search-match";
 import { formatPrice } from "@shared/currency";
 import type { EbaySearchListing } from "@/shared/ebay-search";
 import type {
@@ -369,7 +370,12 @@ export function ProductGroupRow({
     const i = g.item;
     return (
       <View style={box}>
-        <Text style={muted}>eBay {i.market} · Possible match</Text>
+        <Text style={muted}>
+          eBay {i.market} ·{" "}
+          {s.code && matchesPartCode(s.code, i.title)
+            ? "OEM code in title"
+            : "Possible match"}
+        </Text>
         {i.matchedQuery && <Text style={muted}>Matched: {i.matchedQuery}</Text>}
         <Action
           label={`Open listing ${i.title}`}

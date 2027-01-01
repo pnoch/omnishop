@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { isPlausiblePrice } from "../shared/const";
 import {
+  isStoreAccessoryTitle,
   matchesStoreCategory,
+  matchingStoreLinks,
   storeHosts,
   storeIdentity,
   storeModels,
@@ -96,13 +98,7 @@ async function lookup(
     if (!parsed.success) continue;
     const { title, handle, image, available, price_min, price_max } =
       parsed.data;
-    if (
-      !matchesStoreCategory(title, category) ||
-      /\b(?:replacement|clips?|filters?|bags?|brushes|spare|accessories|cases?|covers?|lanyards?|straps?|for use with|compatible with)\b/i.test(
-        title,
-      ) ||
-      /\b(?:tray|rack)\s*$/i.test(title)
-    )
+    if (!matchesStoreCategory(title, category) || isStoreAccessoryTitle(title))
       continue;
     const min = price.safeParse(price_min),
       max = price.safeParse(price_max);
@@ -166,14 +162,21 @@ export function createStoreSearch(fetcher: Fetcher): StoreSearch {
       `category:${category}`,
       storeHosts[category].map((host) => ({ host, category, query: category })),
     )) as StoreSearch;
-  search.model = (modelId) => {
-    if (!Object.hasOwn(storeModels, modelId)) return Promise.resolve([]);
+  search.model = async (modelId) => {
+    if (!Object.hasOwn(storeModels, modelId)) return [];
     const model = storeModels[modelId];
-    if (!storeHosts[model.category].includes(model.host))
-      return Promise.resolve([]);
-    return run(`model:${modelId}`, [
+    if (!storeHosts[model.category].includes(model.host)) return [];
+    const rows = await run(`model:${modelId}`, [
       { host: model.host, category: model.category, query: model.query },
     ]);
+    return matchingStoreLinks(
+      rows,
+      model.terms[0]!,
+      false,
+      false,
+      [],
+      [modelId],
+    );
   };
   return search;
 }

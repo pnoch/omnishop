@@ -2,6 +2,7 @@ import type { GroupedSearch } from "../hooks/use-grouped-search";
 import type { ProductGroup } from "./grouped-search";
 import {
   compareRrrOffers,
+  rrrCodeMatches,
   rrrCodes,
   type RrrSearchListing,
 } from "../shared/rrr-search";
@@ -24,9 +25,11 @@ export function listingPrice(
 }
 export function groupSummary(
   group: Extract<ProductGroup, { kind: "parts" | "catalog" }>,
-  search: Pick<GroupedSearch, "home" | "budget" | "costs">,
+  search: Pick<GroupedSearch, "home" | "budget" | "costs"> & {
+    code?: string;
+  },
 ) {
-  const { home, budget, costs } = search;
+  const { home, budget, costs, code } = search;
   const currency = home.displayCurrency || "USD";
   if (group.kind === "parts") {
     const offers = compareRrrOffers(group.offers, costs, false).sort((a, b) => {
@@ -47,6 +50,10 @@ export function groupSummary(
         item.seller,
         item.sellerCountryName ?? item.sellerCountry,
         rrrCodes(item),
+        code &&
+          (rrrCodeMatches(item, code)
+            ? "OEM code matches search"
+            : "Check OEM code against search"),
         item.fitment && `Donor: ${item.fitment}`,
         item.warrantyDays && `${item.warrantyDays} day warranty`,
         item.availability === "instant"
@@ -61,12 +68,20 @@ export function groupSummary(
       return { item, detail, price: listingPrice(item, currency), amount };
     });
     const first = rows[0];
+    const matchesSearch =
+      !!code && group.offers.some((item) => rrrCodeMatches(item, code));
     return {
       kind: "parts" as const,
       title: group.code
         ? `${group.code} · ${group.make || "Make unconfirmed"}`
         : first.item.title,
-      summary: `RRR · Used · ${group.code ? "Fitment unverified" : "Possible match"} · ${first.amount !== null ? `Est. ${formatPrice(first.amount, "EUR")} to ${home.shipToCountry}` : `${first.price} before shipping`}`,
+      summary: `RRR · Used · ${
+        matchesSearch
+          ? "OEM code matches search · Fitment unverified"
+          : group.code
+            ? "Fitment unverified"
+            : "Possible match"
+      } · ${first.amount !== null ? `Est. ${formatPrice(first.amount, "EUR")} to ${home.shipToCountry}` : `${first.price} before shipping`}`,
       rows,
     };
   }

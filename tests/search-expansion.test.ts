@@ -3,6 +3,7 @@ import { searchCatalog } from "@shared/catalog";
 import { searchTerms } from "../lib/grouped-search";
 import { alternatePartsQueries, usedOffers } from "../shared/ebay-search";
 import { createEbaySearch } from "../server/ebay-search";
+import { matchesPartCode } from "../shared/search-match";
 
 it.each([
   "Cheap 24-port 10G switch delivered to Thailand",
@@ -21,6 +22,13 @@ it("recognizes ERAD synonyms while preserving qualifiers, make and exact codes",
   ).toContain("2017 Volvo XC90 ERAD");
   expect(alternatePartsQueries("2017 Toyota Camry ERAD")).toEqual([]);
   expect(searchTerms("OEM 36011726").terms).toBe("36011726");
+  expect(
+    matchesPartCode("81150 06B60", "Used lamp OEM 81150-06B60 tested"),
+  ).toBe(true);
+  expect(matchesPartCode("81150 06B60", "Used lamp 81150-06B60-A")).toBe(
+    false,
+  );
+  expect(matchesPartCode("36011726", "OEM 360117260")).toBe(false);
   expect(
     searchTerms("2017 Volvo XC90 ERAD, used only, delivered to Thailand"),
   ).toMatchObject({ terms: "2017 Volvo XC90 ERAD", condition: "used" });

@@ -98,6 +98,67 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["pour over"]).toContain("fellowproducts.com");
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
 });
+it("keeps accessory and comparison mentions out of exact model matches", async () => {
+  const aiden = [
+    "Aiden Precision Coffee Maker",
+    "Aiden Precision Coffee Maker Shower Head",
+    "Aiden Precision Coffee Maker, Thermal Carafe Lid",
+    "Aiden Precision Coffee Maker Thermal Carafe + Lid",
+    "Aiden Precision Coffee Maker Removable Water Tank",
+  ].map((title, index) => ({
+    ...row,
+    id: 1200000000000 + index,
+    title,
+    handle: `aiden-${index}`,
+  }));
+  const roborock = [
+    "Roborock S8 Robot Vacuum with Sonic Mop",
+    "Roborock Saros 10 Robot Vacuum (Upgraded from S8 MaxV Ultra)",
+  ].map((title, index) => ({
+    ...row,
+    id: 1300000000000 + index,
+    title,
+    handle: `roborock-${index}`,
+  }));
+  const fetcher = vi.fn(async (url: string) =>
+    response(new URL(url).hostname === "fellowproducts.com" ? aiden : roborock),
+  );
+  const search = createStoreSearch(fetcher);
+  expect((await search.model("fellow-aiden")).map((item) => item.title)).toEqual(
+    ["Aiden Precision Coffee Maker"],
+  );
+  expect((await search.model("roborock-s8")).map((item) => item.title)).toEqual(
+    ["Roborock S8 Robot Vacuum with Sonic Mop"],
+  );
+  const aidenLinks = aiden.map((item, index) => ({
+    title: item.title,
+    host: "fellowproducts.com",
+    url: `https://fellowproducts.com/products/aiden-${index}`,
+  }));
+  expect(
+    matchingStoreLinks(aidenLinks, "Fellow Aiden").map((item) => item.title),
+  ).toEqual(["Aiden Precision Coffee Maker"]);
+  const roborockLinks = roborock.map((item, index) => ({
+    title: item.title,
+    host: "us.roborock.com",
+    url: `https://us.roborock.com/products/roborock-${index}`,
+  }));
+  expect(
+    matchingStoreLinks(roborockLinks, "Roborock S8").map((item) => item.title),
+  ).toEqual(["Roborock S8 Robot Vacuum with Sonic Mop"]);
+  const jlabLinks = [
+    "Epic Air ANC True Wireless Earbuds",
+    "Epic Open Sport Air Conduction Wireless Earbuds",
+  ].map((title, index) => ({
+    title,
+    host: "www.jlab.com",
+    url: `https://www.jlab.com/products/epic-${index}`,
+  }));
+  expect(
+    matchingStoreLinks(jlabLinks, "JLab Epic Air").map((item) => item.title),
+  ).toEqual(["Epic Air ANC True Wireless Earbuds"]);
+});
+
 it("recognizes verified direct-store models without category words", async () => {
   expect(storeSearchRequest("Keychron K8")).toEqual({
     categories: [],

@@ -18,10 +18,12 @@ import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import {
   rrrSearchUrl,
   compareRrrOffers,
+  rrrCodeMatches,
   rrrCodes,
   type RrrSearchListing,
   type RrrSearchResult,
 } from "../../../../shared/rrr-search";
+import { matchesPartCode } from "../../../../shared/search-match";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { externalLinkHandler } from "../../lib/open-external";
 import { createTRPCClient } from "../../lib/trpc";
@@ -324,6 +326,11 @@ export function UsedParts({
                       : ""}
                     {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
                   </p>
+                  <p className="text-xs">
+                    {rrrCodeMatches(item, query)
+                      ? "OEM code matches search · Fitment unverified"
+                      : "Check OEM code against search · Fitment unverified"}
+                  </p>
                   {item.currency === "EUR" && (
                     <>
                       <label className="block text-sm">
@@ -436,6 +443,13 @@ export function UsedParts({
             >
               {item.title}
             </a>
+            {mode === "oem" && query && (
+              <p className="text-xs">
+                {matchesPartCode(query, item.title)
+                  ? "OEM code in title · Fitment unverified"
+                  : "Possible match · Check OEM code"}
+              </p>
+            )}
             <p>
               {item.market && `eBay ${item.market} · `}
               {item.country && `Item in ${item.country} · `}

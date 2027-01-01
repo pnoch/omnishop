@@ -160,6 +160,7 @@ export function UsedPartsSearch({
           key={`${mode}:${query}`}
           query={query}
           usedParts
+          partMode={mode}
           onTrack={onTrack}
         />
       )}

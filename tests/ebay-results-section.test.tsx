@@ -158,6 +158,38 @@ describe("eBay inline search", () => {
       expect.objectContaining({ partSearch: "Camry lamp" }),
     );
   });
+  it("labels OEM codes found in used-parts titles separately from possible matches", async () => {
+    state.fetch.mockResolvedValueOnce({
+      ...result,
+      listings: [
+        {
+          ...listing,
+          itemId: "exact",
+          title: "Lamp OEM 81150-06B60",
+          condition: "Used",
+        },
+        {
+          ...listing,
+          itemId: "possible",
+          title: "Lamp assembly",
+          condition: "Used",
+        },
+      ],
+    });
+    render(
+      <EbayResultsSection
+        query="81150 06B60"
+        usedParts
+        partMode="oem"
+        onTrack={() => {}}
+      />,
+    );
+    await debounce();
+    expect(
+      screen.getByText("OEM code in title · Fitment unverified"),
+    ).toBeTruthy();
+    expect(screen.getByText("Possible match · Check OEM code")).toBeTruthy();
+  });
   it("explains a missing backend without offering a pointless retry", async () => {
     state.fetch.mockResolvedValueOnce({
       kind: "unavailable",
