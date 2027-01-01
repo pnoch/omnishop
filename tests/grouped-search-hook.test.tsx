@@ -167,3 +167,33 @@ it("only requests RRR after OEM submission and keeps quotes through expansion", 
   act(() => result.current.expand("rrr:a"));
   expect(result.current.costs.a).toBe("12");
 });
+it("keeps RRR delivery quotes separate when the destination changes", async () => {
+  const api = {
+    cache: vi.fn(),
+    settings: async () => ({ shipToCountry: "TH" }),
+    updateSettings: vi.fn(async (patch: Record<string, string>) => patch),
+    web: vi.fn(),
+    ebay: vi.fn(),
+    rrr: vi.fn(async () => ({
+      kind: "empty" as const,
+      source: "browser" as const,
+    })),
+  };
+  const { result } = renderHook(() =>
+    useGroupedSearch("36011726", [], true, api),
+  );
+  await waitFor(() => expect(result.current.home.shipToCountry).toBe("TH"));
+  act(() => result.current.quote("a", "12"));
+  expect(result.current.costs["a@TH"]).toBe("12");
+  await act(async () => {
+    await result.current.setPreferences({
+      shipToCountry: "SG",
+      displayCurrency: "USD",
+    });
+  });
+  expect(result.current.home.shipToCountry).toBe("SG");
+  expect(result.current.costs["a@SG"]).toBeUndefined();
+  act(() => result.current.quote("a", "30"));
+  expect(result.current.costs["a@TH"]).toBe("12");
+  expect(result.current.costs["a@SG"]).toBe("30");
+});

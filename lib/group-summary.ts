@@ -2,7 +2,8 @@ import type { GroupedSearch } from "../hooks/use-grouped-search";
 import type { ProductGroup } from "./grouped-search";
 import {
   compareRrrOffers,
-  rrrCodeMatches,
+  rrrCodeMatch,
+  rrrCodeMatchLabel,
   rrrCodes,
   type RrrSearchListing,
 } from "../shared/rrr-search";
@@ -32,7 +33,12 @@ export function groupSummary(
   const { home, budget, costs, code } = search;
   const currency = home.displayCurrency || "USD";
   if (group.kind === "parts") {
-    const offers = compareRrrOffers(group.offers, costs, false).sort((a, b) => {
+    const offers = compareRrrOffers(
+      group.offers,
+      costs,
+      false,
+      home.shipToCountry,
+    ).sort((a, b) => {
       const amount = (x: typeof a) =>
         x.item.availability === "instant" &&
         home.shipToCountry &&
@@ -50,10 +56,7 @@ export function groupSummary(
         item.seller,
         item.sellerCountryName ?? item.sellerCountry,
         rrrCodes(item),
-        code &&
-          (rrrCodeMatches(item, code)
-            ? "OEM code matches search"
-            : "Check OEM code against search"),
+        code && rrrCodeMatchLabel(item, code),
         item.fitment && `Donor: ${item.fitment}`,
         item.warrantyDays && `${item.warrantyDays} day warranty`,
         item.availability === "instant"
@@ -68,20 +71,21 @@ export function groupSummary(
       return { item, detail, price: listingPrice(item, currency), amount };
     });
     const first = rows[0];
-    const matchesSearch =
-      !!code && group.offers.some((item) => rrrCodeMatches(item, code));
+    const firstMatch = code ? rrrCodeMatch(first.item, code) : "none";
+    const evidence =
+      firstMatch === "none"
+        ? code
+          ? "Check OEM code · Fitment unverified"
+          : group.code
+            ? "Fitment unverified"
+            : "Possible match"
+        : `${rrrCodeMatchLabel(first.item, code!)} · Fitment unverified`;
     return {
       kind: "parts" as const,
       title: group.code
         ? `${group.code} · ${group.make || "Make unconfirmed"}`
         : first.item.title,
-      summary: `RRR · Used · ${
-        matchesSearch
-          ? "OEM code matches search · Fitment unverified"
-          : group.code
-            ? "Fitment unverified"
-            : "Possible match"
-      } · ${first.amount !== null ? `Est. ${formatPrice(first.amount, "EUR")} to ${home.shipToCountry}` : `${first.price} before shipping`}`,
+      summary: `RRR · Used · ${evidence} · ${first.amount !== null ? `Est. ${formatPrice(first.amount, "EUR")} to ${home.shipToCountry}` : `${first.price} before shipping`}`,
       rows,
     };
   }

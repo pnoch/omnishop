@@ -120,7 +120,7 @@ describe("RRR inline results", () => {
     expect(screen.getByText(/Showing 1 of 77 offers/)).toBeTruthy();
     expect(screen.getByText(`Donor vehicle: ${listing.fitment}`)).toBeTruthy();
     expect(
-      screen.getByText("OEM code matches search · Fitment unverified"),
+      screen.getByText("Visible listing code matches search · Fitment unverified"),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {target:{value:"10"}});
     expect(screen.getByText("Delivered estimate: €959.08")).toBeTruthy();

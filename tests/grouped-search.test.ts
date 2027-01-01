@@ -95,8 +95,8 @@ it("keeps code-confirmed eBay offers ahead of possible matches", () => {
   ).toEqual(["exact", "possible"]);
 });
 
-it("labels code-confirmed RRR offers without claiming fitment", () => {
-  const group = groupResults({
+it("labels manufacturer and visible code matches without claiming fitment", () => {
+  const visible = groupResults({
     rrr: [
       {
         ...part("visible", "36011534"),
@@ -106,16 +106,106 @@ it("labels code-confirmed RRR offers without claiming fitment", () => {
     ],
     code: "36011726",
   })[0];
-  if (!group || group.kind !== "parts") throw Error("missing group");
-  const summary = groupSummary(group, {
+  if (!visible || visible.kind !== "parts") throw Error("missing group");
+  const visibleSummary = groupSummary(visible, {
     home: { displayCurrency: "USD" },
     budget: "",
     costs: {},
     code: "36011726",
   });
-  expect(summary.summary).toContain("OEM code matches search");
-  expect(summary.summary).toContain("Fitment unverified");
-  expect(summary.rows[0]?.detail).toContain("OEM code matches search");
+  expect(visibleSummary.summary).toContain("Visible listing code matches search");
+  expect(visibleSummary.summary).toContain("Fitment unverified");
+  expect(visibleSummary.rows[0]?.detail).toContain(
+    "Visible listing code matches search",
+  );
+  expect(visibleSummary.rows[0]?.detail).not.toContain(
+    "Manufacturer code matches search",
+  );
+
+  const manufacturer = groupResults({
+    rrr: [{ ...part("manufacturer", "36011726"), visibleNumbers: [] }],
+    code: "36011726",
+  })[0];
+  if (!manufacturer || manufacturer.kind !== "parts")
+    throw Error("missing group");
+  const manufacturerSummary = groupSummary(manufacturer, {
+    home: { displayCurrency: "USD" },
+    budget: "",
+    costs: {},
+    code: "36011726",
+  });
+  expect(manufacturerSummary.summary).toContain(
+    "Manufacturer code matches search",
+  );
+  expect(manufacturerSummary.rows[0]?.detail).toContain(
+    "Manufacturer code matches search",
+  );
+});
+
+it("uses the lead offer's own code match in the RRR summary", () => {
+  const group = groupResults({
+    rrr: [
+      {
+        ...part("lower", "36011534"),
+        price: 60,
+        visibleNumbers: [],
+        partNumber: "36011534",
+      },
+      {
+        ...part("higher", "36011534"),
+        price: 100,
+        visibleNumbers: ["36011726"],
+        partNumber: "36011534",
+      },
+    ],
+    code: "36011726",
+  })[0];
+  if (!group || group.kind !== "parts") throw Error("missing group");
+  const summary = groupSummary(group, {
+    home: { displayCurrency: "EUR" },
+    budget: "",
+    costs: {},
+    code: "36011726",
+  });
+  if (summary.kind !== "parts") throw Error(summary.kind);
+  expect(summary.rows.map((row) => row.item.itemId)).toEqual([
+    "lower",
+    "higher",
+  ]);
+  expect(summary.summary).toContain("Check OEM code");
+  expect(summary.summary).not.toContain("code matches search");
+  expect(summary.rows[0]?.detail).toContain("Check OEM code against search");
+  expect(summary.rows[1]?.detail).toContain(
+    "Visible listing code matches search",
+  );
+});
+
+it("scopes manual RRR delivery estimates to the destination country", () => {
+  const group = groupResults({
+    rrr: [
+      { ...part("a", "36011726"), price: 100, visibleNumbers: [] },
+    ],
+    code: "36011726",
+  })[0];
+  if (!group || group.kind !== "parts") throw Error("missing group");
+  const costs = { "a@TH": "20", "a@SG": "50", a: "99" };
+  const th = groupSummary(group, {
+    home: { displayCurrency: "EUR", shipToCountry: "TH" },
+    budget: "",
+    costs,
+    code: "36011726",
+  });
+  const sg = groupSummary(group, {
+    home: { displayCurrency: "EUR", shipToCountry: "SG" },
+    budget: "",
+    costs: { "a@TH": "20" },
+    code: "36011726",
+  });
+  expect(th.rows[0]?.detail).toContain("Manual estimate €120.00 to TH");
+  expect(th.summary).toContain("Est. €120.00 to TH");
+  expect(sg.rows[0]?.detail).not.toContain("Manual estimate");
+  expect(sg.rows[0]?.detail).not.toContain("€99");
+  expect(sg.summary).not.toContain("Est. €");
 });
 
 it("keeps unknown make, visible markings, leading zeroes and suffixes distinct", () => {

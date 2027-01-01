@@ -159,6 +159,58 @@ it("keeps accessory and comparison mentions out of exact model matches", async (
   ).toEqual(["Epic Air ANC True Wireless Earbuds"]);
 });
 
+it("keeps variant words and mixed category results scoped to the requested model", () => {
+  const jlab = [
+    "GO Air POP True Wireless Earbuds",
+    "GO Air Sport True Wireless Earbuds",
+  ].map((title, index) => ({
+    title,
+    host: "www.jlab.com",
+    url: `https://www.jlab.com/products/go-air-${index}`,
+  }));
+  expect(
+    matchingStoreLinks(jlab, "JLab Go Air Pop").map((item) => item.title),
+  ).toEqual(["GO Air POP True Wireless Earbuds"]);
+  const keychron = [
+    "Keychron K8 Wireless Mechanical Keyboard (UK ISO Layout)",
+    "Keychron K8 Wireless Mechanical Keyboard",
+  ].map((title, index) => ({
+    title,
+    host: "www.keychron.com",
+    url: `https://www.keychron.com/products/k8-${index}`,
+  }));
+  expect(
+    matchingStoreLinks(keychron, "Keychron K8 UK ISO").map(
+      (item) => item.title,
+    ),
+  ).toEqual(["Keychron K8 Wireless Mechanical Keyboard (UK ISO Layout)"]);
+  const mixed = [
+    {
+      title: "Keychron K8 Pro Wireless Mechanical Keyboard",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/k8-pro",
+    },
+    {
+      title: "Keychron M3 Wireless Mouse",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/m3",
+    },
+  ];
+  expect(
+    matchingStoreLinks(
+      mixed,
+      "Keychron K8 Pro and wireless mouse",
+      false,
+      false,
+      ["wireless mouse"],
+      ["keychron-k8"],
+    ).map((item) => item.title),
+  ).toEqual([
+    "Keychron K8 Pro Wireless Mechanical Keyboard",
+    "Keychron M3 Wireless Mouse",
+  ]);
+});
+
 it("recognizes verified direct-store models without category words", async () => {
   expect(storeSearchRequest("Keychron K8")).toEqual({
     categories: [],

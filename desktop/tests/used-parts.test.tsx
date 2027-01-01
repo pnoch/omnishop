@@ -90,7 +90,7 @@ it("reviews an RRR offer and saves it with the EUR manual price", async () => {
     screen.getByText(/Manufacturer: 36011534 · Visible: 36011726/),
   ).toBeTruthy();
   expect(
-    screen.getByText("OEM code matches search · Fitment unverified"),
+    screen.getByText("Visible listing code matches search · Fitment unverified"),
   ).toBeTruthy();
   fireEvent.change(screen.getByLabelText(/Extra costs in EUR/), {
     target: { value: "50,92" },

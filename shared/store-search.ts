@@ -358,12 +358,10 @@ export function isStoreAccessoryTitle(title: string) {
 }
 
 function storeMatchTitle(row: Pick<WebLink, "host" | "title">) {
-  return row.title
-    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
-    .replace(
-      /\b(?:upgraded?\s+from|replaces?|compatible\s+with|for\s+use\s+with)\b.*$/i,
-      " ",
-    );
+  return row.title.replace(
+    /\b(?:upgraded?\s+from|replaces?|compatible\s+with|for\s+use\s+with)\b.*$/i,
+    " ",
+  );
 }
 
 function storeBrand(row: Pick<WebLink, "host">) {
@@ -398,14 +396,59 @@ function includesSequence(words: string[], term: string[]) {
   return false;
 }
 
-function containsModel(
+type StoreSearchPlan = {
+  categories: readonly StoreCategory[];
+  models: readonly StoreModelId[];
+  words: string[];
+  categoryWords: Set<string>;
+  extra: string[];
+};
+
+function storePlan(
+  categories: readonly StoreCategory[],
+  models: readonly StoreModelId[],
+  words: string[],
+): StoreSearchPlan {
+  const categoryWords = new Set(categories.flatMap((category) => tokens(category)));
+  const modelWords = new Set(
+    models.flatMap((id) =>
+      storeModels[id].terms.flatMap((term) => tokens(term)),
+    ),
+  );
+  return {
+    categories,
+    models,
+    words,
+    categoryWords,
+    extra: words.filter(
+      (word) => !categoryWords.has(word) && !modelWords.has(word),
+    ),
+  };
+}
+
+function rowMatchesModel(
+  row: Pick<WebLink, "host">,
   sequences: string[][],
   modelId: StoreModelId,
+  plan: StoreSearchPlan,
 ) {
-  const terms = storeModels[modelId].terms.map((term) => tokens(term));
-  return sequences.some((words) =>
-    terms.some((term) => includesSequence(words, term)),
-  );
+  const model = storeModels[modelId];
+  if (
+    row.host.replace(/^www\./, "") !== model.host.replace(/^www\./, "")
+  )
+    return false;
+  return model.terms.some((term) => {
+    const termWords = tokens(term);
+    if (!sequences.some((words) => includesSequence(words, termWords)))
+      return false;
+    const termSet = new Set(termWords);
+    const residual = plan.words.filter(
+      (word) => !termSet.has(word) && !plan.categoryWords.has(word),
+    );
+    return residual.every((word) =>
+      sequences.some((words) => tokenMatchesAny(word, words)),
+    );
+  });
 }
 
 export function storeCategoriesFor(terms: string): StoreCategory[] {
@@ -548,24 +591,43 @@ export function matchingStoreLinks(
   categories: readonly StoreCategory[] = [],
   models: readonly StoreModelId[] = [],
 ) {
-  const request = storeSearchRequest(terms);
-  const selectedModels = models.length ? models : request.models;
-  const selectedCategories = categories.length
-    ? categories
-    : selectedModels.length
-      ? request.categories
-      : [];
-  const requested = tokens(terms).filter((word) => !matchingFillers.has(word));
-  const categoryWords = new Set(
-    selectedCategories.flatMap((category) => tokens(category)),
-  );
-  const requestedModelWords = new Set(
-    selectedModels.flatMap((id) =>
-      storeModels[id].terms.flatMap((term) => tokens(term)),
-    ),
-  );
-  const extra = requested.filter(
-    (word) => !categoryWords.has(word) && !requestedModelWords.has(word),
+  const segments = terms
+    .split(/\s+(?:and|&|\+)\s+/i)
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  const segmentPlans =
+    segments.length > 1
+      ? segments.map((segment) => {
+          const request = storeSearchRequest(segment);
+          if (!request.categories.length && !request.models.length) return null;
+          return storePlan(
+            request.categories,
+            request.models,
+            tokens(segment).filter((word) => !matchingFillers.has(word)),
+          );
+        })
+      : null;
+  const plans: StoreSearchPlan[] =
+    segmentPlans?.every((plan): plan is StoreSearchPlan => !!plan)
+      ? segmentPlans
+      : [
+          (() => {
+            const request = storeSearchRequest(terms);
+            const selectedModels = models.length ? models : request.models;
+            const selectedCategories = categories.length
+              ? categories
+              : selectedModels.length
+                ? request.categories
+                : [];
+            return storePlan(
+              selectedCategories,
+              selectedModels,
+              tokens(terms).filter((word) => !matchingFillers.has(word)),
+            );
+          })(),
+        ];
+  const scoped = plans.some(
+    (plan) => plan.categories.length || plan.models.length,
   );
   return rows
     .filter((row) => {
@@ -573,11 +635,15 @@ export function matchingStoreLinks(
       if (isStoreAccessoryTitle(row.title)) return false;
       const words = modelWords(row);
       const sequences = modelSequences(row);
-      if (selectedCategories.length || selectedModels.length) {
-        const rowCategory = row.store?.trackingKey
-          ? storeSource(row.store.trackingKey)?.category
-          : undefined;
-        const categoryMatches = selectedCategories.some((category) =>
+      if (!scoped)
+        return plans[0]!.words.every((word) =>
+          tokenMatchesAny(word, words),
+        );
+      const rowCategory = row.store?.trackingKey
+        ? storeSource(row.store.trackingKey)?.category
+        : undefined;
+      return plans.some((plan) => {
+        const categoryMatches = plan.categories.some((category) =>
           rowCategory
             ? rowCategory === category &&
               tokens(rowCategory).every((word) =>
@@ -587,17 +653,15 @@ export function matchingStoreLinks(
                 tokenMatchesAny(word, words, false),
               ),
         );
-        const modelMatches = selectedModels.some((id) => {
-          const model = storeModels[id];
-          return (
-            row.host.replace(/^www\./, "") ===
-              model.host.replace(/^www\./, "") &&
-            containsModel(sequences, id)
-          );
-        });
-        if (!categoryMatches && !modelMatches) return false;
-      }
-      return extra.every((word) => tokenMatchesAny(word, words));
+        if (
+          categoryMatches &&
+          plan.extra.every((word) => tokenMatchesAny(word, words))
+        )
+          return true;
+        return plan.models.some((id) =>
+          rowMatchesModel(row, sequences, id, plan),
+        );
+      });
     })
     .sort((a, b) => {
       const stock = Number(!!b.store?.available) - Number(!!a.store?.available);

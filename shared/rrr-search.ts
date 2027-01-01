@@ -40,12 +40,39 @@ export function rrrSearchUrl(partNumber: string): string {
   return `https://rrr.lt/en/search?q=${encodeURIComponent(partNumber.trim())}&exact=1`;
 }
 
+export type RrrCodeMatch = "manufacturer" | "visible" | "none";
+
+export function rrrCodeMatch(
+  item: RrrSearchListing,
+  code: string,
+): RrrCodeMatch {
+  if (
+    item.manufacturerNumber &&
+    matchesPartCode(code, item.manufacturerNumber)
+  )
+    return "manufacturer";
+  if (
+    item.visibleNumbers?.some((value) => matchesPartCode(code, value)) ||
+    (item.partNumber && matchesPartCode(code, item.partNumber))
+  )
+    return "visible";
+  return "none";
+}
+
 export function rrrCodeMatches(item: RrrSearchListing, code: string) {
-  return [
-    item.manufacturerNumber,
-    item.partNumber,
-    ...(item.visibleNumbers ?? []),
-  ].some((value) => !!value && matchesPartCode(code, value));
+  return rrrCodeMatch(item, code) !== "none";
+}
+
+export function rrrCodeMatchLabel(item: RrrSearchListing, code: string) {
+  return {
+    manufacturer: "Manufacturer code matches search",
+    visible: "Visible listing code matches search",
+    none: "Check OEM code against search",
+  }[rrrCodeMatch(item, code)];
+}
+
+export function rrrCostKey(itemId: string, shipToCountry?: string) {
+  return shipToCountry ? `${itemId}@${shipToCountry}` : itemId;
 }
 
 export function rrrCodes(item: RrrSearchListing) {
@@ -64,9 +91,13 @@ export function compareRrrOffers(
   items: RrrSearchListing[],
   costs: Record<string, string>,
   sort: boolean,
+  shipToCountry?: string,
 ) {
   const offers = items.map((item) => {
-    const extra = costs[item.itemId]?.trim().replace(",", ".") ?? "";
+    const extra =
+      costs[rrrCostKey(item.itemId, shipToCountry)]
+        ?.trim()
+        .replace(",", ".") ?? "";
     const total =
       item.currency === "EUR" && /^\d{1,8}(?:\.\d{1,2})?$/.test(extra)
         ? (Math.round(item.price * 100) + Math.round(Number(extra) * 100)) / 100

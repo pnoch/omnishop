@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { compareRrrOffers, rrrCodeMatches } from "../shared/rrr-search";
+import {
+  compareRrrOffers,
+  rrrCodeMatch,
+  rrrCodeMatches,
+} from "../shared/rrr-search";
 import {
   createRrrSearch,
   searchRrr,
@@ -108,6 +112,24 @@ describe("RRR used-parts search", () => {
       compareRrrOffers([{ ...offers[2]!, currency: "USD" }], costs, false)[0]
         ?.total,
     ).toBeNull();
+    const destinationOffers = [{ ...offers[0]!, itemId: "a" }];
+    const destinationCosts = { "a@TH": "20", "a@SG": "50", a: "99" };
+    expect(
+      compareRrrOffers(destinationOffers, destinationCosts, false, "TH")[0]
+        ?.total,
+    ).toBe(969.08);
+    expect(
+      compareRrrOffers(destinationOffers, destinationCosts, false, "SG")[0]
+        ?.total,
+    ).toBe(999.08);
+    expect(
+      compareRrrOffers(
+        destinationOffers,
+        { "a@TH": "20", a: "99" },
+        false,
+        "SG",
+      )[0]?.total,
+    ).toBeNull();
   });
   it("maps used listings from the embedded page data and excludes other qualities", () => {
     const html = pageWith(
@@ -153,6 +175,9 @@ describe("RRR used-parts search", () => {
       }),
     ]);
     const listing = result.listings[0]!;
+    expect(rrrCodeMatch(listing, "36011534")).toBe("manufacturer");
+    expect(rrrCodeMatch(listing, "36011726")).toBe("visible");
+    expect(rrrCodeMatch(listing, "3601172")).toBe("none");
     expect(rrrCodeMatches(listing, "36011534")).toBe(true);
     expect(rrrCodeMatches(listing, "36011726")).toBe(true);
     expect(rrrCodeMatches(listing, "3601172")).toBe(false);

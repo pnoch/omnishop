@@ -68,8 +68,8 @@ Notable changes to OmniShop. The version is kept in lockstep across
 
 ### Fixed
 
-- Exact model searches exclude accessory and comparison titles, such as coffee-maker parts or a newer vacuum listing that mentions an older model. Combined model and category searches keep both result types.
-- Used-parts offers show whether the searched OEM code appears in the listing. Fitment remains unverified, and code-confirmed offers stay separate from possible matches.
+- Exact model searches exclude accessory and comparison titles, such as coffee-maker parts or a newer vacuum listing that mentions an older model. Variant words and layouts such as Go Air Pop and Keychron UK ISO stay scoped to the request, and combined model and category searches keep both result types.
+- Used-parts offers distinguish a manufacturer code match from a visible listing-marking match, and group summaries use the same offer as the displayed price. Fitment remains unverified, and manual delivery estimates are kept separate for each destination country.
 - Onboarding rows fit within the search margins. On short screens the content scrolls while navigation stays visible, and resizing for the keyboard preserves search focus.
 - Cached prices retain their original check time in discovery, price history and product details.
 - Catalog watches can alert before the first product is added. Android background refresh handles service timeouts and no longer returns an unsupported value to Expo.

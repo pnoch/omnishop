@@ -16,7 +16,7 @@ import type {
   StoreVariant,
   WebLink,
 } from "@/shared/web-discovery";
-import type { RrrSearchListing } from "@/shared/rrr-search";
+import { rrrCostKey, type RrrSearchListing } from "@/shared/rrr-search";
 import type { StoreAction } from "./use-store-action";
 
 function Action({
@@ -501,7 +501,9 @@ export function ProductGroupRow({
               </Text>
               <TextInput
                 accessibilityLabel={`Delivery charges for ${item.title}`}
-                value={s.costs[item.itemId] ?? ""}
+                value={
+                  s.costs[rrrCostKey(item.itemId, s.home.shipToCountry)] ?? ""
+                }
                 onChangeText={(v) => s.quote(item.itemId, v)}
                 keyboardType="decimal-pad"
                 style={{

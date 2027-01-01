@@ -12,7 +12,7 @@ import { formatPrice } from "@shared/currency";
 import {
   rrrSearchUrl,
   compareRrrOffers,
-  rrrCodeMatches,
+  rrrCodeMatchLabel,
   rrrCodes,
   type RrrSearchListing,
   type RrrSearchResult,
@@ -217,9 +217,7 @@ export function RrrResultsSection({
                       {rrrCodes(item)}
                     </Text>
                     <Text style={{ color: colors.muted, fontSize: 12 }}>
-                      {rrrCodeMatches(item, trimmed)
-                        ? "OEM code matches search · Fitment unverified"
-                        : "Check OEM code against search · Fitment unverified"}
+                      {rrrCodeMatchLabel(item, trimmed)} · Fitment unverified
                     </Text>
                     <Text style={{ color: colors.foreground, fontSize: 13 }}>
                       {item.seller ?? "Check seller"} · {sellerCountry}

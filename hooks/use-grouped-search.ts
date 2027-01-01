@@ -24,7 +24,7 @@ import {
   usedPartsUrl,
 } from "../shared/ebay-search";
 import type { PartsIntent } from "../shared/src/shopping-query";
-import { rrrSearchUrl } from "../shared/rrr-search";
+import { rrrCostKey, rrrSearchUrl } from "../shared/rrr-search";
 import type { RrrSearchResult } from "../shared/rrr-search";
 import {
   webQuery,
@@ -589,7 +589,10 @@ export function useGroupedSearch(
       (!!code && !state.rrr) ||
       web?.kind === "loading",
     quote: (id: string, value: string) =>
-      update((s) => ({ ...s, costs: { ...s.costs, [id]: value } })),
+      update((s) => ({
+        ...s,
+        costs: { ...s.costs, [rrrCostKey(id, home.shipToCountry)]: value },
+      })),
     retryEbay: () =>
       update((s) => ({
         ...s,

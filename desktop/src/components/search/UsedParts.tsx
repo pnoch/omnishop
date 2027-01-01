@@ -18,7 +18,7 @@ import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import {
   rrrSearchUrl,
   compareRrrOffers,
-  rrrCodeMatches,
+  rrrCodeMatchLabel,
   rrrCodes,
   type RrrSearchListing,
   type RrrSearchResult,
@@ -327,9 +327,7 @@ export function UsedParts({
                     {` · ${item.availability === "instant" ? "Ready to ship" : "Check availability"}`}
                   </p>
                   <p className="text-xs">
-                    {rrrCodeMatches(item, query)
-                      ? "OEM code matches search · Fitment unverified"
-                      : "Check OEM code against search · Fitment unverified"}
+                    {rrrCodeMatchLabel(item, query)} · Fitment unverified
                   </p>
                   {item.currency === "EUR" && (
                     <>

@@ -414,11 +414,16 @@ it("groups OEM offers, retaining individual review actions and delivery charges"
   const ship = screen.getByLabelText("Ship to country");
   expect(ship).toHaveValue("TH");
   fireEvent.change(ship, { target: { value: "SG" } });
-  expect(await screen.findByText(/Manual estimate .* to SG/)).toBeVisible();
+  await waitFor(() => {
+    expect(screen.queryByText(/Manual estimate .* to SG/)).toBeNull();
+    expect(screen.getByLabelText("Delivery charges for Motor one")).toHaveValue(
+      "",
+    );
+  });
   fireEvent.change(screen.getByLabelText("Display currency"), {
     target: { value: "USD" },
   });
-  expect(await screen.findAllByText(/≈ .* USD/)).toHaveLength(2);
+  expect(await screen.findAllByText(/≈ .* USD/)).toHaveLength(3);
   expect(api.update).toHaveBeenLastCalledWith({
     shipToCountry: "SG",
     displayCurrency: "USD",
@@ -426,6 +431,13 @@ it("groups OEM offers, retaining individual review actions and delivery charges"
   fireEvent.click(button);
   fireEvent.click(button);
   expect(screen.getByLabelText("Delivery charges for Motor one")).toHaveValue(
-    "50",
+    "",
   );
+  fireEvent.change(ship, { target: { value: "TH" } });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Delivery charges for Motor one")).toHaveValue(
+      "50",
+    ),
+  );
+  expect(await screen.findByText(/Manual estimate .* to TH/)).toBeVisible();
 });

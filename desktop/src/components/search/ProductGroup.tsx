@@ -22,7 +22,7 @@ import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
 import { matchesPartCode } from "../../../../shared/search-match";
 import type { EbaySearchListing } from "../../../../shared/ebay-search";
-import type { RrrSearchListing } from "../../../../shared/rrr-search";
+import { rrrCostKey, type RrrSearchListing } from "../../../../shared/rrr-search";
 import { storage } from "../../storage";
 import { createTRPCClient } from "../../lib/trpc";
 import { externalLinkHandler } from "../../lib/open-external";
@@ -440,7 +440,9 @@ export function GroupCard({
               <input
                 className="border rounded p-2 bg-transparent"
                 aria-label={`Delivery charges for ${item.title}`}
-                value={s.costs[item.itemId] ?? ""}
+                value={
+                  s.costs[rrrCostKey(item.itemId, s.home.shipToCountry)] ?? ""
+                }
                 onChange={(e) => s.quote(item.itemId, e.target.value)}
               />
             </label>
