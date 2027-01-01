@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Animated, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useIsFocused, useLocalSearchParams } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSettings } from "@/lib/settings-provider";
 import { useLiveProduct } from "@/hooks/use-live-prices";
@@ -14,9 +14,15 @@ import { useProductReminders } from "@/hooks/use-product-reminders";
 import { useProductSharing } from "@/hooks/use-product-sharing";
 import {
   addToWatchlist,
+  getWatchlist,
   updateProductAcquired,
   updateProductListings,
 } from "@/lib/storage";
+import {
+  canAddToWatchlist,
+  shouldEnforceFreeLimits,
+} from "@/lib/pro-features";
+import { useEntitlements } from "@/hooks/use-entitlements";
 import { isAcquired } from "@/lib/acquired";
 import {
   hasIncompleteDiscovery as productHasIncompleteDiscovery,
@@ -33,7 +39,7 @@ import {
   parcelKey,
   type DeliveryFilter,
 } from "@/lib/delivery-routes";
-import type { ParcelEstimate } from "@/lib/types";
+import type { ParcelEstimate, Product } from "@/lib/types";
 import { resolveDestination, landedCostOptions } from "@/lib/destination";
 import { showAlert } from "@/lib/alert";
 import { getAllRegions, filterListingsByRegion } from "@/lib/region-filter";
@@ -42,6 +48,8 @@ import { LOG_ERROR } from "@shared/log";
 
 export function useProductDetailScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { isPro } = useEntitlements();
   const { id: rawId, distributor } = useLocalSearchParams<{
     id: string;
     distributor?: string;
@@ -369,6 +377,39 @@ export function useProductDetailScreen() {
     [updateSetting],
   );
 
+  const handleTrackVariant = useCallback(
+    async (variant: Product) => {
+      if (!product || variant.id === product.id) return;
+      try {
+        const list = await getWatchlist();
+        if (list.some((item) => item.id === variant.id)) {
+          router.push(`/product/${variant.id}`);
+          return;
+        }
+        if (
+          shouldEnforceFreeLimits() &&
+          !canAddToWatchlist(list.length, isPro)
+        ) {
+          showAlert(
+            "Watchlist limit reached",
+            "Remove a product from your watchlist to track another variant.",
+          );
+          return;
+        }
+        const added = await addToWatchlist(variant);
+        if (!added) {
+          router.push(`/product/${variant.id}`);
+          return;
+        }
+        showToast("Variant added to watchlist", "success");
+        router.push(`/product/${variant.id}`);
+      } catch {
+        showAlert("Couldn't track variant", "Please try again.");
+      }
+    },
+    [isPro, product, router, showToast],
+  );
+
   const handleToggleTaxExempt = useCallback(
     (value: boolean) => {
       if (Platform.OS !== "web")
@@ -444,6 +485,7 @@ export function useProductDetailScreen() {
     handleExportCsv,
     handleToggleAcquired,
     handleAddToWatchlist,
+    handleTrackVariant,
     priceVsAvg,
     availability,
     dealScore,

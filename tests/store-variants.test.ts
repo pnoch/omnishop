@@ -5,6 +5,7 @@ import {
 } from "../server/store-search";
 import {
   buildStoreProduct,
+  storeParentItem,
   storeProductId,
   storeSnapshot,
   storeVariantLink,
@@ -189,6 +190,51 @@ it("creates an exact variant WebLink and saved product with its own identity", (
         trackingKey: variantKey,
         usd: { min: 19.99, max: 19.99 },
       },
+    }),
+  ).toBeNull();
+});
+
+it("recovers the parent store link from saved parent and variant products", () => {
+  const now = Date.now();
+  const parent = buildStoreProduct({
+    title: "Wireless Headphones",
+    host: "www.jlab.com",
+    url: productUrl,
+    store: {
+      trackingKey: source,
+      available: true,
+      usd: { min: 19.99, max: 24.99 },
+      fetchedAt: now,
+    },
+  })!;
+  const variant = buildStoreProduct({
+    title: "Wireless Headphones",
+    host: "www.jlab.com",
+    url: variantUrl,
+    store: {
+      trackingKey: variantKey,
+      available: false,
+      usd: { min: 19.99, max: 19.99 },
+      fetchedAt: now,
+      variant: { id: variantId, title: "Black", sku: "JB-1" },
+    },
+  })!;
+  const parentItem = storeParentItem(parent);
+  expect(parentItem).toMatchObject({
+    host: "www.jlab.com",
+    url: productUrl,
+    store: { trackingKey: source },
+  });
+  const variantItem = storeParentItem(variant);
+  expect(variantItem).toMatchObject({
+    host: "www.jlab.com",
+    url: productUrl,
+    store: { trackingKey: source },
+  });
+  expect(
+    storeParentItem({
+      ...parent,
+      listings: [{ ...parent.listings[0]!, url: "https://www.jlab.com/cart" }],
     }),
   ).toBeNull();
 });

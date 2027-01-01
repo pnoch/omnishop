@@ -30,6 +30,41 @@ export function storeProductId(item: WebLink) {
   return key ?? null;
 }
 
+export function storeParentItem(product: Product): WebLink | null {
+  const identity = storeIdentity(product.id);
+  if (!identity || !product.id.startsWith("retail-")) return null;
+  for (const listing of product.listings ?? []) {
+    try {
+      const url = new URL(listing.url);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== identity.source.host ||
+        url.port ||
+        url.username ||
+        url.password ||
+        url.hash ||
+        !/^\/products\/[a-z0-9][a-z0-9-]{0,199}\/?$/i.test(url.pathname)
+      )
+        continue;
+      const path = url.pathname.replace(/\/$/, "");
+      return {
+        title: product.name,
+        host: identity.source.host,
+        url: `https://${identity.source.host}${path}`,
+        store: {
+          trackingKey: `${identity.source.prefix}${identity.productId}`,
+          available: true,
+          ...(product.imageUrl ? { image: product.imageUrl } : {}),
+          fetchedAt: Date.now(),
+        },
+      };
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 export function storeVariantLink(
   item: WebLink,
   variant: StoreVariant,

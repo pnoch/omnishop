@@ -19,6 +19,7 @@ import { getDistributorById } from "@shared/distributors";
 import { PriceVsAvgCard } from "@/components/product/price-vs-avg-card";
 import { AvailabilityCard } from "@/components/product/availability-card";
 import { ProductInfoCard, DistributorListingSection, ReminderDatePickerModal, NotesCard, TargetTableCard, PriceAlertModal } from "./_components";
+import { RetailVariantPicker } from "@/components/product/retail-variant-picker";
 import { EditProductSheet } from "@/components/product/edit-product-sheet";
 import { AlternativesSection } from "@/components/product/alternatives-section";
 import { SkeletonCard, SkeletonChart, SkeletonDetailHeader } from "@/components/ui/skeleton";
@@ -70,6 +71,7 @@ export default function ProductDetailScreen() {
     handleExportCsv,
     handleToggleAcquired,
     handleAddToWatchlist,
+    handleTrackVariant,
     priceVsAvg,
     availability,
     dealScore,
@@ -236,6 +238,13 @@ export default function ProductDetailScreen() {
           )}
           </>}
         </View>
+        {isTracked && !product.marketplace && (
+          <RetailVariantPicker
+            key={product.id}
+            product={product}
+            onTrack={(variant) => void handleTrackVariant(variant)}
+          />
+        )}
         {/* Notes and distributor targets sit outside the shareRef capture: notes
             are device-private and targets are personal, so neither belongs in a
             shared product image. */}

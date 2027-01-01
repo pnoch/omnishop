@@ -14,11 +14,17 @@ import { getDistributorById } from "@shared/distributors";
 import { useParams, useNavigate } from "react-router";
 import { useToast } from "../hooks/use-toast";
 import { getAllRegions } from "../../../lib/region-filter";
-import type { DistributorListing } from "../../../lib/types";
+import type { DistributorListing, Product } from "../../../lib/types";
+import {
+  canAddToWatchlist,
+  shouldEnforceFreeLimits,
+} from "../../../lib/pro-features";
+import { useEntitlements } from "@/hooks/use-entitlements";
 import { isAcquired } from "../../../lib/acquired";
 import { DistributorTable } from "../components/product/DistributorTable";
 import { DistributorTargets } from "../components/product/DistributorTargets";
 import { ProductHeader } from "../components/product/ProductHeader";
+import { RetailVariantPicker } from "../components/product/RetailVariantPicker";
 import { ProductNoteCard } from "../components/product/ProductNoteCard";
 import { MarketplacePanel } from "../components/product/MarketplacePanel";
 import { BestDistributorCard } from "../components/product/BestDistributorCard";
@@ -44,6 +50,7 @@ import { ProductDetailModals } from "../components/product/ProductDetailModals";
 export function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isPro } = useEntitlements();
   const { toast, showToast } = useToast();
   const {
     product,
@@ -173,6 +180,22 @@ export function ProductDetail() {
     );
   }
 
+  const handleTrackVariant = async (variant: Product) => {
+    if (variant.id === product.id) return;
+    const list = await storage.getWatchlist();
+    if (list.some((item) => item.id === variant.id)) {
+      navigate(`/product/${variant.id}`);
+      return;
+    }
+    if (shouldEnforceFreeLimits() && !canAddToWatchlist(list.length, isPro)) {
+      showToast("Watchlist limit reached. Remove a product to track another variant.");
+      return;
+    }
+    if (await storage.addToWatchlist(variant))
+      showToast("Variant added to watchlist");
+    navigate(`/product/${variant.id}`);
+  };
+
   const savedParcel =
     destination?.parcelEstimates?.[parcelKey(destination, product.id)];
   return (
@@ -228,6 +251,14 @@ export function ProductDetail() {
           onQuickAlert={() => void handleQuickAlert()}
         />
       </div>
+
+      {product.id.startsWith("retail-") && (
+        <RetailVariantPicker
+          key={product.id}
+          product={product}
+          onTrack={(variant) => void handleTrackVariant(variant)}
+        />
+      )}
 
       <ProductInsightCards
         dealScore={dealScore}
