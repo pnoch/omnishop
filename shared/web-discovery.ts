@@ -24,16 +24,23 @@ export type SearchOffer = PriceSnapshot & {
   modelNumber: string;
   category: string;
 };
+export type StorePriceRange = {
+  min: number;
+  max: number;
+  currency: string;
+};
 export type StoreVariant = {
   id: string;
   title: string;
   sku?: string;
   price: number;
+  currency?: string;
   available: boolean;
 };
 export type StoreOptions = {
   fetchedAt: number;
   variants: StoreVariant[];
+  currency?: string;
 };
 export type WebLink = {
   store?: {
@@ -41,6 +48,7 @@ export type WebLink = {
     fetchedAt?: number;
     available: boolean;
     image?: string;
+    price?: StorePriceRange;
     usd?: { min: number; max: number };
     variant?: { id: string; title: string; sku?: string };
   };
@@ -49,6 +57,15 @@ export type WebLink = {
   host: string;
   listed?: Pick<PriceSnapshot, "price" | "currency">;
 };
+
+export function storePriceRange(
+  store: WebLink["store"] | undefined,
+): StorePriceRange | undefined {
+  if (!store) return undefined;
+  if (store.price) return store.price;
+  if (store.usd) return { ...store.usd, currency: "USD" };
+  return undefined;
+}
 export type WebDiscovery = { offers?: SearchOffer[] } & (
   | { kind: "results"; links: WebLink[] }
   | { kind: "disabled" | "limit" | "empty" | "unavailable" }

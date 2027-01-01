@@ -140,6 +140,27 @@ it("compares a retail price range without promising delivered costs", () => {
   ).toContain("Below budget range");
 });
 
+it("shows native-currency storefront prices and converts budgets", () => {
+  const store = {
+    available: true,
+    price: { min: 59.99, max: 59.99, currency: "GBP" },
+    fetchedAt: Date.now(),
+    trackingKey: "retail-keychron-uk-wireless-keyboard-4669741170777",
+  };
+  const over = storeSummary(store, "under USD 70");
+  expect(over.price).toBe("£59.99 GBP");
+  expect(over.detail).toContain("Over budget");
+  expect(storeSummary(store, "under USD 80").detail).toContain(
+    "Within budget before shipping",
+  );
+  expect(
+    storeSummary(
+      { available: true, price: { min: 40, max: 60, currency: "EUR" } },
+      "under USD 70",
+    ).price,
+  ).toBe("€40.00 – €60.00 EUR");
+});
+
 it("puts estimated routes ahead of cheaper items without shipping and shows the destination", () => {
   const offer: SearchOffer = {
     productId: "switch",

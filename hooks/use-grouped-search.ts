@@ -31,6 +31,7 @@ import {
   webStatus,
   webFallbacks,
   isSellerUrl,
+  storePriceRange,
   type SearchOffer,
   type StoreOptions,
   type WebDiscovery,
@@ -466,11 +467,16 @@ export function useGroupedSearch(
       : [];
   const includesOverBudget =
     budget &&
-    retail.some(
-      ({ store }) =>
-        budgetLabel(budget, store?.usd?.max ?? store?.usd?.min ?? null, "USD") ===
-        "Over budget",
-    );
+    retail.some(({ store }) => {
+      const price = storePriceRange(store);
+      return (
+        budgetLabel(
+          budget,
+          price?.max ?? price?.min ?? null,
+          price?.currency ?? "USD",
+        ) === "Over budget"
+      );
+    });
   const groups = groupResults({
     catalog,
     offers,

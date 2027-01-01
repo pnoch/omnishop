@@ -42,11 +42,16 @@ export function RetailVariantPicker({
           {picker.error && <p role="alert">{picker.error}</p>}
           {picker.options?.variants.map((row) => {
             const selected = row.id === picker.selectedId;
+            const currency =
+              row.currency ??
+              picker.options?.currency ??
+              product.listings?.[0]?.currency ??
+              "USD";
             return (
               <button
                 key={row.id}
                 aria-pressed={selected}
-                aria-label={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                aria-label={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, currency)} ${currency}, ${row.available ? "in stock" : "sold out"}`}
                 onClick={() => picker.select(row.id)}
                 className={`block w-full min-w-0 rounded-lg border px-3 py-2 text-left ${
                   selected
@@ -59,7 +64,7 @@ export function RetailVariantPicker({
                   {row.sku ? ` · ${row.sku}` : ""}
                 </span>
                 <span className="block text-xs text-gray-500 dark:text-gray-400">
-                  {formatPrice(row.price, "USD")} USD ·{" "}
+                  {formatPrice(row.price, currency)} {currency} ·{" "}
                   {row.available ? "In stock" : "Sold out"}
                 </span>
               </button>

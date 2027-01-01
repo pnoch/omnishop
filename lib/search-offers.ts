@@ -5,7 +5,11 @@ import {
   parseBudgetRange,
 } from "@shared/budget";
 import { getDistributorById } from "@shared/distributors";
-import type { SearchOffer, WebLink } from "../shared/web-discovery";
+import {
+  storePriceRange,
+  type SearchOffer,
+  type WebLink,
+} from "../shared/web-discovery";
 import { convertPrice } from "./currency";
 import { deliveryInfo, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
@@ -126,13 +130,15 @@ export function storeSummary(
   deliveryRequested = false,
   home?: ComparisonSettings | null,
 ) {
-  const { usd, available } = store;
-  const range = usd && usd.max !== usd.min;
-  const price = usd
-    ? `${formatPrice(usd.min, "USD")}${range ? ` – ${formatPrice(usd.max, "USD")}` : ""} USD`
+  const { available } = store;
+  const priceRange = storePriceRange(store);
+  const currency = priceRange?.currency ?? "USD";
+  const range = priceRange && priceRange.max !== priceRange.min;
+  const price = priceRange
+    ? `${formatPrice(priceRange.min, currency)}${range ? ` – ${formatPrice(priceRange.max, currency)}` : ""} ${currency}`
     : "Check price at store";
-  const minimum = budgetLabel(budget, usd?.min ?? null, "USD");
-  const maximum = budgetLabel(budget, usd?.max ?? null, "USD");
+  const minimum = budgetLabel(budget, priceRange?.min ?? null, currency);
+  const maximum = budgetLabel(budget, priceRange?.max ?? null, currency);
   let status = !budget
     ? ""
     : parseBudgetRange(budget)
@@ -157,15 +163,15 @@ export function storeSummary(
         home,
       )
     : null;
-  if (destination && source && store.trackingKey && usd) {
+  if (destination && source && store.trackingKey && priceRange) {
     const listing: DistributorListing = {
       distributorId: source.distributorId,
       productId: store.trackingKey,
-      price: usd.min,
-      currency: "USD",
+      price: priceRange.min,
+      currency: priceRange.currency,
       stockStatus: !available
         ? "out_of_stock"
-        : usd.min === usd.max
+        : priceRange.min === priceRange.max
           ? "in_stock"
           : "unknown",
       url: "",

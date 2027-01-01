@@ -11,10 +11,11 @@ import { storeIdentity } from "@/shared/store-search";
 import { matchesPartCode } from "@/shared/search-match";
 import { formatPrice } from "@shared/currency";
 import type { EbaySearchListing } from "@/shared/ebay-search";
-import type {
-  StoreOptions,
-  StoreVariant,
-  WebLink,
+import {
+  storePriceRange,
+  type StoreOptions,
+  type StoreVariant,
+  type WebLink,
 } from "@/shared/web-discovery";
 import { rrrCostKey, type RrrSearchListing } from "@/shared/rrr-search";
 import type { StoreAction } from "./use-store-action";
@@ -281,12 +282,17 @@ function StoreLinkCard({
               )}
               {options?.variants.map((row) => {
                 const selected = row.id === variantId;
+                const currency =
+                  row.currency ??
+                  options.currency ??
+                  storePriceRange(store)?.currency ??
+                  "USD";
                 return (
                   <Pressable
                     key={row.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected, disabled: loading }}
-                    accessibilityLabel={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                    accessibilityLabel={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, currency)} ${currency}, ${row.available ? "in stock" : "sold out"}`}
                     onPress={() => setVariantId(row.id)}
                     style={{
                       minHeight: 44,
@@ -310,7 +316,7 @@ function StoreLinkCard({
                       {row.sku ? ` · ${row.sku}` : ""}
                     </Text>
                     <Text style={muted}>
-                      {formatPrice(row.price, "USD")} USD ·{" "}
+                      {formatPrice(row.price, currency)} {currency} ·{" "}
                       {row.available ? "In stock" : "Sold out"}
                     </Text>
                   </Pressable>

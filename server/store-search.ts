@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isPlausiblePrice } from "../shared/const";
+import { CURRENCIES } from "../shared/src/currency";
 import {
   isStoreAccessoryTitle,
   matchesStoreCategory,
@@ -58,6 +59,17 @@ function thumbnail(value: unknown) {
 }
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+function storeCurrency(response: Response) {
+  const cookies = response.headers
+    .getSetCookie()
+    .filter((c) => /^cart_currency=/i.test(c));
+  if (cookies.length !== 1) return;
+  const currency = /^cart_currency=([A-Z]{3})(?:;|$)/i
+    .exec(cookies[0]!)
+    ?.[1]?.toUpperCase();
+  return currency && CURRENCIES.includes(currency) ? currency : undefined;
+}
+
 async function lookup(
   host: string,
   category: StoreCategory,
@@ -84,11 +96,7 @@ async function lookup(
   const body = await readCapped(response, FEED_MAX_CHARS);
   if (!body) return [];
   const data = feed.parse(JSON.parse(body));
-  const currencies = response.headers
-    .getSetCookie()
-    .filter((c) => /^cart_currency=/i.test(c));
-  const dollars =
-    currencies.length === 1 && /^cart_currency=USD(?:;|$)/.test(currencies[0]);
+  const currency = storeCurrency(response);
   const links = new Map<string, WebLink>();
   const source = storeSources.find(
     (s) => s.host === host && s.category === category,
@@ -103,9 +111,9 @@ async function lookup(
       continue;
     const min = price.safeParse(price_min),
       max = price.safeParse(price_max);
-    const usd =
-      dollars && min.success && max.success && min.data <= max.data
-        ? { min: min.data, max: max.data }
+    const range =
+      currency && min.success && max.success && min.data <= max.data
+        ? { min: min.data, max: max.data, currency }
         : undefined;
     links.set(handle, {
       title,
@@ -114,10 +122,17 @@ async function lookup(
       store: {
         available,
         image: thumbnail(image),
-        usd,
+        ...(range
+          ? {
+              price: range,
+              ...(currency === "USD"
+                ? { usd: { min: range.min, max: range.max } }
+                : {}),
+            }
+          : {}),
         fetchedAt,
         trackingKey:
-          source && parsed.data.id && usd
+          source && parsed.data.id && range
             ? source.prefix + parsed.data.id
             : undefined,
       },
@@ -201,7 +216,7 @@ const variant = z.object({
   price: z.number().int().positive().max(1_000_000_000),
 });
 
-function usableVariants(rows: unknown): StoreVariant[] {
+function usableVariants(rows: unknown, currency: string): StoreVariant[] {
   if (!Array.isArray(rows)) return [];
   const seen = new Set<string>();
   const variants: StoreVariant[] = [];
@@ -219,6 +234,7 @@ function usableVariants(rows: unknown): StoreVariant[] {
       title: parsed.data.title,
       ...(sku ? { sku } : {}),
       price,
+      currency,
       available: parsed.data.available,
     });
     if (variants.length >= 100) break;
@@ -283,14 +299,9 @@ async function readDetail(
     parsed.data.price_min > parsed.data.price_max
   )
     return null;
-  const currencies = response.headers
-    .getSetCookie()
-    .filter((c) => /^cart_currency=/i.test(c));
-  const dollars =
-    currencies.length === 1 &&
-    /^cart_currency=USD(?:;|$)/.test(currencies[0]);
-  if (!dollars) return null;
-  return parsed.data;
+  const currency = storeCurrency(response);
+  if (!currency) return null;
+  return { ...parsed.data, currency };
 }
 
 export function createStoreDetailLookup(fetcher: Fetcher) {
@@ -308,17 +319,26 @@ export function createStoreDetailLookup(fetcher: Fetcher) {
       if (!data) return null;
       const fetchedAt = Date.now();
       if (identity.variantId) {
-        const selected = usableVariants(data.variants).find(
-          (row) => row.id === identity.variantId,
-        );
+        const selected = usableVariants(
+          data.variants,
+          data.currency,
+        ).find((row) => row.id === identity.variantId);
         if (!selected) return null;
+        const range = {
+          min: selected.price,
+          max: selected.price,
+          currency: data.currency,
+        };
         return storeSnapshot({
           title: data.title,
           host: source.host,
           url: `${target.url}?variant=${identity.variantId}`,
           store: {
             available: selected.available,
-            usd: { min: selected.price, max: selected.price },
+            price: range,
+            ...(data.currency === "USD"
+              ? { usd: { min: range.min, max: range.max } }
+              : {}),
             fetchedAt,
             trackingKey: modelNumber,
             variant: {
@@ -329,16 +349,21 @@ export function createStoreDetailLookup(fetcher: Fetcher) {
           },
         });
       }
+      const range = {
+        min: data.price_min / 100,
+        max: data.price_max / 100,
+        currency: data.currency,
+      };
       return storeSnapshot({
         title: data.title,
         host: source.host,
         url: target.url,
         store: {
           available: data.available,
-          usd: {
-            min: data.price_min / 100,
-            max: data.price_max / 100,
-          },
+          price: range,
+          ...(data.currency === "USD"
+            ? { usd: { min: range.min, max: range.max } }
+            : {}),
           fetchedAt,
           trackingKey: modelNumber,
         },
@@ -361,9 +386,9 @@ export function createStoreOptionsLookup(fetcher: Fetcher) {
     try {
       const data = await readDetail(fetcher, target, identity.productId);
       if (!data) return null;
-      const variants = usableVariants(data.variants);
+      const variants = usableVariants(data.variants, data.currency);
       if (!variants.length) return null;
-      return { fetchedAt: Date.now(), variants };
+      return { fetchedAt: Date.now(), variants, currency: data.currency };
     } catch {
       return null;
     }

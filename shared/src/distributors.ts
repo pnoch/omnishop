@@ -631,11 +631,11 @@ export function getDistributorById(id: string): Distributor | undefined {
     id,
     name: source.host,
     website: `https://${source.host}`,
-    country: "United States",
-    countryCode: "US",
-    region: "North America",
+    country: source.country,
+    countryCode: source.countryCode,
+    region: source.region,
     paymentMethods: [],
-    currency: "USD",
+    currency: source.currency,
     taxMode: "unknown",
   };
   return DISTRIBUTORS.find((d) => d.id === id);

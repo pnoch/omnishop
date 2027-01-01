@@ -53,7 +53,7 @@ it("avoids unrelated catalog discovery for retail items", async () => {
   expect(fetchPrice).not.toHaveBeenCalled();
   expect(getDistributorById(seller)?.website).toBe("https://www.jlab.com");
 });
-it("uses only fresh USD retailer quotes for unscoped price and stock alerts", async () => {
+it("uses fresh supported-currency retailer quotes for unscoped price and stock alerts", async () => {
   const now = Date.now();
   const variantTarget = {
     modelNumber: `${modelNumber}-v555000111222333`,
@@ -72,7 +72,8 @@ it("uses only fresh USD retailer quotes for unscoped price and stock alerts", as
   };
   for (const [currency, fetchedAt, count] of [
     ["USD", now, 4],
-    ["EUR", now, 0],
+    ["EUR", now, 4],
+    ["XYZ", now, 0],
     ["USD", now - 3600000, 0],
   ] as const) {
     const events = await buildEvents(

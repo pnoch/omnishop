@@ -13,10 +13,11 @@ import {
   storeSearchParams,
 } from "../../../../shared/store-search";
 import { formatPrice } from "@shared/currency";
-import type {
-  StoreOptions,
-  StoreVariant,
-  WebLink,
+import {
+  storePriceRange,
+  type StoreOptions,
+  type StoreVariant,
+  type WebLink,
 } from "../../../../shared/web-discovery";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { parseMarketplaceUrl } from "../../../../shared/marketplace-url";
@@ -322,11 +323,16 @@ function StoreOfferCard({
               {error && <p role="alert">{error}</p>}
               {options?.variants.map((row) => {
                 const selected = row.id === variantId;
+                const currency =
+                  row.currency ??
+                  options.currency ??
+                  storePriceRange(store)?.currency ??
+                  "USD";
                 return (
                   <button
                     key={row.id}
                     aria-pressed={selected}
-                    aria-label={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                    aria-label={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, currency)} ${currency}, ${row.available ? "in stock" : "sold out"}`}
                     onClick={() => setVariantId(row.id)}
                     className={`block w-full min-w-0 rounded-lg border px-3 py-2 text-left ${
                       selected
@@ -339,7 +345,7 @@ function StoreOfferCard({
                       {row.sku ? ` · ${row.sku}` : ""}
                     </span>
                     <span className="block text-xs text-gray-500 dark:text-gray-400">
-                      {formatPrice(row.price, "USD")} USD ·{" "}
+                      {formatPrice(row.price, currency)} {currency} ·{" "}
                       {row.available ? "In stock" : "Sold out"}
                     </span>
                   </button>

@@ -316,6 +316,17 @@ it("reads variant-specific price and availability from the seller detail", async
       variantKey,
       variantUrl,
     ),
+  ).toMatchObject({
+    price: 19.99,
+    currency: "EUR",
+    stockStatus: "out_of_stock",
+    url: variantUrl,
+  });
+  expect(
+    await createStoreDetailLookup(async () => response(detail, "XYZ"))(
+      variantKey,
+      variantUrl,
+    ),
   ).toBeNull();
   expect(
     await createStoreDetailLookup(async () =>
@@ -324,7 +335,47 @@ it("reads variant-specific price and availability from the seller detail", async
   ).toBeNull();
 });
 
-it("loads bounded USD variant options and skips malformed records", async () => {
+it("keeps EUR parent and variant prices in EUR", () => {
+  const now = Date.now();
+  const item = {
+    title: "Wireless Headphones",
+    host: "www.jlab.com",
+    url: productUrl,
+    store: {
+      trackingKey: source,
+      available: true,
+      price: { min: 19.99, max: 24.99, currency: "EUR" },
+      fetchedAt: now,
+    },
+  };
+  const link = storeVariantLink(
+    item,
+    {
+      id: variantId,
+      title: "Black",
+      price: 19.99,
+      currency: "EUR",
+      available: true,
+    },
+    now,
+  );
+  expect(link?.store).toMatchObject({
+    price: { min: 19.99, max: 19.99, currency: "EUR" },
+    trackingKey: variantKey,
+  });
+  expect(link?.store?.usd).toBeUndefined();
+  expect(buildStoreProduct(link!)).toMatchObject({
+    listings: [
+      expect.objectContaining({
+        distributorId: "retail-jlab",
+        price: 19.99,
+        currency: "EUR",
+      }),
+    ],
+  });
+});
+
+it("loads bounded variant options in the store currency and skips malformed records", async () => {
   let fetched = "";
   const lookup = createStoreOptionsLookup(async (target) => {
     fetched = target;
@@ -334,13 +385,22 @@ it("loads bounded USD variant options and skips malformed records", async () => 
   expect(fetched).toBe(`${productUrl}.js`);
   expect(options).toMatchObject({
     fetchedAt: expect.any(Number),
+    currency: "USD",
     variants: [
-      { id: variantId, title: "Black", sku: "JB-1", price: 19.99, available: false },
+      {
+        id: variantId,
+        title: "Black",
+        sku: "JB-1",
+        price: 19.99,
+        currency: "USD",
+        available: false,
+      },
       {
         id: "666000111222333",
         title: "White",
         sku: "JB-2",
         price: 24.99,
+        currency: "USD",
         available: true,
       },
     ],
@@ -349,6 +409,15 @@ it("loads bounded USD variant options and skips malformed records", async () => 
   expect(await lookup(source, "https://evil.example/products/wireless")).toBeNull();
   expect(
     await createStoreOptionsLookup(async () => response(detail, "EUR"))(
+      source,
+      productUrl,
+    ),
+  ).toMatchObject({
+    currency: "EUR",
+    variants: [{ currency: "EUR" }, { currency: "EUR" }],
+  });
+  expect(
+    await createStoreOptionsLookup(async () => response(detail, "XYZ"))(
       source,
       productUrl,
     ),

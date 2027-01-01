@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { canAddToWatchlist, shouldEnforceFreeLimits } from "@/lib/pro-features";
 import { buildStoreProduct, storeProductId } from "@/lib/store-product";
 import type { Product } from "@/lib/types";
-import type { WebLink } from "@/shared/web-discovery";
+import { storePriceRange, type WebLink } from "@/shared/web-discovery";
 
 export type StoreAction = ReturnType<typeof useStoreAction>;
 
@@ -60,14 +60,14 @@ export function useStoreAction({
 
   return (item: WebLink) => {
     const id = storeProductId(item);
-    const usd = item.store?.usd;
-    if (!id || !usd) return null;
+    const range = storePriceRange(item.store);
+    if (!id || !range) return null;
     const saved = trackedIds.has(id);
     const text = saved
       ? "Open saved"
       : pending === id
         ? "Saving…"
-        : usd.max > usd.min
+        : range.max > range.min
           ? "Track starting price"
           : "Track price";
     return {

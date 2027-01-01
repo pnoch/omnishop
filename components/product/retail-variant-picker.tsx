@@ -56,12 +56,17 @@ export function RetailVariantPicker({
           )}
           {picker.options?.variants.map((row) => {
             const selected = row.id === picker.selectedId;
+            const currency =
+              row.currency ??
+              picker.options?.currency ??
+              product.listings?.[0]?.currency ??
+              "USD";
             return (
               <Pressable
                 key={row.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected, disabled: picker.loading }}
-                accessibilityLabel={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, "USD")} USD, ${row.available ? "in stock" : "sold out"}`}
+                accessibilityLabel={`${selected ? "Selected variant" : "Select variant"} ${row.title}, ${formatPrice(row.price, currency)} ${currency}, ${row.available ? "in stock" : "sold out"}`}
                 onPress={() => picker.select(row.id)}
                 style={{
                   minHeight: 44,
@@ -85,7 +90,7 @@ export function RetailVariantPicker({
                   {row.sku ? ` · ${row.sku}` : ""}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 13 }}>
-                  {formatPrice(row.price, "USD")} USD ·{" "}
+                  {formatPrice(row.price, currency)} {currency} ·{" "}
                   {row.available ? "In stock" : "Sold out"}
                 </Text>
               </Pressable>

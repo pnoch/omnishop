@@ -1,6 +1,6 @@
-import type { WebLink } from "./web-discovery";
-import { webQuery } from "./web-discovery";
+import { storePriceRange, webQuery, type WebLink } from "./web-discovery";
 import { searchTokens, tokenMatchesAny } from "./search-match";
+import { convertPrice } from "./src/currency";
 
 export const storeCategories = [
   "coffee maker",
@@ -421,37 +421,76 @@ export const storeModels: Record<StoreModelId, StoreModelDefinition> = {
 };
 
 export const storeHosts: Record<StoreCategory, string[]> = {
-  "coffee maker": ["www.hario-usa.com", "fellowproducts.com"],
+  "coffee maker": ["www.hario-usa.com", "fellowproducts.com", "www.hario.co.uk"],
   "USB-C cable": [
     "www.baseus.com",
     "satechi.net",
     "www.nativeunion.com",
     "www.ugreen.com",
+    "eu.baseus.com",
   ],
-  "power bank": ["www.baseus.com", "www.nativeunion.com", "www.ugreen.com"],
-  "robot vacuum": ["us.roborock.com"],
-  "wireless mouse": ["www.keychron.com", "satechi.net"],
-  "mechanical keyboard": ["www.keychron.com", "www.melgeek.com"],
+  "power bank": [
+    "www.baseus.com",
+    "www.nativeunion.com",
+    "www.ugreen.com",
+    "uk.baseus.com",
+    "eu.baseus.com",
+  ],
+  "robot vacuum": ["us.roborock.com", "uk.roborock.com", "ca.roborock.com"],
+  "wireless mouse": ["www.keychron.com", "satechi.net", "www.keychron.co.uk"],
+  "mechanical keyboard": [
+    "www.keychron.com",
+    "www.melgeek.com",
+    "www.keychron.co.uk",
+  ],
   earbuds: ["www.jlab.com"],
   "air fryer": ["cosori.com"],
-  "USB-C hub": ["satechi.net", "www.baseus.com", "www.ugreen.com"],
+  "USB-C hub": [
+    "satechi.net",
+    "www.baseus.com",
+    "www.ugreen.com",
+    "uk.baseus.com",
+    "eu.baseus.com",
+  ],
   headphones: ["www.jlab.com"],
   speaker: ["www.tribit.com", "www.jlab.com"],
-  "docking station": ["www.baseus.com", "satechi.net", "www.ugreen.com"],
-  "electric kettle": ["fellowproducts.com", "cosori.com", "www.hario-usa.com"],
+  "docking station": [
+    "www.baseus.com",
+    "satechi.net",
+    "www.ugreen.com",
+    "uk.baseus.com",
+    "eu.baseus.com",
+  ],
+  "electric kettle": [
+    "fellowproducts.com",
+    "cosori.com",
+    "www.hario-usa.com",
+    "www.hario.co.uk",
+  ],
   "wireless charger": [
     "www.nativeunion.com",
     "satechi.net",
     "www.spigen.com",
     "www.ugreen.com",
+    "uk.baseus.com",
+    "eu.baseus.com",
   ],
   "mouse pad": ["www.keychron.com"],
-  "coffee grinder": ["fellowproducts.com", "www.hario-usa.com"],
-  "wireless keyboard": ["www.keychron.com", "satechi.net", "www.melgeek.com"],
+  "coffee grinder": [
+    "fellowproducts.com",
+    "www.hario-usa.com",
+    "www.hario.co.uk",
+  ],
+  "wireless keyboard": [
+    "www.keychron.com",
+    "satechi.net",
+    "www.melgeek.com",
+    "www.keychron.co.uk",
+  ],
   "USB-C adapter": ["satechi.net"],
   "french press": ["fellowproducts.com"],
-  "drip kettle": ["www.hario-usa.com"],
-  "pour over": ["www.hario-usa.com", "fellowproducts.com"],
+  "drip kettle": ["www.hario-usa.com", "www.hario.co.uk"],
+  "pour over": ["www.hario-usa.com", "fellowproducts.com", "www.hario.co.uk"],
   "gaming headset": ["www.jlab.com"],
   microphone: ["www.jlab.com"],
   "pressure cooker": ["cosori.com"],
@@ -464,17 +503,81 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.spigen.com",
     "www.ugreen.com",
   ],
-  "coffee scale": ["www.hario-usa.com"],
+  "coffee scale": ["www.hario-usa.com", "www.hario.co.uk"],
   "food dehydrator": ["cosori.com"],
 };
 
+const multiPartSuffixes = new Set([
+  "co.uk",
+  "org.uk",
+  "com.au",
+  "co.nz",
+  "co.jp",
+  "com.sg",
+  "com.my",
+  "com.hk",
+  "co.kr",
+  "co.th",
+  "com.tw",
+]);
+
+export function storeHostVendor(host: string) {
+  const normalized = host.toLowerCase();
+  const parts = normalized.split(".");
+  const lastTwo = parts.slice(-2).join(".");
+  const base =
+    parts[multiPartSuffixes.has(lastTwo) ? parts.length - 3 : parts.length - 2] ??
+    "";
+  if (normalized === "us.roborock.com") return base;
+  if (parts[0] === "uk" || multiPartSuffixes.has(lastTwo)) return `${base}-uk`;
+  if (parts[0] === "eu") return `${base}-eu`;
+  if (parts[0] === "ca") return `${base}-ca`;
+  if (parts[0] === "us") return `${base}-us`;
+  return base;
+}
+
+export function storeHostMeta(host: string) {
+  if (
+    host === "www.hario.co.uk" ||
+    host === "www.keychron.co.uk" ||
+    host.startsWith("uk.")
+  )
+    return {
+      country: "United Kingdom",
+      countryCode: "GB",
+      region: "Europe",
+      currency: "GBP",
+    };
+  if (host === "eu.baseus.com")
+    return {
+      country: "Europe",
+      countryCode: "EU",
+      region: "Europe",
+      currency: "EUR",
+    };
+  if (host === "ca.roborock.com")
+    return {
+      country: "Canada",
+      countryCode: "CA",
+      region: "North America",
+      currency: "CAD",
+    };
+  return {
+    country: "United States",
+    countryCode: "US",
+    region: "North America",
+    currency: "USD",
+  };
+}
+
 export const storeSources = storeCategories.flatMap((category) =>
   storeHosts[category].map((host) => {
-    const distributorId = `retail-${host.split(".").at(-2)}`;
+    const distributorId = `retail-${storeHostVendor(host)}`;
     return {
       host,
       category,
       distributorId,
+      ...storeHostMeta(host),
       prefix: `${distributorId}-${category.toLowerCase().replaceAll(" ", "-")}-`,
     };
   }),
@@ -560,12 +663,7 @@ function storeMatchTitle(row: Pick<WebLink, "host" | "title">) {
 }
 
 function storeBrand(row: Pick<WebLink, "host">) {
-  return (
-    row.host
-      .split(".")
-      .at(-2)
-      ?.replace(/products$/, "") ?? ""
-  );
+  return storeHostVendor(row.host).replace(/products$/, "");
 }
 
 function modelWords(row: Pick<WebLink, "host" | "title">) {
@@ -861,7 +959,13 @@ export function matchingStoreLinks(
     .sort((a, b) => {
       const stock = Number(!!b.store?.available) - Number(!!a.store?.available);
       if (stock || !lowest) return stock;
-      return (a.store?.usd?.min ?? Infinity) - (b.store?.usd?.min ?? Infinity);
+      const amount = (row: WebLink) => {
+        const price = storePriceRange(row.store);
+        return price
+          ? (convertPrice(price.min, price.currency, "USD") ?? Infinity)
+          : Infinity;
+      };
+      return amount(a) - amount(b);
     })
     .slice(0, 6);
 }

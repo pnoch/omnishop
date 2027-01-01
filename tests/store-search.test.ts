@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { shoppingPhoto } from "../lib/shopping-photos";
 import { findBestDeal } from "../lib/best-deal";
+import { buildStoreProduct } from "../lib/store-product";
 import {
   createStoreSearch,
   createStoreDetailLookup,
@@ -15,6 +16,7 @@ import {
   matchingStoreLinks,
   isStoreAccessoryTitle,
   storeHosts,
+  storeSource,
 } from "../shared/store-search";
 
 it("reuses only a validated store thumbnail in Saved and detail", () => {
@@ -109,10 +111,49 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["coffee grinder"]).toContain("www.hario-usa.com");
   expect(storeHosts["pour over"]).toContain("fellowproducts.com");
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
+  expect(storeHosts["coffee maker"]).toContain("www.hario.co.uk");
+  expect(storeHosts["drip kettle"]).toContain("www.hario.co.uk");
+  expect(storeHosts["wireless keyboard"]).toContain("www.keychron.co.uk");
+  expect(storeHosts["mechanical keyboard"]).toContain("www.keychron.co.uk");
+  expect(storeHosts["power bank"]).toContain("uk.baseus.com");
+  expect(storeHosts["power bank"]).toContain("eu.baseus.com");
+  expect(storeHosts["robot vacuum"]).toContain("uk.roborock.com");
+  expect(storeHosts["robot vacuum"]).toContain("ca.roborock.com");
   expect(isStoreAccessoryTitle("Clara French Press Enhanced Filtration Mesh")).toBe(
     true,
   );
 });
+it("keeps regional storefront prices in their native currency", async () => {
+  const regionalRow = {
+    ...row,
+    id: 1400000000003,
+    title: "Hario V60 Drip Kettle AIR",
+    handle: "v60-drip-kettle-air",
+    price_min: "42.00",
+    price_max: "42.00",
+  };
+  const search = createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "www.hario.co.uk"
+      ? response([regionalRow], "GBP")
+      : new Response(null, { status: 503 }),
+  );
+  const [item] = await search("drip kettle");
+  expect(item?.store).toMatchObject({
+    price: { min: 42, max: 42, currency: "GBP" },
+    available: true,
+    trackingKey: "retail-hario-uk-drip-kettle-1400000000003",
+  });
+  expect(item?.store?.usd).toBeUndefined();
+  expect(storeSource("retail-hario-uk-drip-kettle-1400000000003")?.host).toBe(
+    "www.hario.co.uk",
+  );
+  expect(buildStoreProduct(item!)?.listings[0]).toMatchObject({
+    distributorId: "retail-hario-uk",
+    price: 42,
+    currency: "GBP",
+  });
+});
+
 it("accepts large Shopify product feeds within the bounded feed cap", async () => {
   const [item] = await createStoreSearch(async () =>
     response([{ ...row, body: "x".repeat(600_000) }]),
@@ -469,13 +510,15 @@ it("saves only validated prices and never assumes the cheapest variant is availa
   for (const [available, currency, stock] of [
     [true, "USD", "in_stock"],
     [false, "USD", "out_of_stock"],
-    [true, "CAD", undefined],
+    [true, "CAD", "in_stock"],
+    [true, "GBP", "in_stock"],
   ] as const) {
     const [next] = await createStoreSearch(async () =>
       response([{ ...row, available, price_max: "12.00" }], currency),
     )("USB-C cable");
     const product = buildStoreProduct(next);
     expect(product?.listings[0]?.stockStatus).toBe(stock);
+    expect(product?.listings[0]?.currency).toBe(currency);
     expect(
       findBestDeal(product?.listings ?? [], "Asia-Pacific", "USD"),
     ).toBeNull();
@@ -517,7 +560,7 @@ it("shares concurrent lookups, fixes the origin and skips malformed records and 
   expect(fetcher).toHaveBeenCalledTimes(storeHosts["USB-C cable"].length);
 });
 it("suppresses unconfirmed currency, non-Shopify images and invalid price ranges", async () => {
-  for (const currency of ["THB", "USD"]) {
+  for (const currency of ["XYZ", "USD"]) {
     const search = createStoreSearch(async () =>
       response(
         [
@@ -525,6 +568,7 @@ it("suppresses unconfirmed currency, non-Shopify images and invalid price ranges
             ...row,
             title: "Robot Vacuum",
             price_min: currency === "USD" ? "99.00" : "12.00",
+            price_max: currency === "USD" ? "99.00" : "12.00",
             available: false,
             image: "https://other.example/a",
           },
@@ -534,7 +578,14 @@ it("suppresses unconfirmed currency, non-Shopify images and invalid price ranges
     );
     const links = await search("robot vacuum");
     expect(links[0]?.store?.available).toBe(false);
-    expect(links[0]?.store?.usd).toBeUndefined();
+    expect(links[0]?.store?.price).toEqual(
+      currency === "USD"
+        ? { min: 99, max: 99, currency: "USD" }
+        : undefined,
+    );
+    expect(links[0]?.store?.usd).toEqual(
+      currency === "USD" ? { min: 99, max: 99 } : undefined,
+    );
     expect(links[0]?.store?.image).toBeUndefined();
   }
 });
@@ -558,7 +609,7 @@ it("matches variants literally, including wattage, without sending user text to 
     matchingStoreLinks(items, "only show cheaper 100W cables"),
   ).toHaveLength(items.length);
 });
-it("reads product-page fallback only for the same product and confirmed USD", async () => {
+it("reads product-page fallback only for the same product and supported currency", async () => {
   const model = "retail-jlab-headphones-987654321";
   const url = "https://www.jlab.com/products/wireless";
   const detail = {
@@ -582,10 +633,22 @@ it("reads product-page fallback only for the same product and confirmed USD", as
     stockStatus: "out_of_stock",
     url,
   });
+  expect(
+    await createStoreDetailLookup(async () =>
+      Response.json(detail, {
+        headers: { "Set-Cookie": "cart_currency=EUR; path=/" },
+      }),
+    )(model, url),
+  ).toMatchObject({
+    price: 24,
+    currency: "EUR",
+    stockStatus: "out_of_stock",
+    url,
+  });
   expect(fetched).toBe(`${url}.js`);
   for (const [hint, body, currency] of [
     [url, { ...detail, id: 987654322 }, "USD"],
-    [url, detail, "EUR"],
+    [url, detail, "XYZ"],
     ["https://evil.example/products/wireless", detail, "USD"],
   ] as const) {
     const bad = createStoreDetailLookup(async () =>

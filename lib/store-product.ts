@@ -1,11 +1,13 @@
 import { isPlausiblePrice, PRICE_SNAPSHOT_TTL_MS } from "../shared/const";
+import { hasExchangeRate } from "../shared/src/currency";
 import {
   storeIdentity,
   storeVariantKey,
 } from "../shared/store-search";
-import type {
-  StoreVariant,
-  WebLink,
+import {
+  storePriceRange,
+  type StoreVariant,
+  type WebLink,
 } from "../shared/web-discovery";
 import type { PriceSnapshot, Product } from "./types";
 
@@ -83,7 +85,9 @@ export function storeVariantLink(
   if (!isPlausiblePrice(variant.price) || !variant.title.trim()) return null;
   const base = storeUrl(item);
   const variantKey = storeVariantKey(key, variant.id);
-  if (!base || !variantKey) return null;
+  const currency =
+    variant.currency ?? storePriceRange(item.store)?.currency ?? "USD";
+  if (!base || !variantKey || !hasExchangeRate(currency)) return null;
   const link: WebLink = {
     ...item,
     url: `${base}?variant=${variant.id}`,
@@ -91,7 +95,10 @@ export function storeVariantLink(
       ...item.store!,
       trackingKey: variantKey,
       available: variant.available,
-      usd: { min: variant.price, max: variant.price },
+      price: { min: variant.price, max: variant.price, currency },
+      ...(currency === "USD"
+        ? { usd: { min: variant.price, max: variant.price } }
+        : { usd: undefined }),
       fetchedAt,
       variant: {
         id: variant.id,
@@ -104,16 +111,18 @@ export function storeVariantLink(
 }
 
 export function storeSnapshot(item: WebLink): PriceSnapshot | null {
-  const { usd, available } = item.store ?? {};
+  const available = item.store?.available;
+  const range = storePriceRange(item.store);
   const id = storeProductId(item);
   const variant = id ? !!storeIdentity(id)?.variantId : false;
   if (
     !id ||
-    !usd ||
-    (variant && usd.min !== usd.max) ||
-    !isPlausiblePrice(usd.min) ||
-    !isPlausiblePrice(usd.max) ||
-    usd.min > usd.max ||
+    !range ||
+    (variant && range.min !== range.max) ||
+    !isPlausiblePrice(range.min) ||
+    !isPlausiblePrice(range.max) ||
+    range.min > range.max ||
+    !hasExchangeRate(range.currency) ||
     typeof available !== "boolean" ||
     !item.store?.fetchedAt ||
     !Number.isSafeInteger(item.store.fetchedAt) ||
@@ -122,8 +131,8 @@ export function storeSnapshot(item: WebLink): PriceSnapshot | null {
   )
     return null;
   return {
-    price: usd.min,
-    currency: "USD",
+    price: range.min,
+    currency: range.currency,
     url: item.url,
     fetchedAt: item.store.fetchedAt,
     stockStatus: variant
@@ -132,7 +141,7 @@ export function storeSnapshot(item: WebLink): PriceSnapshot | null {
         : "out_of_stock"
       : !available
         ? "out_of_stock"
-        : usd.min === usd.max
+        : range.min === range.max
           ? "in_stock"
           : "unknown",
   };

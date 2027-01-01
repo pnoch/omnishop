@@ -4,7 +4,7 @@ import { PRICE_SNAPSHOT_TTL_MS } from "../../shared/const";
 import { getDistributorById } from "../../shared/src/distributors.js";
 import { getAllParserIds } from "../../lib/scrapers/registry";
 import { getCachedPrice } from "../price-cache";
-import { formatPrice } from "../../shared/src/currency.js";
+import { formatPrice, hasExchangeRate } from "../../shared/src/currency.js";
 import { convertPrice } from "../../lib/currency";
 import { checkPriceAnomaly } from "../../lib/alert-integrity";
 import { getPooledHistory } from "../price-history";
@@ -134,8 +134,13 @@ export async function buildEvents(
   const getPrice: PriceLookup = async (id, model) => {
     const quote = await lookup(id, model);
     if (!model.startsWith("retail-")) return quote;
-    return storeSource(model)?.distributorId === id && quote?.currency === "USD" &&
-      quote.fetchedAt <= now && now - quote.fetchedAt < PRICE_SNAPSHOT_TTL_MS ? quote : null;
+    return storeSource(model)?.distributorId === id &&
+      quote &&
+      hasExchangeRate(quote.currency) &&
+      quote.fetchedAt <= now &&
+      now - quote.fetchedAt < PRICE_SNAPSHOT_TTL_MS
+      ? quote
+      : null;
   };
 
   for (const alert of config.alerts) {
