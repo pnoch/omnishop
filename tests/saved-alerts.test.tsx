@@ -83,7 +83,9 @@ it("shows a saved exact variant delivered estimate from its shipping quote", () 
       tagDefinitions={{}}
     />,
   );
-  expect(screen.getByText("Exact variant · Est. $79.99 delivered to TH")).toBeTruthy();
+  const label = screen.getByText("Exact variant · Est. $79.99 delivered to TH");
+  expect(label).toBeTruthy();
+  expect(label.style.whiteSpace).not.toBe("nowrap");
   expect(screen.queryByText(/Shipping unknown/)).toBeNull();
 });
 

@@ -8,6 +8,7 @@ Notable changes to OmniShop. The version is kept in lockstep across
 
 ### Added
 
+- Direct-store discovery now covers 29 categories across 13 allowlisted storefronts, including UGREEN, MelGeek and Tribit, plus 26 more verified model lookups. Saved retail estimates can wrap on narrow phone cards instead of truncating.
 - Search used car parts by OEM part number or vehicle year, make, model and part name. eBay used offers run in both modes; RRR European dismantler listings appear for exact OEM codes. RRR offers open for review before saving as manual EUR watchlist items; confirm VAT, shipping and fitment with the seller.
 - Choose forwarding countries in onboarding or Settings → Ship to. Product details compare direct delivery with warehouse routes using a flat fee, a rate per billed kilogram, or a manual quote.
 - Product pages show all discovered stores by default. Filter by direct or forwarded delivery and save parcel estimates for Best Deal, Sourcing and Plan order. Unknown shipping costs keep the store visible but exclude incomplete routes from price rankings.

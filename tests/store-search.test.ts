@@ -13,6 +13,7 @@ import {
   storeSearchParams,
   storeSearchRequest,
   matchingStoreLinks,
+  isStoreAccessoryTitle,
   storeHosts,
 } from "../shared/store-search";
 
@@ -87,8 +88,19 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeCategory("coffee scale")).toBe("coffee scale");
   expect(storeCategory("coffee mill")).toBe("coffee grinder");
   expect(storeCategory("food dehydrator")).toBe("food dehydrator");
+  expect(storeCategory("bluetooth speaker")).toBe("speaker");
+  expect(storeCategory("portable speaker")).toBe("speaker");
+  expect(storeHosts.speaker).toEqual(["www.tribit.com", "www.jlab.com"]);
   expect(storeHosts["wireless keyboard"]).toContain("satechi.net");
+  expect(storeHosts["wireless keyboard"]).toContain("www.melgeek.com");
   expect(storeHosts["wireless mouse"]).toContain("satechi.net");
+  expect(storeHosts["mechanical keyboard"]).toContain("www.melgeek.com");
+  expect(storeHosts["USB-C cable"]).toContain("www.ugreen.com");
+  expect(storeHosts["USB-C charger"]).toContain("www.ugreen.com");
+  expect(storeHosts["USB-C hub"]).toContain("www.ugreen.com");
+  expect(storeHosts["power bank"]).toContain("www.ugreen.com");
+  expect(storeHosts["docking station"]).toContain("www.ugreen.com");
+  expect(storeHosts["wireless charger"]).toContain("www.ugreen.com");
   expect(storeHosts["USB-C hub"]).toContain("www.baseus.com");
   expect(storeHosts["docking station"]).toContain("www.baseus.com");
   expect(storeHosts["docking station"]).toContain("satechi.net");
@@ -97,7 +109,63 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["coffee grinder"]).toContain("www.hario-usa.com");
   expect(storeHosts["pour over"]).toContain("fellowproducts.com");
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
+  expect(isStoreAccessoryTitle("Clara French Press Enhanced Filtration Mesh")).toBe(
+    true,
+  );
 });
+it("accepts large Shopify product feeds within the bounded feed cap", async () => {
+  const [item] = await createStoreSearch(async () =>
+    response([{ ...row, body: "x".repeat(600_000) }]),
+  )("USB-C cable");
+  expect(item?.title).toBe("100W USB-C Cable");
+  expect(item?.store?.usd).toEqual({ min: 12, max: 18.5 });
+});
+
+it("routes new storefronts into their categories and exact model identities", async () => {
+  const ugreenRow = {
+    ...row,
+    id: 1400000000001,
+    title: "UGREEN Nexode 65W Charger with Retractable USB-C Cable",
+    handle: "nexode-65w",
+    price_min: "49.99",
+    price_max: "59.99",
+  };
+  const ugreen = createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "www.ugreen.com"
+      ? response([ugreenRow])
+      : new Response(null, { status: 503 }),
+  );
+  const [charger] = await ugreen.model("ugreen-nexode-65w");
+  expect(charger).toMatchObject({
+    title: ugreenRow.title,
+    url: "https://www.ugreen.com/products/nexode-65w",
+    store: { usd: { min: 49.99, max: 59.99 } },
+  });
+  expect(charger?.store?.trackingKey).toBe(
+    "retail-ugreen-usb-c-charger-1400000000001",
+  );
+  const tribitRow = {
+    ...row,
+    id: 1400000000002,
+    title: "TRIBIT StormBox Blast 2 Portable Bluetooth Speaker",
+    handle: "stormbox-blast-2",
+    price_min: "299.99",
+    price_max: "299.99",
+  };
+  const speakers = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "www.tribit.com"
+      ? response([tribitRow])
+      : new Response(null, { status: 503 }),
+  )("speaker");
+  expect(speakers).toHaveLength(1);
+  expect(speakers[0]?.store?.trackingKey).toBe(
+    "retail-tribit-speaker-1400000000002",
+  );
+  expect(
+    (await ugreen.model("tribit-stormbox-blast-2")).length,
+  ).toBe(0);
+});
+
 it("keeps accessory and comparison mentions out of exact model matches", async () => {
   const aiden = [
     "Aiden Precision Coffee Maker",
@@ -215,6 +283,26 @@ it("recognizes verified direct-store models without category words", async () =>
   expect(storeSearchRequest("Keychron K8")).toEqual({
     categories: [],
     models: ["keychron-k8"],
+  });
+  expect(storeSearchRequest("Keychron K1")).toEqual({
+    categories: [],
+    models: ["keychron-k1"],
+  });
+  expect(storeSearchRequest("Fellow Clara")).toEqual({
+    categories: [],
+    models: ["fellow-clara"],
+  });
+  expect(storeSearchRequest("Tribit StormBox Blast 2")).toEqual({
+    categories: [],
+    models: ["tribit-stormbox-blast-2"],
+  });
+  expect(storeSearchRequest("UGREEN Nexode 65W")).toEqual({
+    categories: [],
+    models: ["ugreen-nexode-65w"],
+  });
+  expect(storeSearchRequest("MelGeek O2")).toEqual({
+    categories: [],
+    models: ["melgeek-o2"],
   });
   expect(storeSearchRequest("Keychron K8 wireless keyboard")).toEqual({
     categories: ["wireless keyboard"],

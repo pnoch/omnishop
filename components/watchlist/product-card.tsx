@@ -360,7 +360,7 @@ export const ProductCard = memo(function ProductCard({
             </Pressable>
             <Text
               style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}
-              numberOfLines={1}
+              numberOfLines={product.id.startsWith("retail-") ? undefined : 1}
               ellipsizeMode="tail"
             >
               {product.marketplace

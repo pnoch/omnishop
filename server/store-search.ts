@@ -20,6 +20,7 @@ import type { PriceSnapshot } from "../lib/types";
 import { storeSnapshot } from "../lib/store-product";
 import { readCapped } from "./product-parse";
 
+const FEED_MAX_CHARS = 1_000_000;
 const feed = z.object({
   resources: z.object({
     results: z.object({ products: z.array(z.unknown()).max(10) }),
@@ -80,7 +81,7 @@ async function lookup(
     await response.body?.cancel();
     return [];
   }
-  const body = await readCapped(response, 512_000);
+  const body = await readCapped(response, FEED_MAX_CHARS);
   if (!body) return [];
   const data = feed.parse(JSON.parse(body));
   const currencies = response.headers
