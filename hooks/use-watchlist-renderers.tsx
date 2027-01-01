@@ -3,7 +3,7 @@ import { WatchlistSectionHeader } from "@/components/watchlist/watchlist-section
 import { WatchlistRow } from "@/components/watchlist/watchlist-row";
 import { isAcquired } from "@/lib/acquired";
 import { hasIncompleteDiscovery } from "@/lib/manual-add";
-import type { Product, TagDefinition, WatchlistGroup } from "@/lib/types";
+import type { AppSettings, Product, TagDefinition, WatchlistGroup } from "@/lib/types";
 import type { DealScore } from "@/lib/deal-score";
 
 type Insight = { atAllTimeLow: boolean; dropStreak: number };
@@ -13,6 +13,7 @@ export function useWatchlistRenderers({
   tagDefinitions,
   selectionMode,
   displayCurrency,
+  settings,
   insightMap,
   dealScoreMap,
   selectedIds,
@@ -31,6 +32,7 @@ export function useWatchlistRenderers({
   tagDefinitions: Record<string, TagDefinition>;
   selectionMode: boolean;
   displayCurrency: string;
+  settings?: Partial<AppSettings>;
   insightMap: Map<string, Insight>;
   dealScoreMap: Map<string, DealScore | null>;
   selectedIds: Set<string>;
@@ -61,6 +63,7 @@ export function useWatchlistRenderers({
       <WatchlistRow
         product={item}
         displayCurrency={displayCurrency}
+        settings={settings}
         selectionMode={selectionMode}
         insight={
           insightMap.has(item.id)
@@ -90,6 +93,7 @@ export function useWatchlistRenderers({
     [
       selectionMode,
       displayCurrency,
+      settings,
       insightMap,
       dealScoreMap,
       selectedIds,

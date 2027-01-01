@@ -33,6 +33,13 @@ export function storeProductId(item: WebLink) {
 export function storeParentItem(product: Product): WebLink | null {
   const identity = storeIdentity(product.id);
   if (!identity || !product.id.startsWith("retail-")) return null;
+  const variantSuffix = product.retailVariant?.title
+    ? ` – ${product.retailVariant.title}`
+    : "";
+  const parentName =
+    variantSuffix && product.name.endsWith(variantSuffix)
+      ? product.name.slice(0, -variantSuffix.length).trim()
+      : product.name;
   for (const listing of product.listings ?? []) {
     try {
       const url = new URL(listing.url);
@@ -48,7 +55,7 @@ export function storeParentItem(product: Product): WebLink | null {
         continue;
       const path = url.pathname.replace(/\/$/, "");
       return {
-        title: product.name,
+        title: parentName || product.name,
         host: identity.source.host,
         url: `https://${identity.source.host}${path}`,
         store: {

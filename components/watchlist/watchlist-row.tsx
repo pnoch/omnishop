@@ -1,12 +1,13 @@
 import { memo } from "react";
 import { ProductCard } from "@/components/watchlist/product-card";
 import { SwipeableCard } from "@/components/watchlist/swipeable-card";
-import type { Product, TagDefinition } from "@/lib/types";
+import type { AppSettings, Product, TagDefinition } from "@/lib/types";
 import type { DealScore } from "@/lib/deal-score";
 
 type WatchlistRowProps = {
   product: Product;
   displayCurrency: string;
+  settings?: Partial<AppSettings>;
   selectionMode: boolean;
   insight?: { atAllTimeLow: boolean; dropStreak: number };
   dealScore?: DealScore;
@@ -29,6 +30,7 @@ type WatchlistRowProps = {
 export const WatchlistRow = memo(function WatchlistRow({
   product,
   displayCurrency,
+  settings,
   selectionMode,
   insight,
   dealScore,
@@ -59,6 +61,7 @@ export const WatchlistRow = memo(function WatchlistRow({
       <ProductCard
         product={product}
         displayCurrency={displayCurrency}
+        settings={settings}
         selectionMode={selectionMode}
         insight={insight}
         dealScore={dealScore}

@@ -34,6 +34,209 @@ export const storeCategories = [
 ] as const;
 export type StoreCategory = (typeof storeCategories)[number];
 
+export const storeModelIds = [
+  "keychron-k2",
+  "keychron-k6",
+  "keychron-k8",
+  "keychron-q1",
+  "keychron-q3",
+  "keychron-q6",
+  "keychron-v1",
+  "keychron-v3",
+  "keychron-v6",
+  "keychron-m3",
+  "fellow-stagg-ekg",
+  "fellow-aiden",
+  "fellow-ode",
+  "fellow-opus",
+  "hario-v60",
+  "cosori-turboblaze",
+  "roborock-q7",
+  "roborock-s8",
+  "roborock-qrevo",
+  "jlab-go-air",
+  "jlab-epic-air",
+  "jlab-jbuds",
+  "jlab-jbuddies",
+  "jlab-rewind",
+  "baseus-picogo",
+  "satechi-snap-hub",
+  "spigen-ef323mq",
+] as const;
+export type StoreModelId = (typeof storeModelIds)[number];
+
+export type StoreModelDefinition = {
+  terms: readonly string[];
+  category: StoreCategory;
+  host: string;
+  query: string;
+};
+
+export const storeModels: Record<StoreModelId, StoreModelDefinition> = {
+  "keychron-k2": {
+    terms: ["keychron k2"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron K2",
+  },
+  "keychron-k6": {
+    terms: ["keychron k6"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron K6",
+  },
+  "keychron-k8": {
+    terms: ["keychron k8"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron K8",
+  },
+  "keychron-q1": {
+    terms: ["keychron q1"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron Q1",
+  },
+  "keychron-q3": {
+    terms: ["keychron q3"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron Q3",
+  },
+  "keychron-q6": {
+    terms: ["keychron q6"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron Q6",
+  },
+  "keychron-v1": {
+    terms: ["keychron v1"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron V1",
+  },
+  "keychron-v3": {
+    terms: ["keychron v3"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron V3",
+  },
+  "keychron-v6": {
+    terms: ["keychron v6"],
+    category: "wireless keyboard",
+    host: "www.keychron.com",
+    query: "Keychron V6",
+  },
+  "keychron-m3": {
+    terms: ["keychron m3"],
+    category: "wireless mouse",
+    host: "www.keychron.com",
+    query: "Keychron M3",
+  },
+  "fellow-stagg-ekg": {
+    terms: ["fellow stagg ekg", "stagg ekg"],
+    category: "electric kettle",
+    host: "fellowproducts.com",
+    query: "Stagg EKG",
+  },
+  "fellow-aiden": {
+    terms: ["fellow aiden", "aiden precision coffee maker"],
+    category: "coffee maker",
+    host: "fellowproducts.com",
+    query: "Aiden Precision Coffee Maker",
+  },
+  "fellow-ode": {
+    terms: ["fellow ode", "ode brew grinder", "ode grinder"],
+    category: "coffee grinder",
+    host: "fellowproducts.com",
+    query: "Ode Brew Grinder",
+  },
+  "fellow-opus": {
+    terms: ["fellow opus", "opus grinder", "opus 2 grinder"],
+    category: "coffee grinder",
+    host: "fellowproducts.com",
+    query: "Opus Grinder",
+  },
+  "hario-v60": {
+    terms: ["hario v60", "v60 dripper"],
+    category: "pour over",
+    host: "www.hario-usa.com",
+    query: "V60 Pour Over",
+  },
+  "cosori-turboblaze": {
+    terms: ["cosori turboblaze", "turboblaze air fryer"],
+    category: "air fryer",
+    host: "cosori.com",
+    query: "TurboBlaze Air Fryer",
+  },
+  "roborock-q7": {
+    terms: ["roborock q7"],
+    category: "robot vacuum",
+    host: "us.roborock.com",
+    query: "Roborock Q7",
+  },
+  "roborock-s8": {
+    terms: ["roborock s8"],
+    category: "robot vacuum",
+    host: "us.roborock.com",
+    query: "Roborock S8",
+  },
+  "roborock-qrevo": {
+    terms: ["roborock qrevo"],
+    category: "robot vacuum",
+    host: "us.roborock.com",
+    query: "Roborock Qrevo",
+  },
+  "jlab-go-air": {
+    terms: ["jlab go air", "go air pop", "go air sport"],
+    category: "earbuds",
+    host: "www.jlab.com",
+    query: "JLab Go Air",
+  },
+  "jlab-epic-air": {
+    terms: ["jlab epic air", "epic air anc"],
+    category: "earbuds",
+    host: "www.jlab.com",
+    query: "JLab Epic Air",
+  },
+  "jlab-jbuds": {
+    terms: ["jlab jbuds", "jbuds mini", "jbuds anc"],
+    category: "earbuds",
+    host: "www.jlab.com",
+    query: "JLab JBuds",
+  },
+  "jlab-jbuddies": {
+    terms: ["jlab jbuddies", "jbuddies"],
+    category: "headphones",
+    host: "www.jlab.com",
+    query: "JLab JBuddies",
+  },
+  "jlab-rewind": {
+    terms: ["jlab rewind"],
+    category: "headphones",
+    host: "www.jlab.com",
+    query: "JLab Rewind",
+  },
+  "baseus-picogo": {
+    terms: ["baseus picogo", "picogo power bank"],
+    category: "power bank",
+    host: "www.baseus.com",
+    query: "Baseus PicoGo Power Bank",
+  },
+  "satechi-snap-hub": {
+    terms: ["satechi snap hub", "satechi usb-c snap hub"],
+    category: "USB-C hub",
+    host: "satechi.net",
+    query: "USB-C Snap Hub",
+  },
+  "spigen-ef323mq": {
+    terms: ["spigen ef323mq", "ef323mq"],
+    category: "wireless charger",
+    host: "www.spigen.com",
+    query: "EF323MQ",
+  },
+};
+
 export const storeHosts: Record<StoreCategory, string[]> = {
   "coffee maker": ["www.hario-usa.com", "fellowproducts.com"],
   "USB-C cable": ["www.baseus.com", "satechi.net", "www.nativeunion.com"],
@@ -127,10 +330,10 @@ export function storeVariantKey(key: string, variantId: string) {
 function tokens(text: string): string[] {
   return searchTokens(
     text
-      .replace(/\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/g, "$1")
-      .replace(/\b(burr|brew)\s+grinder\b/g, "$1 coffee grinder")
-      .replace(/\bmice\b/g, "mouse")
-      .replace(/\brobotic\b/g, "robot"),
+      .replace(/\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/gi, "$1")
+      .replace(/\b(burr|brew)\s+grinder\b/gi, "$1 coffee grinder")
+      .replace(/\bmice\b/gi, "mouse")
+      .replace(/\brobotic\b/gi, "robot"),
   );
 }
 
@@ -151,16 +354,53 @@ export function storeCategoriesFor(terms: string): StoreCategory[] {
     .slice(0, 3);
 }
 
+export function storeModelIdsFor(terms: string): StoreModelId[] {
+  if (!webQuery(terms)) return [];
+  const words = tokens(terms);
+  return storeModelIds.filter((id) =>
+    storeModels[id].terms.some((term) =>
+      tokens(term).every((word) => words.includes(word)),
+    ),
+  );
+}
+
+export function storeModel(id: StoreModelId) {
+  return storeModels[id];
+}
+
+export function storeSearchRequest(terms: string) {
+  if (!webQuery(terms))
+    return { categories: [] as StoreCategory[], models: [] as StoreModelId[] };
+  const categories = storeCategoriesFor(terms);
+  const models = storeModelIdsFor(terms).filter(
+    (id) => !categories.includes(storeModels[id].category),
+  );
+  return { categories, models };
+}
+
 export function storeCategory(terms: string) {
   return storeCategoriesFor(terms)[0];
 }
 
-export function storeSearchParams(categories: readonly StoreCategory[]) {
+export function storeSearchParams(
+  categories: readonly StoreCategory[],
+  models: readonly StoreModelId[] = [],
+) {
   const unique = [...new Set(categories)].slice(0, 3);
-  if (!unique.length) return null;
-  return unique.length === 1
-    ? ({ category: unique[0] } as const)
-    : ({ categories: unique } as const);
+  const uniqueModels = [...new Set(models)]
+    .filter((id) => !unique.includes(storeModels[id].category))
+    .slice(0, 3);
+  if (!unique.length && !uniqueModels.length) return null;
+  if (!unique.length) return { models: uniqueModels } as const;
+  if (unique.length === 1)
+    return {
+      category: unique[0],
+      ...(uniqueModels.length ? { models: uniqueModels } : {}),
+    } as const;
+  return {
+    categories: unique,
+    ...(uniqueModels.length ? { models: uniqueModels } : {}),
+  } as const;
 }
 
 export function mergeStoreResults(lists: WebLink[][]): WebLink[] {

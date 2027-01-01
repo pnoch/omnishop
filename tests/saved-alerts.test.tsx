@@ -38,6 +38,55 @@ it("keeps a saved product's starting price visible when availability is unknown"
   expect(screen.queryByText("No price")).toBeNull();
 });
 
+it("shows a saved exact variant delivered estimate from its shipping quote", () => {
+  const id = "retail-keychron-wireless-keyboard-1-v555000111222333";
+  render(
+    <ProductCard
+      product={{
+        id,
+        name: "Wireless Keyboard – Black",
+        modelNumber: id,
+        brand: "www.keychron.com",
+        description: "",
+        category: "wireless keyboard",
+        addedAt: "2026-01-01",
+        isWatched: true,
+        retailVariant: { id: "555000111222333", title: "Black" },
+        listings: [
+          {
+            distributorId: "retail-keychron",
+            productId: id,
+            price: 59.99,
+            currency: "USD",
+            stockStatus: "in_stock",
+            url: "https://www.keychron.com/products/k",
+            lastChecked: "2026-01-01T00:00:00.000Z",
+            priceHistory: [],
+          },
+        ],
+      }}
+      settings={{
+        shipToCountry: "TH",
+        displayCurrency: "USD",
+        parcelEstimates: {
+          [JSON.stringify(["TH", "USD", id])]: {
+            weight: "",
+            quotes: {},
+            sellerQuotes: { "retail-keychron:TH": "20" },
+          },
+        },
+      }}
+      displayCurrency="USD"
+      onPress={vi.fn()}
+      onDelete={vi.fn()}
+      onTagPress={vi.fn()}
+      tagDefinitions={{}}
+    />,
+  );
+  expect(screen.getByText("Exact variant · Est. $79.99 delivered to TH")).toBeTruthy();
+  expect(screen.queryByText(/Shipping unknown/)).toBeNull();
+});
+
 it("keeps the saved list compact until the shopper opens tools or sorting", () => {
   const plan = vi.fn();
   function Header() {

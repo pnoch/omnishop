@@ -7,9 +7,11 @@ import {
 } from "../server/store-search";
 import {
   mergeStoreResults,
+  matchesStoreCategory,
   storeCategoriesFor,
   storeCategory,
   storeSearchParams,
+  storeSearchRequest,
   matchingStoreLinks,
   storeHosts,
 } from "../shared/store-search";
@@ -96,6 +98,56 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["pour over"]).toContain("fellowproducts.com");
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
 });
+it("recognizes verified direct-store models without category words", async () => {
+  expect(storeSearchRequest("Keychron K8")).toEqual({
+    categories: [],
+    models: ["keychron-k8"],
+  });
+  expect(storeSearchRequest("Keychron K8 wireless keyboard")).toEqual({
+    categories: ["wireless keyboard"],
+    models: [],
+  });
+  expect(storeSearchRequest("Keychron K8 and wireless mouse")).toEqual({
+    categories: ["wireless mouse"],
+    models: ["keychron-k8"],
+  });
+  expect(storeSearchRequest("https://example.org/keychron k8")).toEqual({
+    categories: [],
+    models: [],
+  });
+  expect(storeSearchParams([], ["keychron-k8"])).toEqual({
+    models: ["keychron-k8"],
+  });
+  expect(
+    storeSearchParams(["wireless mouse"], ["keychron-m3"]),
+  ).toEqual({ category: "wireless mouse" });
+  expect(matchesStoreCategory("Ode Brew Grinder Gen 2", "coffee grinder")).toBe(
+    true,
+  );
+  const fetcher = vi.fn(async (url: string) => {
+    const target = new URL(url);
+    expect(target.hostname).toBe("www.jlab.com");
+    expect(target.searchParams.get("q")).toBe("JLab Go Air");
+    return response([
+      {
+        ...row,
+        id: 9912345678901,
+        title: "GO Air POP True Wireless Earbuds",
+        handle: "go-air-pop",
+        price_min: "19.99",
+        price_max: "19.99",
+      },
+    ]);
+  });
+  const search = createStoreSearch(fetcher);
+  const results = await search.model("jlab-go-air");
+  expect(results).toHaveLength(1);
+  expect(results[0]?.store?.trackingKey).toBe(
+    "retail-jlab-earbuds-9912345678901",
+  );
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
 it("routes combined shopping queries to multiple direct-store categories", () => {
   expect(storeCategoriesFor("wireless keyboard and mouse")).toEqual([
     "wireless mouse",

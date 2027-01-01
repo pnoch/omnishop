@@ -8,8 +8,9 @@ import { useMemo } from "react";
 import { getDisplayPrice } from "../../../../lib/currency";
 import { pickImageSourceUrls } from "../../../../lib/product-stock";
 import { formatLastRefreshed } from "../../../../lib/last-refreshed";
+import { savedRetailLabel } from "../../../../lib/search-offers";
 import type { DealScore } from "../../../../lib/deal-score";
-import type { Product, TagDefinition } from "../../../../lib/types";
+import type { AppSettings, Product, TagDefinition } from "../../../../lib/types";
 import { getDominantStatus, getTrend } from "../../lib/watchlist-view";
 import { ProductImage } from "../ProductImage";
 import { WatchlistRowBadges } from "./WatchlistRowBadges";
@@ -23,6 +24,7 @@ export function WatchlistRow({
   product,
   virtual,
   displayCurrency,
+  settings,
   selectionMode,
   selectedId,
   selectedIds,
@@ -44,6 +46,7 @@ export function WatchlistRow({
     index: number;
   };
   displayCurrency: string;
+  settings?: Partial<AppSettings> | null;
   selectionMode: boolean;
   selectedId: string | null;
   selectedIds: Set<string>;
@@ -122,7 +125,10 @@ export function WatchlistRow({
               />
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {product.brand} · {product.id.startsWith("retail-") ? product.retailVariant ? "Exact variant" : "Starting price" : product.modelNumber}
+              {product.brand} ·{" "}
+              {product.id.startsWith("retail-")
+                ? savedRetailLabel(product, settings, displayCurrency)
+                : product.modelNumber}
             </p>
             {(product.listings ?? []).length === 0 && (
               <button

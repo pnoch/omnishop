@@ -11,8 +11,9 @@ import {
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/use-colors";
 import { useReduceMotion } from "@/hooks/use-reduce-motion";
-import { Product, TagDefinition } from "@/lib/types";
+import { AppSettings, Product, TagDefinition } from "@/lib/types";
 import { formatPrice } from "@shared/currency";
+import { savedRetailLabel } from "@/lib/search-offers";
 import { StockBadge } from "@/components/stock-badge";
 import { ScarcityBadge } from "@/components/watchlist/scarcity-badge";
 import { PriceSparkline } from "@/components/price-sparkline";
@@ -40,6 +41,7 @@ export const ProductCard = memo(function ProductCard({
   insight,
   dealScore,
   displayCurrency,
+  settings,
   onFindPrices,
   findingPrices = false,
   findingProgress,
@@ -59,6 +61,7 @@ export const ProductCard = memo(function ProductCard({
   insight?: { atAllTimeLow: boolean; dropStreak: number };
   dealScore?: DealScore | null;
   displayCurrency?: string;
+  settings?: Partial<AppSettings>;
   onFindPrices?: () => void;
   findingPrices?: boolean;
   findingProgress?: { done: number; total: number };
@@ -362,7 +365,9 @@ export const ProductCard = memo(function ProductCard({
             >
               {product.marketplace
                 ? `${marketplaceShortName(product.marketplace.platform)} · ${product.marketplace.variant}`
-                : product.id.startsWith("retail-") ? product.retailVariant ? "Exact variant · Shipping unknown" : "Starting price · Shipping unknown" : product.modelNumber}
+                : product.id.startsWith("retail-")
+                  ? savedRetailLabel(product, settings, displayCurrency)
+                  : product.modelNumber}
             </Text>
             {!compact && (
               <Text

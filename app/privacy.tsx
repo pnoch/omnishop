@@ -89,9 +89,10 @@ export default function PrivacyPolicyScreen() {
 
         <Section colors={colors} title="Store discovery and used-parts search">
           When your search matches one of our supported direct-store
-          categories, our server sends only that fixed category phrase to the
-          allowlisted storefront, not your full search text. Your full query is
-          matched locally. If you save a direct-store product, its public
+          categories or known models, our server sends only that fixed category
+          or model phrase to the allowlisted storefront, not your full search
+          text. Your full query is matched locally. If you save a direct-store
+          product, its public
           product page and variant identity are used to check price, stock and
           photos. When you use used-parts search or open eBay or RRR results,
           your search query, OEM number or vehicle details are sent to eBay or

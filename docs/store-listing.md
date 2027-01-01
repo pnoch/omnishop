@@ -99,7 +99,7 @@ only needed while `supportsTablet` remains true.
 - **Shared with third parties:** no for advertising or analytics. User-initiated
   requests send search queries or product details to the chosen marketplace,
   used-parts source, AI provider or public seller page. Direct-store discovery
-  sends only a fixed category phrase, not the shopper's full search text.
+  sends only a fixed category or known-model phrase, not the shopper's full search text.
   Account email goes to the transactional email service, push tokens to
   Expo/FCM, and crash reports to the reporting service when configured.
 - **Local only:** recent searches and up to 12 recently viewed product IDs stay

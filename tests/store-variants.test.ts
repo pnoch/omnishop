@@ -239,6 +239,49 @@ it("recovers the parent store link from saved parent and variant products", () =
   ).toBeNull();
 });
 
+it("keeps the parent name clean when switching from a saved variant", () => {
+  const now = Date.now();
+  const parentItem = {
+    title: "Wireless Headphones",
+    host: "www.jlab.com",
+    url: productUrl,
+    store: {
+      trackingKey: source,
+      available: true,
+      usd: { min: 19.99, max: 24.99 },
+      fetchedAt: now,
+    },
+  };
+  const black = buildStoreProduct(
+    storeVariantLink(
+      parentItem,
+      { id: variantId, title: "Black", sku: "JB-1", price: 19.99, available: true },
+      now,
+    )!,
+  )!;
+  expect(black.name).toBe("Wireless Headphones – Black");
+  const recoveredParent = storeParentItem(black)!;
+  expect(recoveredParent.title).toBe("Wireless Headphones");
+  const blueId = "666000111222333";
+  const blue = buildStoreProduct(
+    storeVariantLink(
+      recoveredParent,
+      { id: blueId, title: "Blue", price: 24.99, available: true },
+      now,
+    )!,
+  )!;
+  const direct = buildStoreProduct(
+    storeVariantLink(
+      parentItem,
+      { id: blueId, title: "Blue", price: 24.99, available: true },
+      now,
+    )!,
+  )!;
+  expect(blue.name).toBe("Wireless Headphones – Blue");
+  expect(blue.id).toBe(direct.id);
+  expect(blue.listings[0]?.url).toBe(direct.listings[0]?.url);
+});
+
 it("reads variant-specific price and availability from the seller detail", async () => {
   const lookup = createStoreDetailLookup(async (target) => {
     expect(target).toBe(`${productUrl}.js`);

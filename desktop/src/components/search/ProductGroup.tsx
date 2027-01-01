@@ -32,8 +32,8 @@ export const desktopSearch: SearchApi = {
   cache: async (productId) =>
     createTRPCClient().products.cachedOffers.query({ productId }),
   web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
-  stores: async (categories) => {
-    const params = storeSearchParams(categories);
+  stores: async (categories, models) => {
+    const params = storeSearchParams(categories, models ?? []);
     if (!params) return [];
     return createTRPCClient().products.searchStores.query(params);
   },

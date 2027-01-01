@@ -119,6 +119,20 @@ it("accepts up to three store categories in one request and validates the list",
   }
 });
 
+it("accepts known store models in one request and validates the list", async () => {
+  const caller = appRouter.createCaller(ctx()).products;
+  // @ts-expect-error Exercise an untyped model identifier.
+  await expect(caller.searchStores({ models: ["https://example.org"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  await expect(caller.searchStores({ models: ["keychron-k8", "keychron-k2", "keychron-q1", "keychron-v1"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  await expect(caller.searchStores({})).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  const stub = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  try {
+    expect(await caller.searchStores({ models: ["keychron-k8"] })).toEqual([]);
+  } finally {
+    stub.mockRestore();
+  }
+});
+
 describe('products.searchWeb',()=>{
   it('compares only recent exact in-stock distributor offers even without Brave',async()=>{
     const {setCachedPrice,clearPriceCacheForTests}=await import('../server/price-cache');

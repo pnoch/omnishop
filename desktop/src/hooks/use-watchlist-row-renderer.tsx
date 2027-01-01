@@ -1,10 +1,11 @@
 import type { DealScore } from "../../../lib/deal-score";
 import { isAcquired } from "../../../lib/acquired";
-import type { Product, TagDefinition } from "../../../lib/types";
+import type { AppSettings, Product, TagDefinition } from "../../../lib/types";
 import { WatchlistRow } from "../components/watchlist/WatchlistRow";
 
 export function createWatchlistRowRenderer({
   displayCurrency,
+  settings,
   selectionMode,
   selectedId,
   selectedIds,
@@ -20,6 +21,7 @@ export function createWatchlistRowRenderer({
   onRemove,
 }: {
   displayCurrency: string;
+  settings?: Partial<AppSettings> | null;
   selectionMode: boolean;
   selectedId: string | null;
   selectedIds: Set<string>;
@@ -43,6 +45,7 @@ export function createWatchlistRowRenderer({
       product={product}
       virtual={virtual}
       displayCurrency={displayCurrency}
+      settings={settings}
       selectionMode={selectionMode}
       selectedId={selectedId}
       selectedIds={selectedIds}

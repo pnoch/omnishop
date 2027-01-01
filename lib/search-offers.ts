@@ -9,7 +9,7 @@ import type { SearchOffer, WebLink } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
 import { deliveryInfo, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
-import type { AppSettings, DistributorListing } from "./types";
+import type { AppSettings, DistributorListing, Product } from "./types";
 import type { LandedCost } from "./shipping-cost";
 import { storeSource } from "../shared/store-search";
 import { COUNTRIES, getCountry } from "@shared/countries";
@@ -204,6 +204,42 @@ export function storeSummary(
     .filter(Boolean)
     .join(" · ");
   return { price, detail };
+}
+
+export function savedRetailLabel(
+  product: Product,
+  settings?: Partial<AppSettings> | null,
+  displayCurrency?: string,
+) {
+  const kind = product.retailVariant ? "Exact variant" : "Starting price";
+  if (!product.id.startsWith("retail-") || !product.retailVariant)
+    return `${kind} · Shipping unknown`;
+  const listing = (product.listings ?? []).find(
+    (entry) =>
+      entry.productId === product.id && entry.distributorId.startsWith("retail-"),
+  );
+  if (!listing || !settings?.shipToCountry)
+    return `${kind} · Shipping unknown`;
+  const home = resolveDestination(
+    settings.shipToCountry,
+    displayCurrency || settings.displayCurrency || "USD",
+    settings,
+  );
+  if (!home) return `${kind} · Shipping unknown`;
+  const route = pricedRoutes(
+    listing,
+    home,
+    landedCostOptions(
+      settings.taxExempt,
+      settings.includeImportEstimate,
+      product.category,
+    ),
+    product.id,
+  )[0];
+  if (!route) return `${kind} · Shipping unknown`;
+  const via = route.via ? ` via ${route.via}` : "";
+  const imports = route.importEstimate > 0 ? " · incl. imports" : "";
+  return `${kind} · Est. ${formatPrice(route.total, home.currency)} delivered to ${home.countryCode}${via}${imports}`;
 }
 
 export function webPrice({ listed }: WebLink) {

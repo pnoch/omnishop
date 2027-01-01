@@ -1,6 +1,80 @@
 import { expect, it } from "vitest";
-import { compareSearchOffers, storeSummary } from "../lib/search-offers";
+import {
+  compareSearchOffers,
+  savedRetailLabel,
+  storeSummary,
+} from "../lib/search-offers";
 import type { SearchOffer } from "../shared/web-discovery";
+import type { Product } from "../lib/types";
+
+function savedRetailProduct(variant = true): Product {
+  const parent = "retail-keychron-wireless-keyboard-1";
+  const id = variant ? `${parent}-v555000111222333` : parent;
+  return {
+    id,
+    name: variant ? "Wireless Keyboard – Black" : "Wireless Keyboard",
+    modelNumber: id,
+    brand: "www.keychron.com",
+    description: "",
+    category: "wireless keyboard",
+    addedAt: "2026-01-01T00:00:00.000Z",
+    isWatched: true,
+    ...(variant
+      ? { retailVariant: { id: "555000111222333", title: "Black" } }
+      : {}),
+    listings: [
+      {
+        distributorId: "retail-keychron",
+        productId: id,
+        price: 59.99,
+        currency: "USD",
+        stockStatus: variant ? "in_stock" : "unknown",
+        url: "https://www.keychron.com/products/keychron-k8",
+        lastChecked: "2026-01-01T00:00:00.000Z",
+        priceHistory: [],
+      },
+    ],
+  };
+}
+
+function savedSettings(productId: string) {
+  return {
+    shipToCountry: "TH",
+    displayCurrency: "USD",
+    parcelEstimates: {
+      [JSON.stringify(["TH", "USD", productId])]: {
+        weight: "",
+        quotes: {},
+        sellerQuotes: { "retail-keychron:TH": "20" },
+      },
+    },
+  };
+}
+
+it("shows a saved exact variant delivered total when a shipping quote exists", () => {
+  const product = savedRetailProduct();
+  expect(savedRetailLabel(product, savedSettings(product.id), "USD")).toBe(
+    "Exact variant · Est. $79.99 delivered to TH",
+  );
+  const imported = savedRetailLabel(
+    product,
+    {
+      ...savedSettings(product.id),
+      includeImportEstimate: true,
+    },
+    "USD",
+  );
+  expect(imported).toMatch(/^Exact variant · Est\. \$/);
+  expect(imported).toContain("delivered to TH");
+  expect(imported).not.toContain("Shipping unknown");
+  expect(savedRetailLabel(product, undefined, "USD")).toBe(
+    "Exact variant · Shipping unknown",
+  );
+  const parent = savedRetailProduct(false);
+  expect(savedRetailLabel(parent, savedSettings(parent.id), "USD")).toBe(
+    "Starting price · Shipping unknown",
+  );
+});
 
 it("shows a saved seller shipping quote on a retail search card", () => {
   const productId = "retail-keychron-wireless-keyboard-1";

@@ -15,25 +15,47 @@ import { RRR_SEARCH_MAX } from "../../shared/rrr-search";
 import {
   mergeStoreResults,
   storeCategories,
+  storeModelIds,
 } from "../../shared/store-search";
-import { fetchStoreOptions, searchStores } from "../store-search";
+import {
+  fetchStoreOptions,
+  searchStoreModel,
+  searchStores,
+} from "../store-search";
 
 export const productsRouter = router({
   searchStores: publicProcedure
     .input(
-      z.union([
-        z.object({ category: z.enum(storeCategories) }),
-        z.object({
-          categories: z.array(z.enum(storeCategories)).min(1).max(3),
-        }),
-      ]),
+      z
+        .object({
+          category: z.enum(storeCategories).optional(),
+          categories: z
+            .array(z.enum(storeCategories))
+            .min(1)
+            .max(3)
+            .optional(),
+          models: z.array(z.enum(storeModelIds)).min(1).max(3).optional(),
+        })
+        .refine(
+          (input) =>
+            !(input.category && input.categories) &&
+            !!(input.category || input.categories || input.models),
+        ),
     )
     .query(async ({ ctx, input }) => {
       checkRateLimit(ctx, "products.searchStores", 10, 60_000);
-      if ("category" in input) return searchStores(input.category);
-      const unique = [...new Set(input.categories)];
+      const categories = input.category
+        ? [input.category]
+        : (input.categories ?? []);
+      const uniqueCategories = [...new Set(categories)];
+      const uniqueModels = [...new Set(input.models ?? [])];
+      if (uniqueCategories.length === 1 && !uniqueModels.length)
+        return searchStores(uniqueCategories[0]!);
       return mergeStoreResults(
-        await Promise.all(unique.map((category) => searchStores(category))),
+        await Promise.all([
+          ...uniqueCategories.map((category) => searchStores(category)),
+          ...uniqueModels.map((model) => searchStoreModel(model)),
+        ]),
       );
     }),
   storeOptions: publicProcedure

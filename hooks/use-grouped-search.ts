@@ -37,9 +37,11 @@ import {
   type WebLink,
 } from "../shared/web-discovery";
 import {
-  storeCategoriesFor,
+  storeModel,
+  storeSearchRequest,
   matchingStoreLinks,
   type StoreCategory,
+  type StoreModelId,
 } from "../shared/store-search";
 import type { AppSettings, Product } from "../lib/types";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
@@ -54,7 +56,10 @@ export interface SearchApi {
     patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
   ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
-  stores?: (categories: StoreCategory[]) => Promise<WebLink[]>;
+  stores?: (
+    categories: StoreCategory[],
+    models?: StoreModelId[],
+  ) => Promise<WebLink[]>;
   storeOptions?: (
     modelNumber: string,
     url?: string,
@@ -180,14 +185,27 @@ export function useGroupedSearch(
   const { retryE, retryR } = state;
   const { settings: loadSettings, ebay, rrr } = api;
   const storesApi = api.stores;
-  const categories =
-    submitted && !intent && webQuery(query) ? storeCategoriesFor(terms) : [];
+  const storeRequest =
+    submitted && !intent && webQuery(query)
+      ? storeSearchRequest(terms)
+      : { categories: [] as StoreCategory[], models: [] as StoreModelId[] };
+  const categories = storeRequest.categories;
+  const models = storeRequest.models;
   const categoryKey = categories.join("|");
+  const modelKey = models.join("|");
   useEffect(() => {
-    if (!categoryKey || !storesApi) return;
+    if ((!categoryKey && !modelKey) || !storesApi) return;
     let active = true;
-    const selected = categoryKey.split("|") as StoreCategory[];
-    void withTimeout(storesApi(selected), 8500)
+    const selected = categoryKey
+      ? (categoryKey.split("|") as StoreCategory[])
+      : [];
+    const selectedModels = modelKey
+      ? (modelKey.split("|") as StoreModelId[])
+      : [];
+    const request = selectedModels.length
+      ? storesApi(selected, selectedModels)
+      : storesApi(selected);
+    void withTimeout(request, 8500)
       .catch(() => null)
       .then((rows) => {
         if (active)
@@ -198,7 +216,7 @@ export function useGroupedSearch(
     return () => {
       active = false;
     };
-  }, [storesApi, categoryKey, session]);
+  }, [storesApi, categoryKey, modelKey, session]);
   useEffect(() => {
     let active = true;
     const loadingRevision = revision.current;
@@ -433,8 +451,14 @@ export function useGroupedSearch(
   ]
     .filter((o) => currentSearchOffer(o, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
+  const lookupCategories = [
+    ...new Set([
+      ...categories,
+      ...models.map((id) => storeModel(id).category),
+    ]),
+  ];
   const retail =
-    categoryKey && state.storeLinks
+    (categoryKey || modelKey) && state.storeLinks
       ? matchingStoreLinks(
           state.storeLinks,
           terms,
@@ -443,7 +467,7 @@ export function useGroupedSearch(
             !request.deliveredSort &&
             relevance,
           request.stockOnly,
-          categoryKey.split("|") as StoreCategory[],
+          lookupCategories,
         )
       : [];
   const includesOverBudget =
@@ -561,7 +585,7 @@ export function useGroupedSearch(
         : [],
     destinationConflict: conflict,
     loading:
-      (!!categoryKey && !!storesApi && !state.storeLinks) ||
+      ((!!categoryKey || !!modelKey) && !!storesApi && !state.storeLinks) ||
       (submitted &&
         !refinement &&
         alternatives.length > 0 &&

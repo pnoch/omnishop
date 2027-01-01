@@ -254,6 +254,7 @@ export function useWatchlistScreen() {
     tagDefinitions,
     selectionMode: selection.selectionMode,
     displayCurrency,
+    settings,
     insightMap,
     dealScoreMap,
     selectedIds: selection.selectedIds,

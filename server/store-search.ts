@@ -4,8 +4,10 @@ import {
   matchesStoreCategory,
   storeHosts,
   storeIdentity,
+  storeModels,
   storeSources,
   type StoreCategory,
+  type StoreModelId,
 } from "../shared/store-search";
 import type {
   StoreOptions,
@@ -57,9 +59,10 @@ async function lookup(
   host: string,
   category: StoreCategory,
   fetcher: Fetcher,
+  query: string = category,
 ): Promise<WebLink[]> {
   const params = new URLSearchParams({
-    q: category,
+    q: query,
     "resources[type]": "product",
     "resources[limit]": "8",
   });
@@ -126,18 +129,28 @@ async function lookup(
   return [...links.values()];
 }
 
-export function createStoreSearch(fetcher: Fetcher) {
-  // Fixed categories bound both cache size and the number of concurrent requests.
-  const cache = new Map<
-    StoreCategory,
-    { until: number; job: Promise<WebLink[]> }
-  >();
-  return (category: StoreCategory) => {
-    const hit = cache.get(category);
+export type StoreSearch = ((
+  category: StoreCategory,
+) => Promise<WebLink[]>) & {
+  model: (modelId: StoreModelId) => Promise<WebLink[]>;
+};
+
+export function createStoreSearch(fetcher: Fetcher): StoreSearch {
+  // Fixed categories and models bound both cache size and concurrent requests.
+  const cache = new Map<string, { until: number; job: Promise<WebLink[]> }>();
+  function run(
+    key: string,
+    entries: readonly {
+      host: string;
+      category: StoreCategory;
+      query: string;
+    }[],
+  ) {
+    const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.job;
     const job = Promise.all(
-      storeHosts[category].map((host) =>
-        lookup(host, category, fetcher).catch(() => []),
+      entries.map(({ host, category, query }) =>
+        lookup(host, category, fetcher, query).catch(() => []),
       ),
     ).then((lists) =>
       lists
@@ -145,9 +158,24 @@ export function createStoreSearch(fetcher: Fetcher) {
         .sort((a, b) => a.rank - b.rank)
         .map((entry) => entry.row),
     );
-    cache.set(category, { until: Date.now() + 120_000, job });
+    cache.set(key, { until: Date.now() + 120_000, job });
     return job;
+  }
+  const search = ((category: StoreCategory) =>
+    run(
+      `category:${category}`,
+      storeHosts[category].map((host) => ({ host, category, query: category })),
+    )) as StoreSearch;
+  search.model = (modelId) => {
+    if (!Object.hasOwn(storeModels, modelId)) return Promise.resolve([]);
+    const model = storeModels[modelId];
+    if (!storeHosts[model.category].includes(model.host))
+      return Promise.resolve([]);
+    return run(`model:${modelId}`, [
+      { host: model.host, category: model.category, query: model.query },
+    ]);
   };
+  return search;
 }
 const detail = z.object({
   id: z.number().int().positive().safe(),
@@ -378,3 +406,4 @@ export const fetchStoreDetail = createStoreDetailLookup((url, init) =>
   fetch(url, init),
 );
 export const searchStores = createStoreSearch((url, init) => fetch(url, init));
+export const searchStoreModel = searchStores.model;

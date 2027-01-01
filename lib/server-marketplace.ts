@@ -16,14 +16,17 @@ import type {
 import {
   storeSearchParams,
   type StoreCategory,
+  type StoreModelId,
 } from "../shared/store-search";
 
 export async function fetchStoreLinks(
   categories: StoreCategory | StoreCategory[],
+  models: StoreModelId[] = [],
 ) {
   if (!isServerConfigured()) return [];
   const params = storeSearchParams(
     Array.isArray(categories) ? categories : [categories],
+    models,
   );
   if (!params) return [];
   return createTRPCClient().products.searchStores.query(params);

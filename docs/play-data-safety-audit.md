@@ -13,7 +13,7 @@ routes and the release APK's permission dump.
 | Watchlist, alerts, reminders, restock watches, settings, sourcing values | local storage + `watchlist_items`, `price_alerts`, `back_order_reminders`, `app_settings` | Yes, when signed in | Other user-generated content |
 | Device id, push token | `device_push_tokens`, `device_notification_configs`, local | Yes, when signed in / notifications enabled | Device or other IDs |
 | Crash message, stack, route, platform, release | `POST /api/client-errors`; forwarded only when `ERROR_REPORTING_DSN` is set | Yes | Crash logs / diagnostics |
-| Search queries | recent searches locally; `products.searchStores` sends only a fixed category phrase, while `products.searchEbay` / `products.searchRrr` / `products.searchWeb` / `discovery.discover` forward the submitted query | Yes, to the marketplace, storefront or AI provider used to fulfil it | In-app search history; direct-store and used-parts forwarding disclosed 2026-12-31 |
+| Search queries | recent searches locally; `products.searchStores` sends only a fixed category or model phrase, while `products.searchEbay` / `products.searchRrr` / `products.searchWeb` / `discovery.discover` forward the submitted query | Yes, to the marketplace, storefront or AI provider used to fulfil it | In-app search history; direct-store and used-parts forwarding disclosed 2026-12-31 |
 | Recently viewed product IDs | local storage only, account-isolated, newest first, max 12 | No | **Local only, not synced or collected** |
 | AI prompt/product context and optional BYO provider key | key in device secure storage; key sent per request in headers; prompts sent to the configured provider | Yes, to the chosen provider; key never persisted server-side | **Missing from the policy** |
 | Marketplace cookies | WebView / native cookie manager, device only | No | Not described |
@@ -43,8 +43,8 @@ routes and the release APK's permission dump.
 6. **Local-only data was undocumented (low).** Marketplace cookies and
    imported/exported files stay on the device; the policy now says so.
 7. **Direct-store discovery and used-parts forwarding were undocumented (medium).**
-   Direct-store discovery sends only a fixed category phrase to allowlisted
-   Shopify storefronts; the shopper's full search text stays local. Saving a
+   Direct-store discovery sends only a fixed category or known-model phrase to
+   allowlisted Shopify storefronts; the shopper's full search text stays local. Saving a
    direct-store product shares its public product page and variant identity for
    price, stock and photo refresh. Used-parts, eBay, RRR and optional Brave web
    searches forward the relevant query to that provider. The policy now

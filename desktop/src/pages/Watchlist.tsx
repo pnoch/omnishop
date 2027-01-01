@@ -206,6 +206,7 @@ export function Watchlist() {
 
   const renderRow = createWatchlistRowRenderer({
     displayCurrency,
+    settings,
     selectionMode,
     selectedId,
     selectedIds,
