@@ -92,6 +92,7 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeCategory("food dehydrator")).toBe("food dehydrator");
   expect(storeCategory("bluetooth speaker")).toBe("speaker");
   expect(storeCategory("portable speaker")).toBe("speaker");
+  expect(storeCategory("travel mug")).toBe("travel mug");
   expect(storeHosts.speaker).toEqual(["www.tribit.com", "www.jlab.com"]);
   expect(storeHosts["wireless keyboard"]).toContain("satechi.net");
   expect(storeHosts["wireless keyboard"]).toContain("www.melgeek.com");
@@ -113,12 +114,24 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
   expect(storeHosts["coffee maker"]).toContain("www.hario.co.uk");
   expect(storeHosts["drip kettle"]).toContain("www.hario.co.uk");
-  expect(storeHosts["wireless keyboard"]).toContain("www.keychron.co.uk");
-  expect(storeHosts["mechanical keyboard"]).toContain("www.keychron.co.uk");
+  expect(storeHosts["wireless keyboard"]).toContain("www.keychron.uk");
+  expect(storeHosts["mechanical keyboard"]).toContain("www.keychron.uk");
   expect(storeHosts["power bank"]).toContain("uk.baseus.com");
   expect(storeHosts["power bank"]).toContain("eu.baseus.com");
   expect(storeHosts["robot vacuum"]).toContain("uk.roborock.com");
   expect(storeHosts["robot vacuum"]).toContain("ca.roborock.com");
+  expect(storeHosts["wireless keyboard"]).toContain("keychron.com.au");
+  expect(storeHosts["wireless mouse"]).toContain("keychron.com.au");
+  expect(storeHosts["power bank"]).toContain("baseus.com.au");
+  expect(storeHosts["docking station"]).toContain("baseus.com.au");
+  expect(storeHosts["USB-C adapter"]).toContain("baseus.com.au");
+  expect(storeHosts["USB-C cable"]).toContain("ugreen.com.sg");
+  expect(storeHosts["USB-C cable"]).toContain("spigen.com.sg");
+  expect(storeHosts["USB-C charger"]).toContain("ugreen.com.sg");
+  expect(storeHosts["USB-C charger"]).toContain("spigen.com.sg");
+  expect(storeHosts["power bank"]).toContain("ugreen.com.sg");
+  expect(storeHosts["docking station"]).toContain("ugreen.com.sg");
+  expect(storeHosts["travel mug"]).toEqual(["fellowproducts.com"]);
   expect(isStoreAccessoryTitle("Clara French Press Enhanced Filtration Mesh")).toBe(
     true,
   );
@@ -151,6 +164,49 @@ it("keeps regional storefront prices in their native currency", async () => {
     distributorId: "retail-hario-uk",
     price: 42,
     currency: "GBP",
+  });
+});
+
+it("keeps Asia-Pacific storefront prices in AUD and SGD", async () => {
+  const auRow = {
+    ...row,
+    id: 1400000000004,
+    title: "Keychron J2 QMK Wireless Mechanical Keyboard",
+    handle: "keychron-j2",
+    price_min: "99.00",
+    price_max: "99.00",
+  };
+  const searchAu = createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "keychron.com.au"
+      ? response([auRow], "AUD")
+      : new Response(null, { status: 503 }),
+  );
+  const [au] = await searchAu("wireless keyboard");
+  expect(au?.store).toMatchObject({
+    price: { min: 99, max: 99, currency: "AUD" },
+    trackingKey: "retail-keychron-au-wireless-keyboard-1400000000004",
+  });
+  const sgRow = {
+    ...row,
+    id: 1400000000005,
+    title: "100W USB-C Cable",
+    handle: "cable-sg",
+    price_min: "39.99",
+    price_max: "39.99",
+  };
+  const sg = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "ugreen.com.sg"
+      ? response([sgRow], "SGD")
+      : new Response(null, { status: 503 }),
+  )("USB-C cable");
+  expect(sg[0]?.store).toMatchObject({
+    price: { min: 39.99, max: 39.99, currency: "SGD" },
+    trackingKey: "retail-ugreen-sg-usb-c-cable-1400000000005",
+  });
+  expect(buildStoreProduct(sg[0]!)?.listings[0]).toMatchObject({
+    distributorId: "retail-ugreen-sg",
+    price: 39.99,
+    currency: "SGD",
   });
 });
 
@@ -344,6 +400,18 @@ it("recognizes verified direct-store models without category words", async () =>
   expect(storeSearchRequest("MelGeek O2")).toEqual({
     categories: [],
     models: ["melgeek-o2"],
+  });
+  expect(storeSearchRequest("Fellow Carter")).toEqual({
+    categories: [],
+    models: ["fellow-carter"],
+  });
+  expect(storeSearchRequest("Keychron J2")).toEqual({
+    categories: [],
+    models: ["keychron-j2"],
+  });
+  expect(storeSearchRequest("Keychron G6")).toEqual({
+    categories: [],
+    models: ["keychron-g6"],
   });
   expect(storeSearchRequest("Keychron K8 wireless keyboard")).toEqual({
     categories: ["wireless keyboard"],
@@ -595,19 +663,16 @@ it("matches variants literally, including wattage, without sending user text to 
   const items = await createStoreSearch(async () => response([row]))(
     "USB-C cable",
   );
-  expect(matchingStoreLinks(items, "100W USB C cable")).toHaveLength(
-    items.length,
-  );
+  const visible = Math.min(items.length, 6);
+  expect(matchingStoreLinks(items, "100W USB C cable")).toHaveLength(visible);
   expect(matchingStoreLinks(items, "10W USB-C cable")).toHaveLength(0);
-  expect(matchingStoreLinks(items, "best 100W USB-C cable")).toHaveLength(
-    items.length,
-  );
+  expect(matchingStoreLinks(items, "best 100W USB-C cable")).toHaveLength(visible);
   expect(
     matchingStoreLinks(items, "only show cheaper 10W cables"),
   ).toHaveLength(0);
   expect(
     matchingStoreLinks(items, "only show cheaper 100W cables"),
-  ).toHaveLength(items.length);
+  ).toHaveLength(visible);
 });
 it("reads product-page fallback only for the same product and supported currency", async () => {
   const model = "retail-jlab-headphones-987654321";

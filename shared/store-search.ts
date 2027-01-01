@@ -32,6 +32,7 @@ export const storeCategories = [
   "USB-C charger",
   "coffee scale",
   "food dehydrator",
+  "travel mug",
 ] as const;
 export type StoreCategory = (typeof storeCategories)[number];
 
@@ -89,6 +90,9 @@ export const storeModelIds = [
   "tribit-stormbox-lava",
   "tribit-xsound-go",
   "melgeek-o2",
+  "fellow-carter",
+  "keychron-j2",
+  "keychron-g6",
 ] as const;
 export type StoreModelId = (typeof storeModelIds)[number];
 
@@ -418,6 +422,24 @@ export const storeModels: Record<StoreModelId, StoreModelDefinition> = {
     host: "www.melgeek.com",
     query: "MelGeek O2",
   },
+  "fellow-carter": {
+    terms: ["fellow carter", "carter carry travel mug", "carter travel mug"],
+    category: "travel mug",
+    host: "fellowproducts.com",
+    query: "Carter Carry Travel Mug",
+  },
+  "keychron-j2": {
+    terms: ["keychron j2"],
+    category: "wireless keyboard",
+    host: "keychron.com.au",
+    query: "Keychron J2",
+  },
+  "keychron-g6": {
+    terms: ["keychron g6"],
+    category: "wireless mouse",
+    host: "keychron.com.au",
+    query: "Keychron G6",
+  },
 };
 
 export const storeHosts: Record<StoreCategory, string[]> = {
@@ -428,6 +450,8 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.nativeunion.com",
     "www.ugreen.com",
     "eu.baseus.com",
+    "ugreen.com.sg",
+    "spigen.com.sg",
   ],
   "power bank": [
     "www.baseus.com",
@@ -435,13 +459,21 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.ugreen.com",
     "uk.baseus.com",
     "eu.baseus.com",
+    "baseus.com.au",
+    "ugreen.com.sg",
   ],
   "robot vacuum": ["us.roborock.com", "uk.roborock.com", "ca.roborock.com"],
-  "wireless mouse": ["www.keychron.com", "satechi.net", "www.keychron.co.uk"],
+  "wireless mouse": [
+    "www.keychron.com",
+    "satechi.net",
+    "www.keychron.uk",
+    "keychron.com.au",
+  ],
   "mechanical keyboard": [
     "www.keychron.com",
     "www.melgeek.com",
-    "www.keychron.co.uk",
+    "www.keychron.uk",
+    "keychron.com.au",
   ],
   earbuds: ["www.jlab.com"],
   "air fryer": ["cosori.com"],
@@ -451,6 +483,8 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.ugreen.com",
     "uk.baseus.com",
     "eu.baseus.com",
+    "baseus.com.au",
+    "ugreen.com.sg",
   ],
   headphones: ["www.jlab.com"],
   speaker: ["www.tribit.com", "www.jlab.com"],
@@ -460,6 +494,8 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.ugreen.com",
     "uk.baseus.com",
     "eu.baseus.com",
+    "baseus.com.au",
+    "ugreen.com.sg",
   ],
   "electric kettle": [
     "fellowproducts.com",
@@ -474,6 +510,8 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.ugreen.com",
     "uk.baseus.com",
     "eu.baseus.com",
+    "baseus.com.au",
+    "ugreen.com.sg",
   ],
   "mouse pad": ["www.keychron.com"],
   "coffee grinder": [
@@ -485,9 +523,10 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.keychron.com",
     "satechi.net",
     "www.melgeek.com",
-    "www.keychron.co.uk",
+    "www.keychron.uk",
+    "keychron.com.au",
   ],
-  "USB-C adapter": ["satechi.net"],
+  "USB-C adapter": ["satechi.net", "baseus.com.au", "ugreen.com.sg"],
   "french press": ["fellowproducts.com"],
   "drip kettle": ["www.hario-usa.com", "www.hario.co.uk"],
   "pour over": ["www.hario-usa.com", "fellowproducts.com", "www.hario.co.uk"],
@@ -502,9 +541,12 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.nativeunion.com",
     "www.spigen.com",
     "www.ugreen.com",
+    "ugreen.com.sg",
+    "spigen.com.sg",
   ],
   "coffee scale": ["www.hario-usa.com", "www.hario.co.uk"],
   "food dehydrator": ["cosori.com"],
+  "travel mug": ["fellowproducts.com"],
 };
 
 const multiPartSuffixes = new Set([
@@ -521,6 +563,20 @@ const multiPartSuffixes = new Set([
   "com.tw",
 ]);
 
+const suffixRegions: Record<string, string> = {
+  "co.uk": "uk",
+  "org.uk": "uk",
+  "com.au": "au",
+  "co.nz": "nz",
+  "co.jp": "jp",
+  "com.sg": "sg",
+  "com.my": "my",
+  "com.hk": "hk",
+  "co.kr": "kr",
+  "co.th": "th",
+  "com.tw": "tw",
+};
+
 export function storeHostVendor(host: string) {
   const normalized = host.toLowerCase();
   const parts = normalized.split(".");
@@ -529,7 +585,10 @@ export function storeHostVendor(host: string) {
     parts[multiPartSuffixes.has(lastTwo) ? parts.length - 3 : parts.length - 2] ??
     "";
   if (normalized === "us.roborock.com") return base;
-  if (parts[0] === "uk" || multiPartSuffixes.has(lastTwo)) return `${base}-uk`;
+  const suffixRegion = suffixRegions[lastTwo];
+  if (suffixRegion) return `${base}-${suffixRegion}`;
+  if (parts.at(-1) === "uk") return `${base}-uk`;
+  if (parts[0] === "uk") return `${base}-uk`;
   if (parts[0] === "eu") return `${base}-eu`;
   if (parts[0] === "ca") return `${base}-ca`;
   if (parts[0] === "us") return `${base}-us`;
@@ -538,8 +597,8 @@ export function storeHostVendor(host: string) {
 
 export function storeHostMeta(host: string) {
   if (
-    host === "www.hario.co.uk" ||
-    host === "www.keychron.co.uk" ||
+    host.endsWith(".co.uk") ||
+    host.endsWith(".uk") ||
     host.startsWith("uk.")
   )
     return {
@@ -561,6 +620,20 @@ export function storeHostMeta(host: string) {
       countryCode: "CA",
       region: "North America",
       currency: "CAD",
+    };
+  if (host.endsWith(".com.au"))
+    return {
+      country: "Australia",
+      countryCode: "AU",
+      region: "Asia-Pacific",
+      currency: "AUD",
+    };
+  if (host.endsWith(".com.sg"))
+    return {
+      country: "Singapore",
+      countryCode: "SG",
+      region: "Asia-Pacific",
+      currency: "SGD",
     };
   return {
     country: "United States",
