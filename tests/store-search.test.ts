@@ -6,7 +6,10 @@ import {
   createStoreDetailLookup,
 } from "../server/store-search";
 import {
+  mergeStoreResults,
+  storeCategoriesFor,
   storeCategory,
+  storeSearchParams,
   matchingStoreLinks,
   storeHosts,
 } from "../shared/store-search";
@@ -93,6 +96,83 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["pour over"]).toContain("fellowproducts.com");
   expect(storeHosts["electric kettle"]).toContain("www.hario-usa.com");
 });
+it("routes combined shopping queries to multiple direct-store categories", () => {
+  expect(storeCategoriesFor("wireless keyboard and mouse")).toEqual([
+    "wireless mouse",
+    "wireless keyboard",
+  ]);
+  expect(storeCategoriesFor("coffee maker and grinder")).toEqual([
+    "coffee maker",
+    "coffee grinder",
+  ]);
+  expect(storeCategory("wireless keyboard and mouse")).toBe("wireless mouse");
+  expect(storeSearchParams(["wireless mouse"])).toEqual({
+    category: "wireless mouse",
+  });
+  expect(
+    storeSearchParams([
+      "wireless mouse",
+      "wireless keyboard",
+      "wireless mouse",
+    ]),
+  ).toEqual({ categories: ["wireless mouse", "wireless keyboard"] });
+});
+
+it("merges multi-category results, dedupes and handles combined queries", () => {
+  const keyboard = {
+    title: "Wireless Keyboard",
+    host: "www.keychron.com",
+    url: "https://www.keychron.com/products/k",
+    store: {
+      trackingKey: "retail-keychron-wireless-keyboard-1",
+      available: true,
+      usd: { min: 50, max: 50 },
+    },
+  };
+  const mouse = {
+    title: "Wireless Mouse",
+    host: "www.keychron.com",
+    url: "https://www.keychron.com/products/m",
+    store: {
+      trackingKey: "retail-keychron-wireless-mouse-2",
+      available: true,
+      usd: { min: 30, max: 30 },
+    },
+  };
+  const merged = mergeStoreResults([[keyboard, mouse], [keyboard]]);
+  expect(merged.map((row) => row.title)).toEqual([
+    "Wireless Keyboard",
+    "Wireless Mouse",
+  ]);
+  expect(
+    matchingStoreLinks(
+      merged,
+      "wireless keyboard and mouse",
+      false,
+      false,
+      ["wireless mouse", "wireless keyboard"],
+    ).map((row) => row.title),
+  ).toEqual(["Wireless Keyboard", "Wireless Mouse"]);
+  expect(
+    matchingStoreLinks(
+      merged,
+      "keychron wireless keyboard and mouse",
+      false,
+      false,
+      ["wireless mouse", "wireless keyboard"],
+    ).map((row) => row.title),
+  ).toEqual(["Wireless Keyboard", "Wireless Mouse"]);
+  expect(
+    matchingStoreLinks(
+      merged,
+      "keychron wireless mouse",
+      false,
+      false,
+      ["wireless mouse"],
+    ).map((row) => row.title),
+  ).toEqual(["Wireless Mouse"]);
+});
+
 it("matches the requested category even when a title fits another category", async () => {
   const keyboard = {
     ...row,

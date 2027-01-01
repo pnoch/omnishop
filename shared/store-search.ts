@@ -141,12 +141,43 @@ export function matchesStoreCategory(title: string, category: StoreCategory) {
   );
 }
 
-export function storeCategory(terms: string) {
-  if (!webQuery(terms)) return undefined;
+export function storeCategoriesFor(terms: string): StoreCategory[] {
+  if (!webQuery(terms)) return [];
   const words = tokens(terms);
-  return storeCategories.find((category) =>
-    tokens(category).every((word) => tokenMatchesAny(word, words, false)),
-  );
+  return storeCategories
+    .filter((category) =>
+      tokens(category).every((word) => tokenMatchesAny(word, words, false)),
+    )
+    .slice(0, 3);
+}
+
+export function storeCategory(terms: string) {
+  return storeCategoriesFor(terms)[0];
+}
+
+export function storeSearchParams(categories: readonly StoreCategory[]) {
+  const unique = [...new Set(categories)].slice(0, 3);
+  if (!unique.length) return null;
+  return unique.length === 1
+    ? ({ category: unique[0] } as const)
+    : ({ categories: unique } as const);
+}
+
+export function mergeStoreResults(lists: WebLink[][]): WebLink[] {
+  const out: WebLink[] = [];
+  const seen = new Set<string>();
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let index = 0; index < longest; index += 1) {
+    for (const list of lists) {
+      const item = list[index];
+      if (!item) continue;
+      const key = item.store?.trackingKey ?? item.url;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
 }
 
 const matchingFillers = new Set([
@@ -210,8 +241,13 @@ export function matchingStoreLinks(
   terms: string,
   lowest = false,
   stockOnly = false,
+  categories: readonly StoreCategory[] = [],
 ) {
   const requested = tokens(terms).filter((word) => !matchingFillers.has(word));
+  const categoryWords = new Set(categories.flatMap((category) => tokens(category)));
+  const extra = categories.length
+    ? requested.filter((word) => !categoryWords.has(word))
+    : requested;
   return rows
     .filter((row) => {
       if (stockOnly && !row.store?.available) return false;
@@ -221,7 +257,23 @@ export function matchingStoreLinks(
           .at(-2)
           ?.replace(/products$/, "") ?? "";
       const words = tokens(`${brand} ${row.title}`);
-      return requested.every((word) => tokenMatchesAny(word, words));
+      if (categories.length) {
+        const rowCategory = row.store?.trackingKey
+          ? storeSource(row.store.trackingKey)?.category
+          : undefined;
+        const categoryMatches = rowCategory
+          ? categories.includes(rowCategory) &&
+            tokens(rowCategory).every((word) =>
+              tokenMatchesAny(word, words, false),
+            )
+          : categories.some((category) =>
+              tokens(category).every((word) =>
+                tokenMatchesAny(word, words, false),
+              ),
+            );
+        if (!categoryMatches) return false;
+      }
+      return extra.every((word) => tokenMatchesAny(word, words));
     })
     .sort((a, b) => {
       const stock = Number(!!b.store?.available) - Number(!!a.store?.available);

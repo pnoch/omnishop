@@ -102,6 +102,23 @@ it("limits variant option lookups and ignores non-retail identities", async () =
   }
 });
 
+it("accepts up to three store categories in one request and validates the list", async () => {
+  const caller = appRouter.createCaller(ctx()).products;
+  // @ts-expect-error Exercise untyped requests with an arbitrary destination.
+  await expect(caller.searchStores({ categories: ["https://example.org"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  await expect(caller.searchStores({ categories: ["coffee maker", "coffee grinder", "wireless mouse", "earbuds"] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  const stub = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  try {
+    expect(
+      await caller.searchStores({
+        categories: ["coffee maker", "wireless keyboard", "wireless mouse"],
+      }),
+    ).toEqual([]);
+  } finally {
+    stub.mockRestore();
+  }
+});
+
 describe('products.searchWeb',()=>{
   it('compares only recent exact in-stock distributor offers even without Brave',async()=>{
     const {setCachedPrice,clearPriceCacheForTests}=await import('../server/price-cache');

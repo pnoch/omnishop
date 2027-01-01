@@ -13,11 +13,20 @@ import type {
   StoreOptions,
   WebDiscovery,
 } from "../shared/web-discovery";
-import type { StoreCategory } from "../shared/store-search";
+import {
+  storeSearchParams,
+  type StoreCategory,
+} from "../shared/store-search";
 
-export async function fetchStoreLinks(category: StoreCategory) {
+export async function fetchStoreLinks(
+  categories: StoreCategory | StoreCategory[],
+) {
   if (!isServerConfigured()) return [];
-  return createTRPCClient().products.searchStores.query({ category });
+  const params = storeSearchParams(
+    Array.isArray(categories) ? categories : [categories],
+  );
+  if (!params) return [];
+  return createTRPCClient().products.searchStores.query(params);
 }
 
 export async function fetchStoreOptions(

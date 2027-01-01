@@ -29,7 +29,7 @@ it("checks retail feeds only on submission and discards late results after edits
   );
   expect(stores).not.toHaveBeenCalled();
   h.rerender({ query: "coffee maker under USD 100", submitted: true });
-  expect(stores).toHaveBeenCalledWith("coffee maker");
+  expect(stores).toHaveBeenCalledWith(["coffee maker"]);
   h.rerender({ query: "", submitted: false });
   await act(async () =>
     pending.resolve([
@@ -42,6 +42,47 @@ it("checks retail feeds only on submission and discards late results after edits
   );
   expect(h.result.current.groups).toEqual([]);
   expect(api.web).not.toHaveBeenCalled();
+});
+it("loads every matching direct-store category for a combined query", async () => {
+  const stores = vi.fn(async () => [
+    {
+      title: "Wireless Keyboard",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/k",
+      store: {
+        trackingKey: "retail-keychron-wireless-keyboard-1",
+        available: true,
+        usd: { min: 50, max: 50 },
+        fetchedAt: Date.now(),
+      },
+    },
+    {
+      title: "Wireless Mouse",
+      host: "www.keychron.com",
+      url: "https://www.keychron.com/products/m",
+      store: {
+        trackingKey: "retail-keychron-wireless-mouse-2",
+        available: true,
+        usd: { min: 30, max: 30 },
+        fetchedAt: Date.now(),
+      },
+    },
+  ]);
+  const api = { ...provider(), stores };
+  api.ebay.mockResolvedValue({ kind: "empty", source: "api" });
+  const h = renderHook(() =>
+    useGroupedSearch("wireless keyboard and mouse", [], true, api),
+  );
+  await waitFor(() => expect(h.result.current.groups).toHaveLength(2));
+  expect(stores).toHaveBeenCalledWith([
+    "wireless mouse",
+    "wireless keyboard",
+  ]);
+  expect(
+    h.result.current.groups.map((g) =>
+      g.kind === "link" ? g.item.title : g.kind,
+    ),
+  ).toEqual(["Wireless Keyboard", "Wireless Mouse"]);
 });
 it("offers direct browser searches for a missing consumer item without sending it to Brave", async () => {
   const api = provider();

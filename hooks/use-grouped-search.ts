@@ -37,7 +37,7 @@ import {
   type WebLink,
 } from "../shared/web-discovery";
 import {
-  storeCategory,
+  storeCategoriesFor,
   matchingStoreLinks,
   type StoreCategory,
 } from "../shared/store-search";
@@ -54,7 +54,7 @@ export interface SearchApi {
     patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
   ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
-  stores?: (category: StoreCategory) => Promise<WebLink[]>;
+  stores?: (categories: StoreCategory[]) => Promise<WebLink[]>;
   storeOptions?: (
     modelNumber: string,
     url?: string,
@@ -180,12 +180,14 @@ export function useGroupedSearch(
   const { retryE, retryR } = state;
   const { settings: loadSettings, ebay, rrr } = api;
   const storesApi = api.stores;
-  const category =
-    submitted && !intent && webQuery(query) ? storeCategory(terms) : undefined;
+  const categories =
+    submitted && !intent && webQuery(query) ? storeCategoriesFor(terms) : [];
+  const categoryKey = categories.join("|");
   useEffect(() => {
-    if (!category || !storesApi) return;
+    if (!categoryKey || !storesApi) return;
     let active = true;
-    void withTimeout(storesApi(category), 8500)
+    const selected = categoryKey.split("|") as StoreCategory[];
+    void withTimeout(storesApi(selected), 8500)
       .catch(() => null)
       .then((rows) => {
         if (active)
@@ -196,7 +198,7 @@ export function useGroupedSearch(
     return () => {
       active = false;
     };
-  }, [storesApi, category, session]);
+  }, [storesApi, categoryKey, session]);
   useEffect(() => {
     let active = true;
     const loadingRevision = revision.current;
@@ -432,7 +434,7 @@ export function useGroupedSearch(
     .filter((o) => currentSearchOffer(o, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
   const retail =
-    category && state.storeLinks
+    categoryKey && state.storeLinks
       ? matchingStoreLinks(
           state.storeLinks,
           terms,
@@ -441,6 +443,7 @@ export function useGroupedSearch(
             !request.deliveredSort &&
             relevance,
           request.stockOnly,
+          categoryKey.split("|") as StoreCategory[],
         )
       : [];
   const includesOverBudget =
@@ -558,7 +561,7 @@ export function useGroupedSearch(
         : [],
     destinationConflict: conflict,
     loading:
-      (!!category && !!storesApi && !state.storeLinks) ||
+      (!!categoryKey && !!storesApi && !state.storeLinks) ||
       (submitted &&
         !refinement &&
         alternatives.length > 0 &&

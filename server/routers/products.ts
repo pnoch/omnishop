@@ -12,15 +12,29 @@ import { PRODUCT_CATALOG } from '../../shared/src/catalog';
 import { webQuery } from '../../shared/web-discovery';
 import { EBAY_SEARCH_QUERY_MAX } from "../../shared/ebay-search";
 import { RRR_SEARCH_MAX } from "../../shared/rrr-search";
-import { storeCategories } from "../../shared/store-search";
+import {
+  mergeStoreResults,
+  storeCategories,
+} from "../../shared/store-search";
 import { fetchStoreOptions, searchStores } from "../store-search";
 
 export const productsRouter = router({
   searchStores: publicProcedure
-    .input(z.object({ category: z.enum(storeCategories) }))
-    .query(({ ctx, input }) => {
+    .input(
+      z.union([
+        z.object({ category: z.enum(storeCategories) }),
+        z.object({
+          categories: z.array(z.enum(storeCategories)).min(1).max(3),
+        }),
+      ]),
+    )
+    .query(async ({ ctx, input }) => {
       checkRateLimit(ctx, "products.searchStores", 10, 60_000);
-      return searchStores(input.category);
+      if ("category" in input) return searchStores(input.category);
+      const unique = [...new Set(input.categories)];
+      return mergeStoreResults(
+        await Promise.all(unique.map((category) => searchStores(category))),
+      );
     }),
   storeOptions: publicProcedure
     .input(

@@ -8,7 +8,10 @@ import type { ProductGroup } from "../../../../lib/grouped-search";
 import { groupSummary, listingPrice } from "../../../../lib/group-summary";
 import { storeSummary, webPrice } from "../../../../lib/search-offers";
 import { storeVariantLink } from "../../../../lib/store-product";
-import { storeIdentity } from "../../../../shared/store-search";
+import {
+  storeIdentity,
+  storeSearchParams,
+} from "../../../../shared/store-search";
 import { formatPrice } from "@shared/currency";
 import type {
   StoreOptions,
@@ -29,8 +32,11 @@ export const desktopSearch: SearchApi = {
   cache: async (productId) =>
     createTRPCClient().products.cachedOffers.query({ productId }),
   web: async (query) => createTRPCClient().products.searchWeb.mutate({ query }),
-  stores: async (category) =>
-    createTRPCClient().products.searchStores.query({ category }),
+  stores: async (categories) => {
+    const params = storeSearchParams(categories);
+    if (!params) return [];
+    return createTRPCClient().products.searchStores.query(params);
+  },
   storeOptions: async (modelNumber, url) =>
     createTRPCClient().products.storeOptions.query({
       modelNumber,
