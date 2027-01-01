@@ -11,7 +11,7 @@ import {
   type WebLink,
 } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
-import { deliveryInfo, pricedRoutes } from "./delivery-routes";
+import { deliveryInfo, parcelKey, pricedRoutes } from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
 import type { AppSettings, DistributorListing, Product } from "./types";
 import type { LandedCost } from "./shipping-cost";
@@ -19,7 +19,7 @@ import { storeSource } from "../shared/store-search";
 import { COUNTRIES, getCountry } from "@shared/countries";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
 
-type ComparisonSettings = Partial<AppSettings> & {
+export type ComparisonSettings = Partial<AppSettings> & {
   requestedVia?: string;
   viaCode?: string;
 };
@@ -210,6 +210,30 @@ export function storeSummary(
     .filter(Boolean)
     .join(" · ");
   return { price, detail };
+}
+
+export function storeQuoteTarget(
+  store: NonNullable<WebLink["store"]>,
+  home?: ComparisonSettings | null,
+) {
+  const source = store.trackingKey ? storeSource(store.trackingKey) : undefined;
+  const destination = home
+    ? resolveDestination(
+        home.shipToCountry,
+        home.displayCurrency || "USD",
+        home,
+      )
+    : null;
+  if (!source || !destination || !store.trackingKey) return null;
+  const key = parcelKey(destination, store.trackingKey);
+  const quoteKey = `${source.distributorId}:${destination.countryCode}`;
+  return {
+    productId: store.trackingKey,
+    distributorId: source.distributorId,
+    countryCode: destination.countryCode,
+    currency: destination.currency,
+    quote: destination.parcelEstimates?.[key]?.sellerQuotes?.[quoteKey] ?? "",
+  };
 }
 
 export function savedRetailLabel(

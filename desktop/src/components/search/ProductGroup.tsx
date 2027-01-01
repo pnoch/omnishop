@@ -6,7 +6,12 @@ import type {
 } from "../../../../hooks/use-grouped-search";
 import type { ProductGroup } from "../../../../lib/grouped-search";
 import { groupSummary, listingPrice } from "../../../../lib/group-summary";
-import { storeSummary, webPrice } from "../../../../lib/search-offers";
+import {
+  storeQuoteTarget,
+  storeSummary,
+  webPrice,
+} from "../../../../lib/search-offers";
+import { parseAmount } from "../../../../lib/delivery-routes";
 import { storeVariantLink } from "../../../../lib/store-product";
 import {
   storeIdentity,
@@ -229,6 +234,16 @@ function StoreOfferCard({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [variantId, setVariantId] = useState<string>();
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteDraft, setQuoteDraft] = useState<{
+    key: string;
+    value: string;
+  } | null>(null);
+  const [quoteStatus, setQuoteStatus] = useState<{
+    key: string;
+    text: string;
+  } | null>(null);
+  const [quoteSaving, setQuoteSaving] = useState(false);
   const { store, title, host } = item;
   const identity =
     store?.trackingKey ? storeIdentity(store.trackingKey) : undefined;
@@ -242,12 +257,55 @@ function StoreOfferCard({
   const shown = active ?? item;
   const activeStore = shown.store!;
   const action = storeAction(shown);
+  const quoteTarget = storeQuoteTarget(activeStore, s.home);
+  const quoteKey = quoteTarget
+    ? `${quoteTarget.productId}|${quoteTarget.countryCode}|${quoteTarget.currency}`
+    : "";
+  const quoteValue =
+    quoteDraft?.key === quoteKey ? quoteDraft.value : quoteTarget?.quote ?? "";
+  const quoteStatusText =
+    quoteStatus?.key === quoteKey ? quoteStatus.text : "";
   const { price, detail } = storeSummary(
     activeStore,
     s.budget,
     s.deliveryRequested,
     s.home,
   );
+  async function saveQuote() {
+    if (!quoteTarget) return;
+    const value = quoteValue.trim();
+    if (value && parseAmount(value) === null) {
+      setQuoteStatus({
+        key: quoteKey,
+        text: "Enter a shipping amount or leave blank.",
+      });
+      return;
+    }
+    if (value === quoteTarget.quote.trim()) {
+      setQuoteDraft(null);
+      setQuoteOpen(false);
+      return;
+    }
+    setQuoteSaving(true);
+    setQuoteStatus({ key: quoteKey, text: "Saving…" });
+    try {
+      await s.setSellerQuote(
+        quoteTarget.productId,
+        quoteTarget.distributorId,
+        value,
+      );
+      setQuoteDraft(null);
+      setQuoteStatus(null);
+      setQuoteOpen(false);
+    } catch {
+      setQuoteStatus({
+        key: quoteKey,
+        text: "Could not save quote. Try again.",
+      });
+    } finally {
+      setQuoteSaving(false);
+    }
+  }
   async function toggle() {
     if (open) {
       setOpen(false);
@@ -295,6 +353,63 @@ function StoreOfferCard({
             </button>
           )}
           {action?.error && <p role="alert">{action.error}</p>}
+          {quoteTarget && (
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                className={button}
+                aria-expanded={quoteOpen}
+                aria-label={`${quoteTarget.quote ? "Edit" : "Add"} shipping quote for ${title} to ${quoteTarget.countryCode}`}
+                onClick={() => {
+                  setQuoteOpen(!quoteOpen);
+                  setQuoteStatus(null);
+                }}
+              >
+                {quoteTarget.quote
+                  ? `Shipping quote: ${quoteTarget.quote} ${quoteTarget.currency} · Edit`
+                  : `Add shipping quote to ${quoteTarget.countryCode}`}
+              </button>
+              {quoteOpen && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1">
+                    Seller shipping to {quoteTarget.countryCode} (
+                    {quoteTarget.currency}). Leave blank for unknown, use 0 for
+                    free.
+                    <input
+                      className="border rounded p-2 bg-transparent w-40"
+                      aria-label={`Seller shipping for ${host} to ${quoteTarget.countryCode}`}
+                      inputMode="decimal"
+                      placeholder={`Shipping (${quoteTarget.currency})`}
+                      value={quoteValue}
+                      onChange={(event) =>
+                        setQuoteDraft({ key: quoteKey, value: event.target.value })
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={button}
+                    disabled={quoteSaving}
+                    aria-label={`Save shipping quote for ${title} to ${quoteTarget.countryCode}`}
+                    onClick={() => void saveQuote()}
+                  >
+                    {quoteSaving ? "Saving…" : "Save quote"}
+                  </button>
+                  {quoteStatusText && (
+                    <span
+                      role={
+                        quoteStatusText.startsWith("Could not")
+                          ? "alert"
+                          : "status"
+                      }
+                    >
+                      {quoteStatusText}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {canChoose && (

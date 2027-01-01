@@ -43,7 +43,9 @@ import {
   type StoreCategory,
   type StoreModelId,
 } from "../shared/store-search";
-import type { AppSettings, Product } from "../lib/types";
+import type { AppSettings, ParcelEstimate, Product } from "../lib/types";
+import { resolveDestination } from "../lib/destination";
+import { parcelKey } from "../lib/delivery-routes";
 import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
 import { getDistributorById } from "@shared/distributors";
 import { withTimeout } from "../lib/with-timeout";
@@ -53,7 +55,7 @@ export interface SearchApi {
   cache: (id: string) => Promise<SearchOffer[]>;
   settings: () => Promise<Partial<AppSettings>>;
   updateSettings?: (
-    patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
+    patch: Partial<AppSettings>,
   ) => Promise<Partial<AppSettings>>;
   web: (query: string) => Promise<WebDiscovery>;
   stores?: (
@@ -146,7 +148,13 @@ export function useGroupedSearch(
   relevance = true,
 ) {
   const [settings, setSettings] = useState<Partial<AppSettings>>({});
+  const settingsRef = useRef<Partial<AppSettings>>({});
+  const settingsWrites = useRef(Promise.resolve());
   const revision = useRef(0);
+  function applySettings(next: Partial<AppSettings>) {
+    settingsRef.current = next;
+    setSettings(next);
+  }
   async function setPreferences(
     patch: Pick<AppSettings, "displayCurrency" | "shipToCountry">,
   ) {
@@ -154,7 +162,48 @@ export function useGroupedSearch(
       throw new Error("Cannot save shopping preferences");
     const saved = await api.updateSettings(patch);
     revision.current++;
-    setSettings(saved);
+    applySettings({ ...settingsRef.current, ...saved });
+  }
+  async function setSellerQuote(
+    productId: string,
+    distributorId: string,
+    value: string,
+  ) {
+    if (!api.updateSettings) throw new Error("Cannot save shipping quote");
+    const task = settingsWrites.current.then(async () => {
+      const current = settingsRef.current;
+      const destination = resolveDestination(
+        home.shipToCountry,
+        current.displayCurrency || "USD",
+        current,
+      );
+      if (!destination) throw new Error("Choose a destination first");
+      const key = parcelKey(destination, productId);
+      const quoteKey = `${distributorId}:${destination.countryCode}`;
+      const parcel = current.parcelEstimates?.[key];
+      const sellerQuotes = { ...(parcel?.sellerQuotes ?? {}) };
+      if (value.trim()) sellerQuotes[quoteKey] = value.trim();
+      else delete sellerQuotes[quoteKey];
+      const nextParcel: ParcelEstimate = {
+        weight: parcel?.weight ?? "",
+        quotes: parcel?.quotes ?? {},
+        ...(parcel?.dimensions ? { dimensions: parcel.dimensions } : {}),
+        ...(parcel?.deliveredTarget
+          ? { deliveredTarget: parcel.deliveredTarget }
+          : {}),
+        ...(Object.keys(sellerQuotes).length ? { sellerQuotes } : {}),
+      };
+      const saved = await api.updateSettings!({
+        parcelEstimates: {
+          ...(current.parcelEstimates ?? {}),
+          [key]: nextParcel,
+        },
+      });
+      revision.current++;
+      applySettings({ ...settingsRef.current, ...saved });
+    });
+    settingsWrites.current = task.catch(() => {});
+    return task;
   }
   const request = searchTerms(query);
   const { delivery, budget } = request;
@@ -222,7 +271,7 @@ export function useGroupedSearch(
     const loadingRevision = revision.current;
     void loadSettings()
       .then((s) => {
-        if (active && loadingRevision === revision.current) setSettings(s);
+        if (active && loadingRevision === revision.current) applySettings(s);
       })
       .catch(() => {});
     return () => {
@@ -542,6 +591,7 @@ export function useGroupedSearch(
     emptyMessage,
     preferences: settings,
     setPreferences,
+    setSellerQuote,
     condition,
     compare: compare && !conflict && catalog.length > 0,
     comparisonMessage: home.shipToCountry

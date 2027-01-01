@@ -220,6 +220,60 @@ it("shows a direct seller link, full variant range and sold-out label", async ()
   expect(screen.getByText("Saved detail")).toBeVisible();
   expect(api.add).toHaveBeenCalledTimes(1);
 });
+it("adds a destination-scoped seller shipping quote from a store card", async () => {
+  api.update.mockClear();
+  render(
+    <MemoryRouter initialEntries={["/search?q=USB-C%20cable"]}>
+      <Search />
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Choose variant for USB-C Cable",
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Select variant Black, $9.99 USD, in stock",
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Add shipping quote for USB-C Cable to TH",
+    }),
+  );
+  fireEvent.change(
+    screen.getByLabelText("Seller shipping for www.baseus.com to TH"),
+    { target: { value: "20" } },
+  );
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Save shipping quote for USB-C Cable to TH",
+    }),
+  );
+  const key = JSON.stringify([
+    "TH",
+    "EUR",
+    "retail-baseus-usb-c-cable-1234567890123-v555000111222333",
+  ]);
+  await waitFor(() =>
+    expect(api.update).toHaveBeenLastCalledWith({
+      parcelEstimates: {
+        [key]: {
+          weight: "",
+          quotes: {},
+          sellerQuotes: { "retail-baseus:TH": "20" },
+        },
+      },
+    }),
+  );
+  expect(await screen.findByText(/Est\..*to TH/)).toBeVisible();
+  expect(
+    screen.getByRole("button", {
+      name: "Edit shipping quote for USB-C Cable to TH",
+    }),
+  ).toHaveTextContent("Shipping quote: 20 EUR");
+});
 it("merges a constraint-only follow-up into the previous desktop search", () => {
   render(
     <MemoryRouter initialEntries={["/search?q=wireless%20headphones"]}>

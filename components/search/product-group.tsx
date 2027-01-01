@@ -4,7 +4,8 @@ import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
 import type { ProductGroup } from "@/lib/grouped-search";
 import { groupSummary, listingPrice } from "@/lib/group-summary";
-import { storeSummary, webPrice } from "@/lib/search-offers";
+import { storeQuoteTarget, storeSummary, webPrice } from "@/lib/search-offers";
+import { parseAmount } from "@/lib/delivery-routes";
 import { openListingUrl } from "@/lib/listing-utils";
 import { storeVariantLink } from "@/lib/store-product";
 import { storeIdentity } from "@/shared/store-search";
@@ -172,6 +173,16 @@ function StoreLinkCard({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [variantId, setVariantId] = useState<string>();
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteDraft, setQuoteDraft] = useState<{
+    key: string;
+    value: string;
+  } | null>(null);
+  const [quoteStatus, setQuoteStatus] = useState<{
+    key: string;
+    text: string;
+  } | null>(null);
+  const [quoteSaving, setQuoteSaving] = useState(false);
   const { store, title, host } = item;
   const identity =
     store?.trackingKey ? storeIdentity(store.trackingKey) : undefined;
@@ -188,12 +199,55 @@ function StoreLinkCard({
   const shown = active ?? item;
   const activeStore = shown.store!;
   const action = storeAction(shown);
+  const quoteTarget = storeQuoteTarget(activeStore, search.home);
+  const quoteKey = quoteTarget
+    ? `${quoteTarget.productId}|${quoteTarget.countryCode}|${quoteTarget.currency}`
+    : "";
+  const quoteValue =
+    quoteDraft?.key === quoteKey ? quoteDraft.value : quoteTarget?.quote ?? "";
+  const quoteStatusText =
+    quoteStatus?.key === quoteKey ? quoteStatus.text : "";
   const { price, detail } = storeSummary(
     activeStore,
     search.budget,
     search.deliveryRequested,
     search.home,
   );
+  async function saveQuote() {
+    if (!quoteTarget) return;
+    const value = quoteValue.trim();
+    if (value && parseAmount(value) === null) {
+      setQuoteStatus({
+        key: quoteKey,
+        text: "Enter a shipping amount or leave blank.",
+      });
+      return;
+    }
+    if (value === quoteTarget.quote.trim()) {
+      setQuoteDraft(null);
+      setQuoteOpen(false);
+      return;
+    }
+    setQuoteSaving(true);
+    setQuoteStatus({ key: quoteKey, text: "Saving…" });
+    try {
+      await search.setSellerQuote(
+        quoteTarget.productId,
+        quoteTarget.distributorId,
+        value,
+      );
+      setQuoteDraft(null);
+      setQuoteStatus(null);
+      setQuoteOpen(false);
+    } catch {
+      setQuoteStatus({
+        key: quoteKey,
+        text: "Could not save quote. Try again.",
+      });
+    } finally {
+      setQuoteSaving(false);
+    }
+  }
   async function toggle() {
     if (open) {
       setOpen(false);
@@ -251,6 +305,69 @@ function StoreLinkCard({
             <Text accessibilityRole="alert" style={{ color: c.error }}>
               {action.error}
             </Text>
+          )}
+          {quoteTarget && (
+            <View style={{ marginTop: 4, gap: 6 }}>
+              <Action
+                label={`${quoteTarget.quote ? "Edit" : "Add"} shipping quote for ${title} to ${quoteTarget.countryCode}`}
+                text={
+                  quoteTarget.quote
+                    ? `Shipping quote: ${quoteTarget.quote} ${quoteTarget.currency} · Edit`
+                    : `Add shipping quote to ${quoteTarget.countryCode}`
+                }
+                expanded={quoteOpen}
+                onPress={() => {
+                  setQuoteOpen(!quoteOpen);
+                  setQuoteStatus(null);
+                }}
+              />
+              {quoteOpen && (
+                <View style={{ gap: 4 }}>
+                  <Text style={muted}>
+                    Seller shipping to {quoteTarget.countryCode} (
+                    {quoteTarget.currency}). Leave blank for unknown, use 0 for
+                    free.
+                  </Text>
+                  <TextInput
+                    accessibilityLabel={`Seller shipping for ${host} to ${quoteTarget.countryCode}`}
+                    value={quoteValue}
+                    onChangeText={(value) =>
+                      setQuoteDraft({ key: quoteKey, value })
+                    }
+                    placeholder={`Shipping (${quoteTarget.currency})`}
+                    placeholderTextColor={c.muted}
+                    keyboardType="decimal-pad"
+                    style={{
+                      minHeight: 44,
+                      borderWidth: 1,
+                      borderColor: c.border,
+                      borderRadius: 8,
+                      paddingHorizontal: 10,
+                      color: c.foreground,
+                    }}
+                  />
+                  {quoteStatusText && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={{
+                        color: quoteStatusText.startsWith("Could not")
+                          ? c.error
+                          : c.muted,
+                        fontSize: 13,
+                      }}
+                    >
+                      {quoteStatusText}
+                    </Text>
+                  )}
+                  <Action
+                    label={`Save shipping quote for ${title} to ${quoteTarget.countryCode}`}
+                    text={quoteSaving ? "Saving…" : "Save quote"}
+                    disabled={quoteSaving}
+                    onPress={() => void saveQuote()}
+                  />
+                </View>
+              )}
+            </View>
           )}
         </View>
       </View>

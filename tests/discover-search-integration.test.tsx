@@ -465,6 +465,46 @@ describe("Discover search integration", () => {
     );
     expect(addStore).toHaveBeenCalledTimes(1);
   });
+  it("adds a seller shipping quote from a mobile store card", async () => {
+    render(<SearchScreen />);
+    fireEvent.click(screen.getByLabelText("Ship to: Choose country"));
+    fireEvent.click(screen.getByText("Thailand"));
+    await screen.findByLabelText("Ship to: Thailand");
+    const input = screen.getByLabelText("Catalog search");
+    fireEvent.change(input, { target: { value: "coffee maker" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.click(
+      await screen.findByLabelText(
+        "Add shipping quote for Aiden Coffee Maker to TH",
+      ),
+    );
+    fireEvent.change(
+      screen.getByLabelText("Seller shipping for fellowproducts.com to TH"),
+      { target: { value: "20" } },
+    );
+    fireEvent.click(
+      screen.getByLabelText(
+        "Save shipping quote for Aiden Coffee Maker to TH",
+      ),
+    );
+    const key = JSON.stringify([
+      "TH",
+      "USD",
+      "retail-fellowproducts-coffee-maker-1234567890123",
+    ]);
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenLastCalledWith({
+        parcelEstimates: {
+          [key]: {
+            weight: "",
+            quotes: {},
+            sellerQuotes: { "retail-fellowproducts:TH": "20" },
+          },
+        },
+      }),
+    );
+    expect(await screen.findByText(/Est\..*to TH/)).toBeTruthy();
+  });
   it("selects and tracks an exact retailer variant with its own price and link", async () => {
     render(<DiscoverScreen />);
     const input = screen.getByLabelText("Catalog search");
