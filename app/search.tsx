@@ -12,10 +12,15 @@ import {
 } from "@/lib/server-marketplace";
 import {
   addToWatchlist,
+  getSavedSearches,
   getSettings,
   getWatchlist,
+  removeSavedSearch,
+  saveSearch,
   updateSettings,
 } from "@/lib/storage";
+import { useSavedSearches } from "@/hooks/use-saved-searches";
+import { createSavedSearch, type SavedSearch } from "@/lib/saved-searches";
 import { useStoreAction } from "@/components/search/use-store-action";
 import {
   constraintNotice,
@@ -76,6 +81,11 @@ const api: SearchApi = {
   storeOptions: fetchStoreOptions,
   ebay: fetchEbaySearch,
   rrr: fetchRrrSearch,
+};
+const savedSearchStore = {
+  getSavedSearches,
+  saveSearch,
+  removeSavedSearch,
 };
 type SearchProps = {
   mode?: "add" | "discover";
@@ -160,9 +170,56 @@ function SearchContent({
   );
   const intent = grouped.intent;
   const notice = grouped.retailNotice ?? constraintNotice(request);
+  const savedSearches = useSavedSearches(savedSearchStore);
   const changeQuery = (value: string) => {
     submit(undefined);
     setQuery(value);
+  };
+  const catalogFilters = {
+    category: screen.selectedCategory,
+    brand: screen.selectedBrand,
+    tagIds: selectedTagIds,
+    tagMatchMode: screen.tagMatchMode,
+  };
+  const currentSavedSearch = createSavedSearch({
+    query,
+    filters: grouped.filters,
+    displayCurrency: grouped.home.displayCurrency || "USD",
+    catalog: catalogFilters,
+  });
+  const isCurrentSaved =
+    !!currentSavedSearch &&
+    savedSearches.savedSearches.some(
+      (item) => item.id === currentSavedSearch.id,
+    );
+  const saveCurrentSearch = () => {
+    if (!query.trim()) return;
+    void savedSearches.save({
+      query,
+      filters: grouped.filters,
+      displayCurrency: grouped.home.displayCurrency || "USD",
+      catalog: catalogFilters,
+    });
+  };
+  const applySavedSearch = (saved: SavedSearch) => {
+    lastQuery.current = saved.query;
+    changeQuery(saved.query);
+    submit({ query: saved.query });
+    void handleSearchSubmit(saved.query);
+    grouped.updateFilters(saved.filters);
+    screen.setSelectedCategory(saved.catalog.category);
+    screen.setSelectedBrand(saved.catalog.brand);
+    screen.setSelectedTagIds(saved.catalog.tagIds);
+    screen.setTagMatchMode(saved.catalog.tagMatchMode);
+    const currency = grouped.home.displayCurrency || "USD";
+    if (saved.displayCurrency !== currency) {
+      void grouped
+        .setPreferences({
+          shipToCountry: grouped.home.shipToCountry,
+          displayCurrency: saved.displayCurrency,
+        })
+        .catch(() => {});
+    }
   };
 
   const browse = mode === "discover" && !query.trim();
@@ -316,6 +373,12 @@ function SearchContent({
                   screen={screen}
                   search={grouped}
                   browse={browse}
+                  savedSearches={savedSearches.savedSearches}
+                  savedSearchMessage={savedSearches.message}
+                  isSearchSaved={isCurrentSaved}
+                  onSaveSearch={saveCurrentSearch}
+                  onApplySavedSearch={applySavedSearch}
+                  onRemoveSavedSearch={(id) => void savedSearches.remove(id)}
                   onSelectRecent={(value) => {
                     lastQuery.current = value;
                     changeQuery(value);

@@ -50,9 +50,9 @@ routes and the release APK's permission dump.
    searches forward the relevant query to that provider; eBay also receives the
    chosen delivery country for shipping estimates. The policy now describes
    all three.
-8. **Recent local activity needed clarification (low).** Recent searches and up
-   to 12 recently viewed product IDs stay local, are account-isolated and are
-   never synced. The policy now states this explicitly.
+8. **Recent local activity needed clarification (low).** Recent searches,
+   saved search setups and up to 12 recently viewed product IDs stay local, are
+   account-isolated and are never synced. The policy now states this explicitly.
 
 ## Recommended Data safety answers
 

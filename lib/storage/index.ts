@@ -19,6 +19,15 @@ import { createDigestFxStorage } from "./digest-fx";
 import { createFxHistoryStorage } from "./fx-history";
 import { RECENT_SEARCHES_KEY } from "../recent-searches";
 import {
+  addSavedSearch,
+  createSavedSearch,
+  parseSavedSearches,
+  removeSavedSearch as removeSavedSearchEntry,
+  SAVED_SEARCHES_KEY,
+  type SavedSearch,
+  type SavedSearchInput,
+} from "../saved-searches";
+import {
   addRecentVehicleSearch as addRecentVehicleEntry,
   addVehicle,
   parseRecentVehicleSearches,
@@ -160,6 +169,38 @@ export function createStorage(
       return updated;
     });
   }
+  async function getSavedSearches(): Promise<SavedSearch[]> {
+    try {
+      return parseSavedSearches(
+        await ctx.adapter.getItem(STORAGE_KEYS.SAVED_SEARCHES),
+      );
+    } catch {
+      return [];
+    }
+  }
+  function saveSearch(input: SavedSearchInput) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_SEARCHES, async () => {
+      const current = await getSavedSearches();
+      const entry = createSavedSearch(input);
+      if (!entry) return current;
+      const updated = addSavedSearch(current, entry);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_SEARCHES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
+  function removeSavedSearch(id: string) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_SEARCHES, async () => {
+      const updated = removeSavedSearchEntry(await getSavedSearches(), id);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_SEARCHES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
   function recordRecentProduct(id: string) {
     return ctx.enqueue(historyKey, async () => {
       if (!id) return;
@@ -212,6 +253,7 @@ export function createStorage(
         RECENT_SEARCHES_KEY,
         SAVED_VEHICLES_KEY,
         RECENT_VEHICLE_SEARCHES_KEY,
+        SAVED_SEARCHES_KEY,
         // Legacy error-boundary breadcrumbs: older builds wrote these (never
         // read) and they embed user data, so keep removing pre-existing copies.
         "last_error",
@@ -358,6 +400,9 @@ export function createStorage(
     getRecentVehicleSearches,
     recordRecentVehicleSearch,
     removeRecentVehicleSearch,
+    getSavedSearches,
+    saveSearch,
+    removeSavedSearch,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -440,6 +485,9 @@ export const {
   getRecentVehicleSearches,
   recordRecentVehicleSearch,
   removeRecentVehicleSearch,
+  getSavedSearches,
+  saveSearch,
+  removeSavedSearch,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

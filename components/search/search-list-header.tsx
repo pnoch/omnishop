@@ -12,6 +12,8 @@ import { PillFilterRow } from "./pill-filter-row";
 import { ShoppingPreferences } from "./search-header";
 import { SearchTools } from "./product-group";
 import { ExtendedSearchFilters } from "./extended-search-filters";
+import { SavedSearches } from "./saved-searches";
+import type { SavedSearch } from "@/lib/saved-searches";
 
 function Chip({
   label,
@@ -74,6 +76,12 @@ export function SearchListHeader({
   onParts,
   backToCatalog,
   edit,
+  savedSearches = [],
+  savedSearchMessage,
+  isSearchSaved = false,
+  onSaveSearch,
+  onApplySavedSearch,
+  onRemoveSavedSearch,
 }: {
   screen: ReturnType<typeof useSearchScreen>;
   search: GroupedSearch;
@@ -84,6 +92,12 @@ export function SearchListHeader({
   onParts: () => void;
   backToCatalog: boolean;
   edit: () => void;
+  savedSearches?: SavedSearch[];
+  savedSearchMessage?: string;
+  isSearchSaved?: boolean;
+  onSaveSearch?: () => void;
+  onApplySavedSearch?: (search: SavedSearch) => void;
+  onRemoveSavedSearch?: (id: string) => void;
 }) {
   const c = useColors();
   const [sort, setSort] = useState(false);
@@ -172,6 +186,14 @@ export function SearchListHeader({
             />
             {filters > 0 && (
               <Chip label="Clear filters" onPress={clearAllFilters} />
+            )}
+            {query.trim().length > 0 && onSaveSearch && (
+              <Chip
+                label={isSearchSaved ? "Saved search" : "Save search"}
+                text={isSearchSaved ? "Saved ✓" : "Save search"}
+                active={isSearchSaved}
+                onPress={onSaveSearch}
+              />
             )}
           </>
         )}
@@ -275,6 +297,12 @@ export function SearchListHeader({
         </>
       )}
       <ShoppingPreferences search={search} />
+      <SavedSearches
+        searches={savedSearches}
+        message={savedSearchMessage}
+        onSelect={onApplySavedSearch ?? (() => {})}
+        onRemove={onRemoveSavedSearch ?? (() => {})}
+      />
       {search.activeFilterCount > 0 && (
         <Text
           accessibilityLiveRegion="polite"

@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   LAST_SEEN_AT: "last_seen_at",
   SAVED_VEHICLES: "saved_vehicles",
   RECENT_VEHICLE_SEARCHES: "recent_vehicle_searches",
+  SAVED_SEARCHES: "saved_searches",
 };
 
 export type LocalCollection = Collection | "notifications";

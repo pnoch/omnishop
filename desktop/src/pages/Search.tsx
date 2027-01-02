@@ -3,6 +3,12 @@ import { useRef, useState } from "react";
 import { useStoreAction } from "@/components/search/use-store-action";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { storage } from "../storage";
+import { useSavedSearches } from "../../../hooks/use-saved-searches";
+import {
+  createSavedSearch,
+  type SavedSearch,
+} from "../../../lib/saved-searches";
+import { SavedSearches } from "../components/search/SavedSearches";
 import { UsedParts } from "../components/search/UsedParts";
 import { Tools, desktopSearch } from "../components/search/ProductGroup";
 import { useGroupedSearch } from "../../../hooks/use-grouped-search";
@@ -23,6 +29,13 @@ import { SearchHeader } from "../components/search/SearchHeader";
 import { SearchFilters } from "../components/search/SearchFilters";
 import { SearchPreferences } from "../components/search/SearchPreferences";
 import { RECENT_KEY, recordRecent } from "../components/search-chrome";
+
+const savedSearchStore = {
+  getSavedSearches: () => storage.getSavedSearches(),
+  saveSearch: (input: Parameters<typeof storage.saveSearch>[0]) =>
+    storage.saveSearch(input),
+  removeSavedSearch: (id: string) => storage.removeSavedSearch(id),
+};
 
 export function Search() {
   const location = useLocation();
@@ -67,6 +80,53 @@ function SearchPage({ params }: { params: URLSearchParams }) {
     search.catalogSort === "relevance",
   );
   const intent = grouped.intent;
+  const savedSearches = useSavedSearches(savedSearchStore);
+  const catalogFilters = {
+    category: search.selectedCategory,
+    brand: search.selectedBrand,
+    tagIds: search.searchTagIds,
+    tagMatchMode: search.searchTagMode,
+  };
+  const currentSavedSearch = createSavedSearch({
+    query: search.query,
+    filters: grouped.filters,
+    displayCurrency: grouped.home.displayCurrency || "USD",
+    catalog: catalogFilters,
+  });
+  const isCurrentSaved =
+    !!currentSavedSearch &&
+    savedSearches.savedSearches.some(
+      (item) => item.id === currentSavedSearch.id,
+    );
+  const saveCurrentSearch = () => {
+    if (!search.query.trim()) return;
+    void savedSearches.save({
+      query: search.query,
+      filters: grouped.filters,
+      displayCurrency: grouped.home.displayCurrency || "USD",
+      catalog: catalogFilters,
+    });
+  };
+  const applySavedSearch = (saved: SavedSearch) => {
+    lastQuery.current = saved.query;
+    changeQuery(saved.query);
+    search.setRecentSearches(recordRecent(saved.query));
+    submit({ query: saved.query });
+    grouped.updateFilters(saved.filters);
+    search.setSelectedCategory(saved.catalog.category);
+    search.setSelectedBrand(saved.catalog.brand);
+    search.setSearchTagIds(saved.catalog.tagIds);
+    search.setSearchTagMode(saved.catalog.tagMatchMode);
+    const currency = grouped.home.displayCurrency || "USD";
+    if (saved.displayCurrency !== currency) {
+      void grouped
+        .setPreferences({
+          shipToCountry: grouped.home.shipToCountry,
+          displayCurrency: saved.displayCurrency,
+        })
+        .catch(() => {});
+    }
+  };
   const resultProps = {
     trackedIds: search.trackedIds,
     pendingTags: search.pendingTags,
@@ -145,6 +205,12 @@ function SearchPage({ params }: { params: URLSearchParams }) {
             discoveredCount={search.discoveredProducts.length}
           />
 
+          <SavedSearches
+            searches={savedSearches.savedSearches}
+            message={savedSearches.message}
+            onSelect={applySavedSearch}
+            onRemove={(id) => void savedSearches.remove(id)}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchFilters
               s={grouped}
@@ -170,7 +236,18 @@ function SearchPage({ params }: { params: URLSearchParams }) {
               catalogSort={search.catalogSort}
               onCatalogSort={search.setCatalogSort}
             />
-            <SearchPreferences s={grouped} />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="rounded-full border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                disabled={!search.query.trim()}
+                aria-pressed={isCurrentSaved}
+                onClick={saveCurrentSearch}
+              >
+                {isCurrentSaved ? "Saved ✓" : "Save search"}
+              </button>
+              <SearchPreferences s={grouped} />
+            </div>
           </div>
           <Tools s={grouped} edit={() => setParts(true)} />
           {notice && <p>{notice}</p>}
