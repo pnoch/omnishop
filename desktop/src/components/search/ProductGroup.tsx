@@ -37,6 +37,12 @@ import { rrrCostKey, type RrrSearchListing } from "../../../../shared/rrr-search
 import { storage } from "../../storage";
 import { createTRPCClient } from "../../lib/trpc";
 import { externalLinkHandler } from "../../lib/open-external";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import {
+  comparisonItemFromGroup,
+  comparisonItemFromStore,
+  comparisonItemIdForStore,
+} from "../../../../lib/product-comparison";
 
 export const desktopSearch: SearchApi = {
   settings: () => storage.getSettings(),
@@ -268,6 +274,7 @@ function StoreOfferCard({
     text: string;
   } | null>(null);
   const [quoteSaving, setQuoteSaving] = useState(false);
+  const comparison = useComparisonOptional();
   const { store, title, host } = item;
   const identity =
     store?.trackingKey ? storeIdentity(store.trackingKey) : undefined;
@@ -295,6 +302,9 @@ function StoreOfferCard({
     s.deliveryRequested,
     s.home,
   );
+  const compareId = comparisonItemIdForStore(shown);
+  const compared =
+    !!comparison && !!compareId && comparison.selectedIds.has(compareId);
   const weightKg = storeVariantWeightKg(options, variantId);
   const variantWeights = (options?.variants ?? [])
     .map((row) => row.weightKg)
@@ -472,6 +482,27 @@ function StoreOfferCard({
             </button>
           )}
           {action?.error && <p role="alert">{action.error}</p>}
+          {comparison && (
+            <button
+              type="button"
+              className={button}
+              aria-label={
+                compared
+                  ? `Remove ${title} from comparison`
+                  : `Compare ${title}`
+              }
+              onClick={() => {
+                const item = comparisonItemFromStore(shown, {
+                  home: s.home,
+                  budget: s.budget,
+                  costs: s.costs,
+                });
+                if (item) void comparison.toggle(item);
+              }}
+            >
+              {compared ? "Remove from compare" : "Compare"}
+            </button>
+          )}
         </div>
       </div>
       {canChoose && (
@@ -547,6 +578,9 @@ export function GroupCard({
   s: GroupedSearch;
   onAdded: () => void;
 }) {
+  const comparison = useComparisonOptional();
+  const compared =
+    !!comparison && comparison.selectedIds.has(g.id);
   const box =
     "col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words";
   if (g.kind === "link" && g.item.store) {
@@ -587,6 +621,26 @@ export function GroupCard({
           partSearch={s.intent ? (i.matchedQuery ?? s.terms) : undefined}
           onAdded={onAdded}
         />
+        {comparison && (
+          <button
+            type="button"
+            className={button}
+            aria-label={
+              compared ? `Remove ${i.title} from comparison` : `Compare ${i.title}`
+            }
+            onClick={() => {
+              const item = comparisonItemFromGroup(g, {
+                home: s.home,
+                budget: s.budget,
+                costs: s.costs,
+                code: s.code,
+              });
+              if (item) void comparison.toggle(item);
+            }}
+          >
+            {compared ? "Remove from compare" : "Compare"}
+          </button>
+        )}
       </article>
     );
   }
@@ -608,6 +662,26 @@ export function GroupCard({
       >
         {open ? "Hide offers" : "Compare offers"}
       </button>
+      {comparison && (
+        <button
+          type="button"
+          className={button}
+          aria-label={
+            compared ? `Remove ${title} from comparison` : `Compare ${title}`
+          }
+          onClick={() => {
+            const item = comparisonItemFromGroup(g, {
+              home: s.home,
+              budget: s.budget,
+              costs: s.costs,
+              code: s.code,
+            });
+            if (item) void comparison.toggle(item);
+          }}
+        >
+          {compared ? "Remove from compare" : "Compare"}
+        </button>
+      )}
       <div hidden={!open} className="space-y-3">
         {info.rows.map(({ item, price, detail }) => (
           <div className="border-t pt-2 space-y-2" key={item.itemId}>

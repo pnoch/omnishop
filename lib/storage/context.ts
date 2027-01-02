@@ -24,6 +24,7 @@ export const STORAGE_KEYS = {
   SAVED_VEHICLES: "saved_vehicles",
   RECENT_VEHICLE_SEARCHES: "recent_vehicle_searches",
   SAVED_SEARCHES: "saved_searches",
+  COMPARISON_ITEMS: "comparison_items",
 };
 
 export type LocalCollection = Collection | "notifications";

@@ -11,12 +11,28 @@ import { isAcquired } from "@/lib/acquired";
 import { useWatchlistScreen } from "@/hooks/use-watchlist-screen";
 import { WatchlistHeader, WatchlistActions } from "@/components/watchlist/watchlist-header";
 import { EmptyState } from "@/components/watchlist/empty-state";
+import { useComparisonItems } from "@/hooks/use-comparison-items";
+import { ComparisonContext } from "@/components/compare/comparison-context";
+import {
+  addComparisonItem,
+  clearComparisonItems,
+  getComparisonItems,
+  removeComparisonItem,
+} from "@/lib/storage";
+
+const comparisonStore = {
+  getComparisonItems,
+  addComparisonItem,
+  removeComparisonItem,
+  clearComparisonItems,
+};
 
 // The header content lives in the list's ListHeaderComponent so it scrolls
 // away with the content (QA round 8: as flex siblings it squeezed the list
 // into a ~240px strip at the bottom of the screen).
 export default function WatchlistScreen() {
   const screen = useWatchlistScreen();
+  const comparison = useComparisonItems(comparisonStore);
   const {
     router,
     colors,
@@ -203,6 +219,7 @@ export default function WatchlistScreen() {
   );
 
   return (
+    <ComparisonContext.Provider value={comparison}>
     <ScreenContainer>
       <Animated.View
         style={{
@@ -225,6 +242,8 @@ export default function WatchlistScreen() {
           onBulkTag={() => setBulkTagVisible(true)}
           onExitSelection={exitSelection}
           onShare={handleShareWatchlist}
+          compareCount={comparison.items.length}
+          onCompare={() => router.push("/compare-items" as never)}
         />
       </Animated.View>
 
@@ -260,6 +279,7 @@ export default function WatchlistScreen() {
         onClosePaywall={() => setPaywallVisible(false)}
       />
     </ScreenContainer>
+    </ComparisonContext.Provider>
   );
 }
 

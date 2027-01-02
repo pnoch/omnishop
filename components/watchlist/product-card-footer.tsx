@@ -17,6 +17,8 @@ export function ProductCardFooter({
   onToggleAlert,
   onToggleAcquired,
   onToggleAcquiredPress,
+  onToggleCompare,
+  compared = false,
   onTagPress,
   onDeletePress,
 }: {
@@ -29,6 +31,8 @@ export function ProductCardFooter({
   onToggleAlert?: (e?: GestureResponderEvent) => void;
   onToggleAcquired?: () => void;
   onToggleAcquiredPress: (e?: GestureResponderEvent) => void;
+  onToggleCompare?: (e?: GestureResponderEvent) => void;
+  compared?: boolean;
   onTagPress: (e?: GestureResponderEvent) => void;
   onDeletePress: (e?: GestureResponderEvent) => void;
 }) {
@@ -86,6 +90,21 @@ export function ProductCardFooter({
             acquired ? "Mark as not acquired" : "Mark as acquired"
           }
           accessibilityState={{ selected: acquired }}
+          style={{ marginRight: 4 }}
+        />
+      )}
+      {onToggleCompare && (
+        <IconActionButton
+          name={compared ? "checkmark.circle.fill" : "plus.circle.fill"}
+          size={16}
+          color={compared ? colors.primary : colors.muted}
+          onPress={onToggleCompare}
+          accessibilityLabel={
+            compared
+              ? `Remove ${product.name} from comparison`
+              : `Compare ${product.name}`
+          }
+          accessibilityState={{ selected: compared }}
           style={{ marginRight: 4 }}
         />
       )}

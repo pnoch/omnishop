@@ -182,6 +182,7 @@ export function storeSummary(
           : "Budget unconfirmed";
   let deliveryDetail = "Shipping unknown";
   let shippingState: StoreShippingState = "unknown";
+  let deliveredTotal: number | null = null;
   const source = store.trackingKey ? storeSource(store.trackingKey) : undefined;
   const destination = home
     ? resolveDestination(
@@ -230,6 +231,7 @@ export function storeSummary(
       );
       shippingState =
         sellerShipping === 0 ? "free" : quote !== null ? "quoted" : "estimated";
+      deliveredTotal = route.total;
       deliveryDetail = [
         `Est. ${formatPrice(route.total, destination.currency)} ${destination.currency} to ${destination.countryCode}${route.via ? ` via ${route.via}` : " direct"}`,
         routeBreakdown(route, destination.currency),
@@ -255,7 +257,7 @@ export function storeSummary(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { price, detail, shippingState, shippingLabel };
+  return { price, detail, shippingState, shippingLabel, total: deliveredTotal };
 }
 
 export function storeQuoteTarget(

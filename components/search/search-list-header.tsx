@@ -13,6 +13,7 @@ import { ShoppingPreferences } from "./search-header";
 import { SearchTools } from "./product-group";
 import { ExtendedSearchFilters } from "./extended-search-filters";
 import { SavedSearches } from "./saved-searches";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
 import type { SavedSearch } from "@/lib/saved-searches";
 
 function Chip({
@@ -101,6 +102,7 @@ export function SearchListHeader({
 }) {
   const c = useColors();
   const [sort, setSort] = useState(false);
+  const comparison = useComparisonOptional();
   const {
     query,
     filtersExpanded,
@@ -196,6 +198,13 @@ export function SearchListHeader({
               />
             )}
           </>
+        )}
+        {comparison && comparison.items.length > 0 && (
+          <Chip
+            label={`Compare products (${comparison.items.length})`}
+            text={`Compare · ${comparison.items.length}`}
+            onPress={() => screen.router.push("/compare-items" as never)}
+          />
         )}
         {search.text && !search.webMessage && (
           <Chip
@@ -303,6 +312,14 @@ export function SearchListHeader({
         onSelect={onApplySavedSearch ?? (() => {})}
         onRemove={onRemoveSavedSearch ?? (() => {})}
       />
+      {comparison?.message ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ marginHorizontal: 16, color: c.muted, fontSize: 12 }}
+        >
+          {comparison.message}
+        </Text>
+      ) : null}
       {search.activeFilterCount > 0 && (
         <Text
           accessibilityLiveRegion="polite"

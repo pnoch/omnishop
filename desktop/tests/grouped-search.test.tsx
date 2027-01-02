@@ -201,8 +201,16 @@ it("shows a direct seller link, full variant range and sold-out label", async ()
   ).toHaveAttribute("href", "https://www.baseus.com/products/cable");
   expect(screen.getByText(/9\.99.*18\.99 USD/)).toBeVisible();
   expect(screen.getByText(/Sold out/)).toBeVisible();
-  expect(screen.queryByRole("button", { name: /Cable Plus/ })).toBeNull();
-  expect(screen.queryByRole("button", { name: /Cable Pro/ })).toBeNull();
+  expect(
+    screen
+      .queryAllByRole("button", { name: /Cable Plus/ })
+      .filter((button) => !button.getAttribute("aria-label")?.startsWith("Compare ")),
+  ).toHaveLength(0);
+  expect(
+    screen
+      .queryAllByRole("button", { name: /Cable Pro/ })
+      .filter((button) => !button.getAttribute("aria-label")?.startsWith("Compare ")),
+  ).toHaveLength(0);
   fireEvent.click(
     screen.getByRole("button", { name: "Track starting price USB-C Cable" }),
   );

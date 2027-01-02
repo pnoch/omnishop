@@ -26,6 +26,13 @@ import {
 } from "@/shared/web-discovery";
 import { rrrCostKey, type RrrSearchListing } from "@/shared/rrr-search";
 import type { StoreAction } from "./use-store-action";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import {
+  comparisonItemFromGroup,
+  comparisonItemFromStore,
+  comparisonItemIdForGroup,
+  comparisonItemIdForStore,
+} from "@/lib/product-comparison";
 
 function Action({
   label,
@@ -193,6 +200,7 @@ function StoreLinkCard({
   storeAction: StoreAction;
 }) {
   const c = useColors();
+  const comparison = useComparisonOptional();
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<StoreOptions | null>(null);
   const [loading, setLoading] = useState(false);
@@ -238,6 +246,8 @@ function StoreLinkCard({
     search.deliveryRequested,
     search.home,
   );
+  const compareId = comparisonItemIdForStore(shown);
+  const compared = !!comparison && !!compareId && comparison.selectedIds.has(compareId);
   const weightKg = storeVariantWeightKg(options, variantId);
   const variantWeights = (options?.variants ?? [])
     .map((row) => row.weightKg)
@@ -432,6 +442,24 @@ function StoreLinkCard({
               {action.error}
             </Text>
           )}
+          {comparison && (
+            <Action
+              label={
+                compared
+                  ? `Remove ${title} from comparison`
+                  : `Compare ${title}`
+              }
+              text={compared ? "Remove from compare" : "Compare"}
+              onPress={() => {
+                const item = comparisonItemFromStore(shown, {
+                  home: search.home,
+                  budget: search.budget,
+                  costs: search.costs,
+                });
+                if (item) void comparison.toggle(item);
+              }}
+            />
+          )}
         </View>
       </View>
       {canChoose && (
@@ -524,6 +552,9 @@ export function ProductGroupRow({
   trackRrr: (i: RrrSearchListing) => void;
 }) {
   const c = useColors();
+  const comparison = useComparisonOptional();
+  const compareId = comparisonItemIdForGroup(g);
+  const compared = !!comparison && !!compareId && comparison.selectedIds.has(compareId);
   const muted = { color: c.muted, fontSize: 13 };
   const box = {
     backgroundColor: c.surface,
@@ -590,6 +621,23 @@ export function ProductGroupRow({
             )
           }
         />
+        {comparison && (
+          <Action
+            label={
+              compared ? `Remove ${i.title} from comparison` : `Compare ${i.title}`
+            }
+            text={compared ? "Remove from compare" : "Compare"}
+            onPress={() => {
+              const item = comparisonItemFromGroup(g, {
+                home: s.home,
+                budget: s.budget,
+                costs: s.costs,
+                code: s.code,
+              });
+              if (item) void comparison.toggle(item);
+            }}
+          />
+        )}
       </View>
     );
   }
@@ -637,6 +685,23 @@ export function ProductGroupRow({
             }
             expanded={open}
             onPress={() => s.expand(g.id)}
+          />
+        )}
+        {comparison && (
+          <Action
+            label={
+              compared ? `Remove ${title} from comparison` : `Compare ${title}`
+            }
+            text={compared ? "Remove from compare" : "Compare"}
+            onPress={() => {
+              const item = comparisonItemFromGroup(g, {
+                home: s.home,
+                budget: s.budget,
+                costs: s.costs,
+                code: s.code,
+              });
+              if (item) void comparison.toggle(item);
+            }}
           />
         )}
         {open && info.kind === "catalog" && (

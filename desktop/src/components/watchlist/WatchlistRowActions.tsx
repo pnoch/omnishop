@@ -1,21 +1,50 @@
-import { CheckCircle, Tag as TagIcon, Trash2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CheckCircle,
+  Tag as TagIcon,
+  Trash2,
+} from "lucide-react";
 import type { Product } from "../../../../lib/types";
 
 export function WatchlistRowActions({
   product,
   acquired,
+  compared = false,
+  onToggleCompare,
   onToggleAcquired,
   onEditTags,
   onRemove,
 }: {
   product: Product;
   acquired: boolean;
+  compared?: boolean;
+  onToggleCompare?: (e: React.MouseEvent, product: Product) => void;
   onToggleAcquired: (e: React.MouseEvent, product: Product) => void;
   onEditTags: (product: Product) => void;
   onRemove: (e: React.MouseEvent, productId: string) => void;
 }) {
   return (
     <td className="px-4 py-3 text-right">
+      {onToggleCompare && (
+        <button
+          type="button"
+          onClick={(e) => onToggleCompare(e, product)}
+          onKeyDown={(e) => e.stopPropagation()}
+          className={`p-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+            compared
+              ? "text-brand-600 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20"
+              : "text-gray-500 dark:text-gray-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20"
+          }`}
+          aria-label={
+            compared
+              ? `Remove ${product.name} from comparison`
+              : `Compare ${product.name}`
+          }
+          aria-pressed={compared}
+        >
+          <ArrowLeftRight className="w-4 h-4" />
+        </button>
+      )}
       <button
         type="button"
         onClick={(e) => void onToggleAcquired(e, product)}

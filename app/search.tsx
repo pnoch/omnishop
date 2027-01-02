@@ -11,15 +11,21 @@ import {
   fetchStoreOptions,
 } from "@/lib/server-marketplace";
 import {
+  addComparisonItem,
   addToWatchlist,
+  clearComparisonItems,
+  getComparisonItems,
   getSavedSearches,
   getSettings,
   getWatchlist,
+  removeComparisonItem,
   removeSavedSearch,
   saveSearch,
   updateSettings,
 } from "@/lib/storage";
 import { useSavedSearches } from "@/hooks/use-saved-searches";
+import { useComparisonItems } from "@/hooks/use-comparison-items";
+import { ComparisonContext } from "@/components/compare/comparison-context";
 import { createSavedSearch, type SavedSearch } from "@/lib/saved-searches";
 import { useStoreAction } from "@/components/search/use-store-action";
 import {
@@ -86,6 +92,12 @@ const savedSearchStore = {
   getSavedSearches,
   saveSearch,
   removeSavedSearch,
+};
+const comparisonStore = {
+  getComparisonItems,
+  addComparisonItem,
+  removeComparisonItem,
+  clearComparisonItems,
 };
 type SearchProps = {
   mode?: "add" | "discover";
@@ -171,6 +183,7 @@ function SearchContent({
   const intent = grouped.intent;
   const notice = grouped.retailNotice ?? constraintNotice(request);
   const savedSearches = useSavedSearches(savedSearchStore);
+  const comparison = useComparisonItems(comparisonStore);
   const changeQuery = (value: string) => {
     submit(undefined);
     setQuery(value);
@@ -269,7 +282,8 @@ function SearchContent({
     />
   );
   return (
-    <ScreenContainer>
+    <ComparisonContext.Provider value={comparison}>
+      <ScreenContainer>
       <View
         style={{
           flexDirection: "row",
@@ -580,7 +594,8 @@ function SearchContent({
         visible={paywallVisible}
         onClose={() => setPaywallVisible(false)}
       />
-    </ScreenContainer>
+      </ScreenContainer>
+    </ComparisonContext.Provider>
   );
 }
 

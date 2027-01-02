@@ -4,6 +4,8 @@ import { useStoreAction } from "@/components/search/use-store-action";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { storage } from "../storage";
 import { useSavedSearches } from "../../../hooks/use-saved-searches";
+import { useComparisonItems } from "../../../hooks/use-comparison-items";
+import { ComparisonContext } from "../../../components/compare/comparison-context";
 import {
   createSavedSearch,
   type SavedSearch,
@@ -35,6 +37,13 @@ const savedSearchStore = {
   saveSearch: (input: Parameters<typeof storage.saveSearch>[0]) =>
     storage.saveSearch(input),
   removeSavedSearch: (id: string) => storage.removeSavedSearch(id),
+};
+const comparisonStore = {
+  getComparisonItems: () => storage.getComparisonItems(),
+  addComparisonItem: (item: Parameters<typeof storage.addComparisonItem>[0]) =>
+    storage.addComparisonItem(item),
+  removeComparisonItem: (id: string) => storage.removeComparisonItem(id),
+  clearComparisonItems: () => storage.clearComparisonItems(),
 };
 
 export function Search() {
@@ -81,6 +90,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
   );
   const intent = grouped.intent;
   const savedSearches = useSavedSearches(savedSearchStore);
+  const comparison = useComparisonItems(comparisonStore);
   const catalogFilters = {
     category: search.selectedCategory,
     brand: search.selectedBrand,
@@ -150,6 +160,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
   });
   const notice = grouped.retailNotice ?? constraintNotice(request);
   return (
+    <ComparisonContext.Provider value={comparison}>
     <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
       {parts && (
         <button onClick={() => setParts(false)} className="min-h-11 underline">
@@ -211,6 +222,24 @@ function SearchPage({ params }: { params: URLSearchParams }) {
             onSelect={applySavedSearch}
             onRemove={(id) => void savedSearches.remove(id)}
           />
+          {(comparison.message || comparison.items.length > 0) && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              {comparison.items.length > 0 && (
+                <button
+                  type="button"
+                  className="rounded-full border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium"
+                  onClick={() => navigate("/compare-items")}
+                >
+                  Compare products ({comparison.items.length})
+                </button>
+              )}
+              {comparison.message && (
+                <span role="status" className="text-xs text-gray-500 dark:text-gray-400">
+                  {comparison.message}
+                </span>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchFilters
               s={grouped}
@@ -353,5 +382,6 @@ function SearchPage({ params }: { params: URLSearchParams }) {
         onClose={search.closeManualModal}
       />
     </div>
+    </ComparisonContext.Provider>
   );
 }

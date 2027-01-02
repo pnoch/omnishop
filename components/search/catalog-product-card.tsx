@@ -15,6 +15,8 @@ import type { CatalogItem, ProductGroup } from "@/lib/grouped-search";
 import { compareSearchOffers } from "@/lib/search-offers";
 import { shoppingPhoto } from "@/lib/shopping-photos";
 import { ProductImage } from "./product-image";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import { comparisonItemFromGroup } from "@/lib/product-comparison";
 
 type CatalogGroup = Extract<ProductGroup, { kind: "catalog" }>;
 type ResultRow =
@@ -53,6 +55,8 @@ export function CatalogProductCard({
   onOpen: (item: CatalogItem) => void;
 }) {
   const c = useColors();
+  const comparison = useComparisonOptional();
+  const compared = !!comparison && comparison.selectedIds.has(group.id);
   const { product: p, id } = group;
   const photo = shoppingPhoto(id);
   const rows = compareSearchOffers(group.offers, search.home);
@@ -208,6 +212,33 @@ export function CatalogProductCard({
               {label} {open ? "⌃" : "›"}
             </Text>
           </Pressable>
+          {comparison && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                compared
+                  ? `Remove ${p.name} from comparison`
+                  : `Compare ${p.name}`
+              }
+              accessibilityState={{ selected: compared }}
+              style={action}
+              onPress={() => {
+                const item = comparisonItemFromGroup(group, {
+                  home: search.home,
+                  budget: search.budget,
+                  costs: search.costs,
+                  code: search.code,
+                });
+                if (item) void comparison.toggle(item);
+              }}
+            >
+              <IconSymbol
+                name={compared ? "checkmark.circle.fill" : "plus.circle.fill"}
+                size={18}
+                color={compared ? c.primaryText : c.muted}
+              />
+            </Pressable>
+          )}
           {!isTracked && (
             <Pressable
               accessibilityRole="button"

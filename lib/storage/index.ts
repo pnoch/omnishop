@@ -28,6 +28,13 @@ import {
   type SavedSearchInput,
 } from "../saved-searches";
 import {
+  addComparisonItem as addComparisonEntry,
+  COMPARISON_ITEMS_KEY,
+  parseComparisonItems,
+  removeComparisonItem as removeComparisonEntry,
+  type ComparisonItem,
+} from "../product-comparison";
+import {
   addRecentVehicleSearch as addRecentVehicleEntry,
   addVehicle,
   parseRecentVehicleSearches,
@@ -201,6 +208,41 @@ export function createStorage(
       return updated;
     });
   }
+  async function getComparisonItems(): Promise<ComparisonItem[]> {
+    try {
+      return parseComparisonItems(
+        await ctx.adapter.getItem(STORAGE_KEYS.COMPARISON_ITEMS),
+      );
+    } catch {
+      return [];
+    }
+  }
+  function addComparisonItem(item: ComparisonItem) {
+    return ctx.enqueue(STORAGE_KEYS.COMPARISON_ITEMS, async () => {
+      const updated = addComparisonEntry(await getComparisonItems(), item);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.COMPARISON_ITEMS,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
+  function removeComparisonItem(id: string) {
+    return ctx.enqueue(STORAGE_KEYS.COMPARISON_ITEMS, async () => {
+      const updated = removeComparisonEntry(await getComparisonItems(), id);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.COMPARISON_ITEMS,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
+  function clearComparisonItems() {
+    return ctx.enqueue(STORAGE_KEYS.COMPARISON_ITEMS, async () => {
+      await ctx.adapter.removeItem(STORAGE_KEYS.COMPARISON_ITEMS);
+      return [] as ComparisonItem[];
+    });
+  }
   function recordRecentProduct(id: string) {
     return ctx.enqueue(historyKey, async () => {
       if (!id) return;
@@ -254,6 +296,7 @@ export function createStorage(
         SAVED_VEHICLES_KEY,
         RECENT_VEHICLE_SEARCHES_KEY,
         SAVED_SEARCHES_KEY,
+        COMPARISON_ITEMS_KEY,
         // Legacy error-boundary breadcrumbs: older builds wrote these (never
         // read) and they embed user data, so keep removing pre-existing copies.
         "last_error",
@@ -403,6 +446,10 @@ export function createStorage(
     getSavedSearches,
     saveSearch,
     removeSavedSearch,
+    getComparisonItems,
+    addComparisonItem,
+    removeComparisonItem,
+    clearComparisonItems,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -488,6 +535,10 @@ export const {
   getSavedSearches,
   saveSearch,
   removeSavedSearch,
+  getComparisonItems,
+  addComparisonItem,
+  removeComparisonItem,
+  clearComparisonItems,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

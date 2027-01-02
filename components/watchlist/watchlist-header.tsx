@@ -14,6 +14,8 @@ type WatchlistHeaderProps = {
   onBulkTag: () => void;
   onExitSelection: () => void;
   onShare?: () => void;
+  compareCount?: number;
+  onCompare?: () => void;
 };
 
 export function WatchlistHeader({
@@ -27,6 +29,8 @@ export function WatchlistHeader({
   onBulkTag,
   onExitSelection,
   onShare,
+  compareCount,
+  onCompare,
 }: WatchlistHeaderProps) {
   const colors = useColors();
   const { width } = useWindowDimensions();
@@ -129,6 +133,38 @@ export function WatchlistHeader({
         </Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {compareCount && onCompare ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 22,
+                width: showActionLabels ? undefined : 44,
+                paddingHorizontal: showActionLabels ? 12 : 0,
+                minHeight: 44,
+                flexDirection: "row",
+                gap: showActionLabels ? 6 : 0,
+                alignItems: "center",
+                justifyContent: "center",
+                borderWidth: 1,
+                borderColor: colors.primary,
+              }}
+              onPress={onCompare}
+              accessibilityLabel={`Compare products (${compareCount})`}
+              accessibilityRole="button"
+            >
+              <IconSymbol
+                name="arrow.left.arrow.right"
+                size={18}
+                color={colors.primaryText}
+              />
+              {showActionLabels && (
+                <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}>
+                  Compare · {compareCount}
+                </Text>
+              )}
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity activeOpacity={0.85}
             style={{
               backgroundColor: colors.surface,

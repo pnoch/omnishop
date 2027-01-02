@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ArrowLeftRight,
   Plus,
   RefreshCw,
   Settings2,
@@ -31,6 +32,8 @@ export function WatchlistToolbar({
   onRefresh,
   onManageTags,
   onAddProduct,
+  compareCount,
+  onCompare,
 }: {
   collapsed: boolean;
   productsCount: number;
@@ -54,6 +57,8 @@ export function WatchlistToolbar({
   onRefresh: () => void;
   onManageTags: () => void;
   onAddProduct: () => void;
+  compareCount?: number;
+  onCompare?: () => void;
 }) {
   const [toolsOpen, setToolsOpen] = useState(false);
   return (
@@ -128,6 +133,16 @@ export function WatchlistToolbar({
               </button>
             </>
           )}
+          {compareCount && onCompare ? (
+            <button
+              type="button"
+              onClick={onCompare}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-brand-500 text-brand-600 dark:text-brand-300 text-sm font-medium hover:bg-brand-50 dark:hover:bg-brand-900/20"
+              aria-label={`Compare products (${compareCount})`}
+            >
+              <ArrowLeftRight className="w-4 h-4" /> Compare · {compareCount}
+            </button>
+          ) : null}
           <button type="button" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
             <Settings2 className="w-4 h-4" /> Tools

@@ -28,6 +28,8 @@ import { ProductCardTags } from "./product-card-tags";
 import { ProductCardInsights } from "./product-card-insights";
 import { ProductCardFooter } from "./product-card-footer";
 import type { DealScore } from "@/lib/deal-score";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import { comparisonItemFromSavedProduct } from "@/lib/product-comparison";
 
 export const ProductCard = memo(function ProductCard({
   product,
@@ -71,6 +73,8 @@ export const ProductCard = memo(function ProductCard({
   onToggleAlert?: () => void;
 }) {
   const colors = useColors();
+  const comparison = useComparisonOptional();
+  const compared = !!comparison?.selectedIds.has(`saved:${product.id}`);
   const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
   const compact = width < 500;
@@ -98,6 +102,19 @@ export const ProductCard = memo(function ProductCard({
       onToggleAcquired?.();
     },
     [onToggleAcquired],
+  );
+  const handleToggleCompare = useCallback(
+    (e?: { stopPropagation?: () => void }) => {
+      if (Platform.OS === "web") e?.stopPropagation?.();
+      if (Platform.OS !== "web") {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      if (!comparison) return;
+      void comparison.toggle(
+        comparisonItemFromSavedProduct(product, settings, displayCurrency),
+      );
+    },
+    [comparison, product, settings, displayCurrency],
   );
   const {
     showInsightRow,
@@ -581,6 +598,8 @@ export const ProductCard = memo(function ProductCard({
           onToggleAlert={onToggleAlert ? handleToggleAlertPress : undefined}
           onToggleAcquired={onToggleAcquired}
           onToggleAcquiredPress={handleToggleAcquired}
+          onToggleCompare={comparison ? handleToggleCompare : undefined}
+          compared={compared}
           onTagPress={handleTagPress}
           onDeletePress={handleDeletePress}
         />

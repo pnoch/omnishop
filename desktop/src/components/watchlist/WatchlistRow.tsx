@@ -17,6 +17,8 @@ import { WatchlistRowBadges } from "./WatchlistRowBadges";
 import { WatchlistRowSparkline } from "./WatchlistRowSparkline";
 import { WatchlistRowActions } from "./WatchlistRowActions";
 import { StockBadge } from "../StockBadge";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import { comparisonItemFromSavedProduct } from "../../../../lib/product-comparison";
 
 type Insight = { atAllTimeLow: boolean; dropStreak: number };
 
@@ -74,6 +76,8 @@ export function WatchlistRow({
   const trend = useMemo(() => getTrend(product), [product]);
   const refreshed = product.lastRefreshed ?? product.addedAt;
   const acquired = useMemo(() => isAcquired(product), [product, isAcquired]);
+  const comparison = useComparisonOptional();
+  const compared = !!comparison?.selectedIds.has(`saved:${product.id}`);
 
   return (
     <tr
@@ -193,6 +197,21 @@ export function WatchlistRow({
       <WatchlistRowActions
         product={product}
         acquired={acquired}
+        compared={compared}
+        onToggleCompare={
+          comparison
+            ? (e) => {
+                e.stopPropagation();
+                void comparison.toggle(
+                  comparisonItemFromSavedProduct(
+                    product,
+                    settings,
+                    displayCurrency,
+                  ),
+                );
+              }
+            : undefined
+        }
         onToggleAcquired={onToggleAcquired}
         onEditTags={onEditTags}
         onRemove={onRemove}

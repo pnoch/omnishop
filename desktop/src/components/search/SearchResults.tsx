@@ -7,6 +7,8 @@ import type { TagDefinition } from "../../../../lib/types";
 import { GroupCard, Link } from "./ProductGroup";
 import type { StoreAction } from "@/components/search/use-store-action";
 import { CatalogPhoto } from "./CatalogPhoto";
+import { useComparisonOptional } from "@/components/compare/comparison-context";
+import { comparisonItemFromGroup } from "../../../../lib/product-comparison";
 
 type CatalogProps = {
   s: GroupedSearch;
@@ -32,6 +34,8 @@ function CatalogCard({
   g: Extract<ProductGroup, { kind: "catalog" }>;
   single: boolean;
 }) {
+  const comparison = useComparisonOptional();
+  const compared = !!comparison && comparison.selectedIds.has(g.id);
   const { product, id } = g;
   const open = !!s.expanded[id];
   const wide = open || single;
@@ -133,6 +137,28 @@ function CatalogCard({
                 : "Check distributor prices"}
             <ChevronRight size={16} className={open ? "rotate-90" : ""} />
           </button>
+          {comparison && (
+            <button
+              type="button"
+              className="inline-flex items-center justify-center min-h-10 text-sm font-semibold text-brand-600 dark:text-brand-300 hover:underline"
+              aria-label={
+                compared
+                  ? `Remove ${product.name} from comparison`
+                  : `Compare ${product.name}`
+              }
+              onClick={() => {
+                const item = comparisonItemFromGroup(g, {
+                  home: s.home,
+                  budget: s.budget,
+                  costs: s.costs,
+                  code: s.code,
+                });
+                if (item) void comparison.toggle(item);
+              }}
+            >
+              {compared ? "Remove from compare" : "Compare"}
+            </button>
+          )}
           {!saved && Object.keys(tagDefinitions).length > 0 && (
             <button
               className="block text-xs underline py-2"

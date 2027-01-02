@@ -21,11 +21,22 @@ import { useQueuedCount } from "../hooks/use-queued-count";
 import { createWatchlistRowRenderer } from "../hooks/use-watchlist-row-renderer";
 import { isAcquired } from "../../../lib/acquired";
 import type { Product, TagDefinition } from "../../../lib/types";
+import { useComparisonItems } from "../../../hooks/use-comparison-items";
+import { ComparisonContext } from "../../../components/compare/comparison-context";
+
+const comparisonStore = {
+  getComparisonItems: () => storage.getComparisonItems(),
+  addComparisonItem: (item: Parameters<typeof storage.addComparisonItem>[0]) =>
+    storage.addComparisonItem(item),
+  removeComparisonItem: (id: string) => storage.removeComparisonItem(id),
+  clearComparisonItems: () => storage.clearComparisonItems(),
+};
 
 
 
 export function Watchlist() {
   const { products, loading, refresh } = useWatchlist();
+  const comparison = useComparisonItems(comparisonStore);
 
 
   const { settings } = useSettings();
@@ -226,6 +237,7 @@ export function Watchlist() {
   });
 
   return (
+    <ComparisonContext.Provider value={comparison}>
     <div className="p-6 space-y-4">
       {toast && (
         <div role="status" className="fixed bottom-6 right-6 bg-gray-900 dark:bg-gray-700 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50 animate-fadeIn">
@@ -255,6 +267,8 @@ export function Watchlist() {
         onRefresh={handleRefresh}
         onManageTags={() => setManageOpen(true)}
         onAddProduct={() => navigate("/search")}
+        compareCount={comparison.items.length}
+        onCompare={() => navigate("/compare-items")}
       />
 
       <OfflineBanner queuedCount={queuedCount} isOffline={connection.status === "offline"} />
@@ -373,5 +387,6 @@ export function Watchlist() {
         onToggleProductTag={handleToggleProductTag}
       />
     </div>
+    </ComparisonContext.Provider>
   );
 }

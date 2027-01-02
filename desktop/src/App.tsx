@@ -28,6 +28,9 @@ const ProductDetail = lazy(() =>
 const Compare = lazy(() =>
   import("./pages/Compare").then((m) => ({ default: m.Compare })),
 );
+const CompareItems = lazy(() =>
+  import("./pages/CompareItems").then((m) => ({ default: m.CompareItems })),
+);
 const Alerts = lazy(() =>
   import("./pages/Alerts").then((m) => ({ default: m.Alerts })),
 );
@@ -135,6 +138,7 @@ export default function App() {
                       <Route path="/watchlist" element={<Watchlist />} />
                       <Route path="/product/:id" element={<ProductDetail />} />
                       <Route path="/compare/:id" element={<Compare />} />
+                      <Route path="/compare-items" element={<CompareItems />} />
                       <Route path="/alerts" element={<Alerts />} />
                       <Route path="/drops" element={<Drops />} />
                       <Route path="/build-order" element={<BuildOrder />} />
