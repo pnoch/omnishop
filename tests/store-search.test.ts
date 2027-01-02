@@ -132,9 +132,174 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeHosts["power bank"]).toContain("ugreen.com.sg");
   expect(storeHosts["docking station"]).toContain("ugreen.com.sg");
   expect(storeHosts["travel mug"]).toEqual(["fellowproducts.com"]);
+  expect(storeCategory("air purifiers")).toBe("air purifier");
+  expect(storeCategory("portable power station")).toBe("power station");
+  expect(storeCategory("powerstrip")).toBe("power strip");
+  expect(storeCategory("external SSD")).toBe("portable SSD");
+  expect(storeCategory("portable monitors")).toBe("portable monitor");
+  expect(storeCategory("travel router")).toBe("travel router");
+  expect(storeHosts["air purifier"]).toEqual([
+    "levoit.com",
+    "levoit.co.uk",
+    "levoit.ca",
+  ]);
+  expect(storeHosts["power station"]).toContain("us.ecoflow.com");
+  expect(storeHosts["power station"]).toContain("ca.ecoflow.com");
+  expect(storeHosts["power station"]).toContain("uk.ecoflow.com");
+  expect(storeHosts["power station"]).toContain("eu.ecoflow.com");
+  expect(storeHosts["power station"]).toContain("au.ecoflow.com");
+  expect(storeHosts["power station"]).toContain("ca.jackery.com");
+  expect(storeHosts["power station"]).toContain("au.jackery.com");
+  expect(storeHosts["power strip"]).toEqual([
+    "www.baseus.com",
+    "baseus.com.au",
+    "ugreen.com.sg",
+  ]);
+  expect(storeHosts["portable SSD"]).toEqual(["sabrent.com"]);
+  expect(storeHosts["portable monitor"]).toEqual([
+    "www.arzopa.com",
+    "ca.arzopa.com",
+  ]);
+  expect(storeHosts["travel router"]).toEqual(["www.gl-inet.com"]);
+  expect(storeSearchRequest("Levoit Core 300S").models).toContain(
+    "levoit-core-300s",
+  );
+  expect(storeSearchRequest("Beryl AX").models).toContain("gl-inet-beryl-ax");
+  expect(storeSearchRequest("Sabrent Rocket nano").models).toContain(
+    "sabrent-rocket-nano",
+  );
+  expect(isStoreAccessoryTitle("Arzopa 14\" Portable Monitor Sleeve Bag")).toBe(
+    true,
+  );
+  expect(isStoreAccessoryTitle("Thunderbolt 3 to M.2 NVMe SSD Enclosure")).toBe(
+    true,
+  );
   expect(isStoreAccessoryTitle("Clara French Press Enhanced Filtration Mesh")).toBe(
     true,
   );
+});
+it("preserves regional power, purifier and monitor storefront identities", async () => {
+  const stationRow = {
+    ...row,
+    id: 1400000000006,
+    title: "EcoFlow RIVER 2 Pro Portable Power Station",
+    handle: "river-2-pro",
+    price_min: "499.00",
+    price_max: "989.00",
+  };
+  const [station] = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "ca.ecoflow.com"
+      ? response([stationRow], "CAD")
+      : new Response(null, { status: 503 }),
+  )("power station");
+  expect(station?.store).toMatchObject({
+    price: { min: 499, max: 989, currency: "CAD" },
+    trackingKey: "retail-ecoflow-ca-power-station-1400000000006",
+  });
+  expect(buildStoreProduct(station!)?.listings[0]).toMatchObject({
+    distributorId: "retail-ecoflow-ca",
+    currency: "CAD",
+  });
+  const purifierRow = {
+    ...row,
+    id: 1400000000007,
+    title: "Levoit Core 300S-P Smart Air Purifier",
+    handle: "core-300s",
+    price_min: "199.99",
+    price_max: "199.99",
+  };
+  const [purifier] = await createStoreSearch(async (url: string) =>
+    new URL(url).hostname === "levoit.ca"
+      ? response([purifierRow], "CAD")
+      : new Response(null, { status: 503 }),
+  )("air purifier");
+  expect(purifier?.store?.trackingKey).toBe(
+    "retail-levoit-ca-air-purifier-1400000000007",
+  );
+  expect(storeSource(purifier!.store!.trackingKey!)).toMatchObject({
+    host: "levoit.ca",
+    country: "Canada",
+    currency: "CAD",
+  });
+  expect(storeSource("retail-levoit-uk-air-purifier-1")).toMatchObject({
+    host: "levoit.co.uk",
+    country: "United Kingdom",
+    currency: "GBP",
+  });
+  expect(storeSource("retail-ecoflow-au-power-station-1")).toMatchObject({
+    host: "au.ecoflow.com",
+    country: "Australia",
+    currency: "AUD",
+  });
+  expect(storeSource("retail-ecoflow-eu-power-station-1")).toMatchObject({
+    host: "eu.ecoflow.com",
+    country: "Europe",
+    currency: "EUR",
+  });
+});
+it("uses verified category queries for storefronts that spell power strip together", async () => {
+  const queries = new Map<string, string>();
+  const stripRow = {
+    ...row,
+    id: 1400000000008,
+    title: "Baseus PowerCombo Mini Power Strip AC+1U+3C 67W",
+    handle: "powercombo-mini",
+    price_min: "29.99",
+    price_max: "29.99",
+  };
+  const [strip] = await createStoreSearch(async (url: string) => {
+    const target = new URL(url);
+    queries.set(target.hostname, target.searchParams.get("q") ?? "");
+    return target.hostname === "www.baseus.com"
+      ? response([stripRow], "USD")
+      : new Response(null, { status: 503 });
+  })("power strip");
+  expect(queries.get("www.baseus.com")).toBe("powerstrip");
+  expect(queries.get("baseus.com.au")).toBe("powerstrip");
+  expect(queries.get("ugreen.com.sg")).toBe("power strip");
+  expect(strip?.store?.trackingKey).toBe(
+    "retail-baseus-power-strip-1400000000008",
+  );
+});
+it("looks up added models on their verified storefronts", async () => {
+  const requested = new Map<string, string>();
+  const search = createStoreSearch(async (url: string) => {
+    const target = new URL(url);
+    requested.set(target.hostname, target.searchParams.get("q") ?? "");
+    if (target.hostname === "sabrent.com")
+      return response([
+        {
+          ...row,
+          id: 1400000000009,
+          title: "Rocket nano V2 External SSD",
+          handle: "rocket-nano-v2",
+          price_min: "399.99",
+          price_max: "399.99",
+        },
+      ]);
+    if (target.hostname === "www.gl-inet.com")
+      return response([
+        {
+          ...row,
+          id: 1400000000010,
+          title: "Beryl AX (GL-MT3000) Pocket-sized Wi-Fi 6 Travel Router",
+          handle: "gl-mt3000",
+          price_min: "98.99",
+          price_max: "98.99",
+        },
+      ]);
+    return new Response(null, { status: 503 });
+  });
+  const [ssd] = await search.model("sabrent-rocket-nano");
+  expect(ssd?.store?.trackingKey).toBe(
+    "retail-sabrent-portable-ssd-1400000000009",
+  );
+  expect(requested.get("sabrent.com")).toBe("Rocket nano");
+  const [router] = await search.model("gl-inet-beryl-ax");
+  expect(router?.store?.trackingKey).toBe(
+    "retail-gl-inet-travel-router-1400000000010",
+  );
+  expect(requested.get("www.gl-inet.com")).toBe("Beryl AX");
 });
 it("keeps regional storefront prices in their native currency", async () => {
   const regionalRow = {

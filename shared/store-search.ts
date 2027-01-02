@@ -33,6 +33,12 @@ export const storeCategories = [
   "coffee scale",
   "food dehydrator",
   "travel mug",
+  "air purifier",
+  "power station",
+  "power strip",
+  "portable SSD",
+  "portable monitor",
+  "travel router",
 ] as const;
 export type StoreCategory = (typeof storeCategories)[number];
 
@@ -93,6 +99,14 @@ export const storeModelIds = [
   "fellow-carter",
   "keychron-j2",
   "keychron-g6",
+  "levoit-eleva-300x",
+  "levoit-core-300s",
+  "levoit-vital-200s",
+  "ecoflow-river-2-pro",
+  "jackery-explorer-1000-v2",
+  "gl-inet-beryl-ax",
+  "sabrent-rocket-nano",
+  "arzopa-z1fc",
 ] as const;
 export type StoreModelId = (typeof storeModelIds)[number];
 
@@ -440,6 +454,54 @@ export const storeModels: Record<StoreModelId, StoreModelDefinition> = {
     host: "keychron.com.au",
     query: "Keychron G6",
   },
+  "levoit-eleva-300x": {
+    terms: ["levoit eleva 300x", "eleva 300x"],
+    category: "air purifier",
+    host: "levoit.com",
+    query: "Eleva 300X",
+  },
+  "levoit-core-300s": {
+    terms: ["levoit core 300s", "core 300s"],
+    category: "air purifier",
+    host: "levoit.com",
+    query: "Core 300S",
+  },
+  "levoit-vital-200s": {
+    terms: ["levoit vital 200s", "vital 200s"],
+    category: "air purifier",
+    host: "levoit.com",
+    query: "Vital 200S",
+  },
+  "ecoflow-river-2-pro": {
+    terms: ["ecoflow river 2 pro", "river 2 pro"],
+    category: "power station",
+    host: "us.ecoflow.com",
+    query: "RIVER 2 Pro",
+  },
+  "jackery-explorer-1000-v2": {
+    terms: ["jackery explorer 1000 v2", "explorer 1000 v2"],
+    category: "power station",
+    host: "www.jackery.com",
+    query: "Explorer 1000 v2",
+  },
+  "gl-inet-beryl-ax": {
+    terms: ["gl inet beryl ax", "beryl ax", "gl-mt3000"],
+    category: "travel router",
+    host: "www.gl-inet.com",
+    query: "Beryl AX",
+  },
+  "sabrent-rocket-nano": {
+    terms: ["sabrent rocket nano", "rocket nano"],
+    category: "portable SSD",
+    host: "sabrent.com",
+    query: "Rocket nano",
+  },
+  "arzopa-z1fc": {
+    terms: ["arzopa z1fc", "z1fc"],
+    category: "portable monitor",
+    host: "www.arzopa.com",
+    query: "Z1FC",
+  },
 };
 
 export const storeHosts: Record<StoreCategory, string[]> = {
@@ -547,7 +609,35 @@ export const storeHosts: Record<StoreCategory, string[]> = {
   "coffee scale": ["www.hario-usa.com", "www.hario.co.uk"],
   "food dehydrator": ["cosori.com"],
   "travel mug": ["fellowproducts.com"],
+  "air purifier": ["levoit.com", "levoit.co.uk", "levoit.ca"],
+  "power station": [
+    "us.ecoflow.com",
+    "ca.ecoflow.com",
+    "uk.ecoflow.com",
+    "eu.ecoflow.com",
+    "au.ecoflow.com",
+    "www.jackery.com",
+    "ca.jackery.com",
+    "au.jackery.com",
+  ],
+  "power strip": ["www.baseus.com", "baseus.com.au", "ugreen.com.sg"],
+  "portable SSD": ["sabrent.com"],
+  "portable monitor": ["www.arzopa.com", "ca.arzopa.com"],
+  "travel router": ["www.gl-inet.com"],
 };
+
+const categoryHostQueries: Partial<
+  Record<StoreCategory, Record<string, string>>
+> = {
+  "power strip": {
+    "www.baseus.com": "powerstrip",
+    "baseus.com.au": "powerstrip",
+  },
+};
+
+export function storeCategoryQuery(category: StoreCategory, host: string) {
+  return categoryHostQueries[category]?.[host] ?? category;
+}
 
 const multiPartSuffixes = new Set([
   "co.uk",
@@ -588,9 +678,11 @@ export function storeHostVendor(host: string) {
   const suffixRegion = suffixRegions[lastTwo];
   if (suffixRegion) return `${base}-${suffixRegion}`;
   if (parts.at(-1) === "uk") return `${base}-uk`;
+  if (parts.at(-1) === "ca") return `${base}-ca`;
   if (parts[0] === "uk") return `${base}-uk`;
   if (parts[0] === "eu") return `${base}-eu`;
   if (parts[0] === "ca") return `${base}-ca`;
+  if (parts[0] === "au") return `${base}-au`;
   if (parts[0] === "us") return `${base}-us`;
   return base;
 }
@@ -607,21 +699,21 @@ export function storeHostMeta(host: string) {
       region: "Europe",
       currency: "GBP",
     };
-  if (host === "eu.baseus.com")
+  if (host.startsWith("eu."))
     return {
       country: "Europe",
       countryCode: "EU",
       region: "Europe",
       currency: "EUR",
     };
-  if (host === "ca.roborock.com")
+  if (host.startsWith("ca.") || host.endsWith(".ca"))
     return {
       country: "Canada",
       countryCode: "CA",
       region: "North America",
       currency: "CAD",
     };
-  if (host.endsWith(".com.au"))
+  if (host.startsWith("au.") || host.endsWith(".com.au"))
     return {
       country: "Australia",
       countryCode: "AU",
@@ -701,8 +793,10 @@ export function storeVariantKey(key: string, variantId: string) {
 function tokens(text: string): string[] {
   return searchTokens(
     text
-      .replace(/\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand)s\b/gi, "$1")
+      .replace(/\b(maker|cable|vacuum|bank|keyboard|earbud|fryer|hub|headphone|station|kettle|charger|pad|grinder|adapter|press|headset|microphone|cooker|stand|monitor|strip)s\b/gi, "$1")
       .replace(/\b(burr|brew)\s+grinder\b/gi, "$1 coffee grinder")
+      .replace(/\bpowerstrip\b/gi, "power strip")
+      .replace(/\b(?:portable|external)\s+ssd\b/gi, "external ssd")
       .replace(/\bmice\b/gi, "mouse")
       .replace(/\brobotic\b/gi, "robot"),
   );
@@ -716,7 +810,7 @@ export function matchesStoreCategory(title: string, category: StoreCategory) {
 }
 
 const storeAccessoryPattern =
-  /\b(?:replacement|clips?|filters?|bags?|brushes?|spare|accessories|cases?|covers?|lanyards?|straps?|shower\s*heads?|filtration\s+mesh|press\s+(?:shaft|handle)|agitation\s+stick|for use with|compatible with)\b/i;
+  /\b(?:replacement|clips?|filters?|bags?|brushes?|spare|accessories|cases?|covers?|sleeves?|enclosures?|lanyards?|straps?|shower\s*heads?|filtration\s+mesh|press\s+(?:shaft|handle)|agitation\s+stick|for use with|compatible with)\b/i;
 const storeAccessorySuffix =
   /(?:,|\s)(?:removable\s+water\s+tank|water\s+tank|thermal\s+carafe\s*(?:\+|&|and)?\s*lid|carafe\s+lid|lid)\s*$/i;
 

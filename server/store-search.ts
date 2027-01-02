@@ -5,6 +5,7 @@ import {
   isStoreAccessoryTitle,
   matchesStoreCategory,
   matchingStoreLinks,
+  storeCategoryQuery,
   storeHosts,
   storeIdentity,
   storeModels,
@@ -155,14 +156,19 @@ export function createStoreSearch(fetcher: Fetcher): StoreSearch {
     entries: readonly {
       host: string;
       category: StoreCategory;
-      query: string;
+      query?: string;
     }[],
   ) {
     const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.job;
     const job = Promise.all(
       entries.map(({ host, category, query }) =>
-        lookup(host, category, fetcher, query).catch(() => []),
+        lookup(
+          host,
+          category,
+          fetcher,
+          query ?? storeCategoryQuery(category, host),
+        ).catch(() => []),
       ),
     ).then((lists) =>
       lists
@@ -176,7 +182,7 @@ export function createStoreSearch(fetcher: Fetcher): StoreSearch {
   const search = ((category: StoreCategory) =>
     run(
       `category:${category}`,
-      storeHosts[category].map((host) => ({ host, category, query: category })),
+      storeHosts[category].map((host) => ({ host, category })),
     )) as StoreSearch;
   search.model = async (modelId) => {
     if (!Object.hasOwn(storeModels, modelId)) return [];
