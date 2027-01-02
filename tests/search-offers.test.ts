@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import {
   compareSearchOffers,
+  formatWeightKg,
   savedRetailLabel,
   storeSummary,
+  storeVariantWeightKg,
 } from "../lib/search-offers";
 import type { SearchOffer } from "../shared/web-discovery";
 import type { Product } from "../lib/types";
@@ -102,9 +104,24 @@ it("shows a saved seller shipping quote on a retail search card", () => {
   expect(quoted.detail).toContain("79.99");
   expect(quoted.detail).toContain("to TH");
   expect(quoted.detail).toContain("Shipping");
-  expect(storeSummary(store, "", false, undefined).detail).toBe(
-    "Listed as available · Shipping unknown",
-  );
+  expect(quoted.shippingState).toBe("quoted");
+  expect(quoted.shippingLabel).toBe("Seller shipping quoted to TH");
+  const unknown = storeSummary(store, "", false, undefined);
+  expect(unknown.detail).toBe("Listed as available · Shipping unknown");
+  expect(unknown.shippingState).toBe("unknown");
+  expect(unknown.shippingLabel).toBe("Shipping unknown");
+  const free = storeSummary(store, "", false, {
+    ...home,
+    parcelEstimates: {
+      '["TH","USD","retail-keychron-wireless-keyboard-1"]': {
+        weight: "",
+        quotes: {},
+        sellerQuotes: { "retail-keychron:TH": "0" },
+      },
+    },
+  });
+  expect(free.shippingState).toBe("free");
+  expect(free.shippingLabel).toBe("Free seller shipping to TH");
   const range = storeSummary(
     { ...store, usd: { min: 10, max: 20 } },
     "",
@@ -187,6 +204,30 @@ it("shows eBay item price, seller shipping and delivered total separately", () =
   );
   expect(free.shipping).toBe("Free shipping · estimate to TH");
   expect(free.delivered).toContain("$100.00 USD to TH");
+});
+
+it("uses seller weight only when the variant weight is unambiguous", () => {
+  const options = {
+    fetchedAt: 1,
+    variants: [
+      { id: "1", title: "Black", price: 10, available: true, weightKg: 0.454 },
+      { id: "2", title: "White", price: 12, available: true, weightKg: 0.458 },
+    ],
+  };
+  expect(storeVariantWeightKg(options)).toBeUndefined();
+  expect(storeVariantWeightKg(options, "2")).toBe(0.458);
+  expect(
+    storeVariantWeightKg({
+      fetchedAt: 1,
+      variants: [
+        { id: "1", title: "Only", price: 10, available: true, weightKg: 0.8 },
+        { id: "2", title: "Same", price: 12, available: true, weightKg: 0.8 },
+      ],
+    }),
+  ).toBe(0.8);
+  expect(storeVariantWeightKg({ fetchedAt: 1, variants: [] })).toBeUndefined();
+  expect(formatWeightKg(0.454)).toBe("0.454");
+  expect(formatWeightKg(1.2309)).toBe("1.231");
 });
 
 it("compares a retail price range without promising delivered costs", () => {

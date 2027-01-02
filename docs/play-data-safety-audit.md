@@ -46,7 +46,7 @@ routes and the release APK's permission dump.
    Direct-store discovery sends only a fixed category or known-model phrase to
    allowlisted Shopify storefronts; the shopper's full search text stays local. Saving a
    direct-store product shares its public product page and variant identity for
-   price, stock and photo refresh. Used-parts, eBay, RRR and optional Brave web
+   price, stock, photo and product-weight refresh where provided. Used-parts, eBay, RRR and optional Brave web
    searches forward the relevant query to that provider; eBay also receives the
    chosen delivery country for shipping estimates. The policy now describes
    all three.

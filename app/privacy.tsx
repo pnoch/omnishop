@@ -93,8 +93,9 @@ export default function PrivacyPolicyScreen() {
           or model phrase to the allowlisted storefront, not your full search
           text. Your full query is matched locally. If you save a direct-store
           product, its public
-          product page and variant identity are used to check price, stock and
-          photos. When you use used-parts search or open eBay or RRR results,
+          product page and variant identity are used to check price, stock,
+          photos and product weight when the storefront provides it. When you
+          use used-parts search or open eBay or RRR results,
           your search query, OEM number or vehicle details are sent to eBay or
           RRR to return listings. For eBay shipping estimates, your chosen
           delivery country is also sent to eBay. Vehicles you save and recent

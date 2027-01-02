@@ -36,6 +36,7 @@ export type StoreVariant = {
   price: number;
   currency?: string;
   available: boolean;
+  weightKg?: number;
 };
 export type StoreOptions = {
   fetchedAt: number;

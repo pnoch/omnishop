@@ -10,8 +10,10 @@ import {
   groupSummary,
 } from "../../../../lib/group-summary";
 import {
+  formatWeightKg,
   storeQuoteTarget,
   storeSummary,
+  storeVariantWeightKg,
   webPrice,
 } from "../../../../lib/search-offers";
 import { parseAmount } from "../../../../lib/delivery-routes";
@@ -287,12 +289,26 @@ function StoreOfferCard({
     quoteDraft?.key === quoteKey ? quoteDraft.value : quoteTarget?.quote ?? "";
   const quoteStatusText =
     quoteStatus?.key === quoteKey ? quoteStatus.text : "";
-  const { price, detail } = storeSummary(
+  const { price, detail, shippingState, shippingLabel } = storeSummary(
     activeStore,
     s.budget,
     s.deliveryRequested,
     s.home,
   );
+  const weightKg = storeVariantWeightKg(options, variantId);
+  const variantWeights = (options?.variants ?? [])
+    .map((row) => row.weightKg)
+    .filter((weight): weight is number => !!weight && weight > 0);
+  const weightNote =
+    weightKg !== undefined
+      ? `Seller weight: ${formatWeightKg(weightKg)} kg. Saved with this quote when parcel weight is empty.`
+      : options
+        ? variantWeights.length > 0
+          ? "Seller weight varies by variant. Choose a variant to save its weight with the quote."
+          : "Seller weight unavailable in product data."
+        : loading
+          ? "Checking seller weight…"
+          : "";
   async function saveQuote() {
     if (!quoteTarget) return;
     const value = quoteValue.trim();
@@ -315,6 +331,7 @@ function StoreOfferCard({
         quoteTarget.productId,
         quoteTarget.distributorId,
         value,
+        weightKg,
       );
       setQuoteDraft(null);
       setQuoteStatus(null);
@@ -328,23 +345,29 @@ function StoreOfferCard({
       setQuoteSaving(false);
     }
   }
+  async function loadOptions(reportError: boolean) {
+    if (options) return options;
+    if (loading) return null;
+    setLoading(true);
+    if (reportError) setError("");
+    const result = await s.storeOptions?.(store!.trackingKey!, item.url);
+    setLoading(false);
+    if (!result || !result.variants.length) {
+      if (reportError) setError("Variants are unavailable. Open the seller page.");
+      return null;
+    }
+    setOptions(result);
+    if (reportError && result.variants.length === 1)
+      setVariantId(result.variants[0].id);
+    return result;
+  }
   async function toggle() {
     if (open) {
       setOpen(false);
       return;
     }
     setOpen(true);
-    if (options || loading) return;
-    setLoading(true);
-    setError("");
-    const result = await s.storeOptions?.(store!.trackingKey!, item.url);
-    setLoading(false);
-    if (!result || !result.variants.length) {
-      setError("Variants are unavailable. Open the seller page.");
-      return;
-    }
-    setOptions(result);
-    if (result.variants.length === 1) setVariantId(result.variants[0].id);
+    await loadOptions(true);
   }
   return (
     <article className="col-span-full min-w-0 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm break-words">
@@ -361,20 +384,12 @@ function StoreOfferCard({
         <div className="min-w-0 space-y-1">
           <Link url={shown.url}>{title}</Link>
           <p className="font-bold text-lg">{price}</p>
+          {shippingState !== "unknown" && (
+            <p className="font-semibold">{shippingLabel}</p>
+          )}
           <p>
             {host} · {detail}
           </p>
-          {action && (
-            <button
-              className={button}
-              aria-label={action.label}
-              disabled={action.disabled}
-              onClick={action.onPress}
-            >
-              {action.text}
-            </button>
-          )}
-          {action?.error && <p role="alert">{action.error}</p>}
           {quoteTarget && (
             <div className="space-y-2 pt-1">
               <button
@@ -383,8 +398,17 @@ function StoreOfferCard({
                 aria-expanded={quoteOpen}
                 aria-label={`${quoteTarget.quote ? "Edit" : "Add"} shipping quote for ${title} to ${quoteTarget.countryCode}`}
                 onClick={() => {
-                  setQuoteOpen(!quoteOpen);
+                  const next = !quoteOpen;
+                  setQuoteOpen(next);
                   setQuoteStatus(null);
+                  if (
+                    next &&
+                    !options &&
+                    !loading &&
+                    s.storeOptions &&
+                    store?.trackingKey
+                  )
+                    void loadOptions(false);
                 }}
               >
                 {quoteTarget.quote
@@ -397,6 +421,11 @@ function StoreOfferCard({
                     Seller shipping to {quoteTarget.countryCode} (
                     {quoteTarget.currency}). Leave blank for unknown, use 0 for
                     free.
+                    {weightNote !== "" && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {weightNote}
+                      </span>
+                    )}
                     <input
                       className="border rounded p-2 bg-transparent w-40"
                       aria-label={`Seller shipping for ${host} to ${quoteTarget.countryCode}`}
@@ -432,6 +461,17 @@ function StoreOfferCard({
               )}
             </div>
           )}
+          {action && (
+            <button
+              className={button}
+              aria-label={action.label}
+              disabled={action.disabled}
+              onClick={action.onPress}
+            >
+              {action.text}
+            </button>
+          )}
+          {action?.error && <p role="alert">{action.error}</p>}
         </div>
       </div>
       {canChoose && (

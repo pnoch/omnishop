@@ -8,10 +8,16 @@ import { getDistributorById } from "@shared/distributors";
 import {
   storePriceRange,
   type SearchOffer,
+  type StoreOptions,
   type WebLink,
 } from "../shared/web-discovery";
 import { convertPrice } from "./currency";
-import { deliveryInfo, parcelKey, pricedRoutes } from "./delivery-routes";
+import {
+  deliveryInfo,
+  parcelKey,
+  parseAmount,
+  pricedRoutes,
+} from "./delivery-routes";
 import { resolveDestination, landedCostOptions } from "./destination";
 import type { AppSettings, DistributorListing, Product } from "./types";
 import type { LandedCost } from "./shipping-cost";
@@ -124,6 +130,26 @@ function routeBreakdown(route: LandedCost, currency: string) {
     .join(" · ");
 }
 
+export type StoreShippingState = "free" | "quoted" | "estimated" | "unknown";
+
+export function storeVariantWeightKg(
+  options: StoreOptions | null | undefined,
+  variantId?: string,
+) {
+  if (!options) return;
+  if (variantId) return options.variants.find((row) => row.id === variantId)?.weightKg;
+  const weights = options.variants
+    .map((row) => row.weightKg)
+    .filter((weight): weight is number => !!weight && weight > 0);
+  if (!weights.length) return;
+  const first = weights[0]!;
+  return weights.every((weight) => weight === first) ? first : undefined;
+}
+
+export function formatWeightKg(weightKg: number) {
+  return String(Number(weightKg.toFixed(3)));
+}
+
 export function storeSummary(
   store: NonNullable<WebLink["store"]>,
   budget: string,
@@ -155,6 +181,7 @@ export function storeSummary(
           ? "Within budget before shipping"
           : "Budget unconfirmed";
   let deliveryDetail = "Shipping unknown";
+  let shippingState: StoreShippingState = "unknown";
   const source = store.trackingKey ? storeSource(store.trackingKey) : undefined;
   const destination = home
     ? resolveDestination(
@@ -192,6 +219,17 @@ export function storeSummary(
         (!!home.viaCode && entry.via === home.viaCode),
     );
     if (route) {
+      const forwarding = route.via
+        ? (route.flatFee ?? 0) + (route.parcelFee ?? 0)
+        : 0;
+      const sellerShipping = Math.max(0, route.shipping - forwarding);
+      const quoteKey = `${source.distributorId}:${destination.countryCode}`;
+      const quote = parseAmount(
+        destination.parcelEstimates?.[parcelKey(destination, store.trackingKey)]
+          ?.sellerQuotes?.[quoteKey] ?? "",
+      );
+      shippingState =
+        sellerShipping === 0 ? "free" : quote !== null ? "quoted" : "estimated";
       deliveryDetail = [
         `Est. ${formatPrice(route.total, destination.currency)} ${destination.currency} to ${destination.countryCode}${route.via ? ` via ${route.via}` : " direct"}`,
         routeBreakdown(route, destination.currency),
@@ -202,6 +240,14 @@ export function storeSummary(
         status = budgetLabel(budget, route.total, destination.currency);
     }
   }
+  const shippingLabel =
+    shippingState === "free"
+      ? `Free seller shipping${destination ? ` to ${destination.countryCode}` : ""}`
+      : shippingState === "quoted"
+        ? `Seller shipping quoted${destination ? ` to ${destination.countryCode}` : ""}`
+        : shippingState === "estimated"
+          ? `Estimated shipping${destination ? ` to ${destination.countryCode}` : ""}`
+          : "Shipping unknown";
   const detail = [
     available ? "Listed as available" : "Sold out",
     deliveryDetail,
@@ -209,7 +255,7 @@ export function storeSummary(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { price, detail };
+  return { price, detail, shippingState, shippingLabel };
 }
 
 export function storeQuoteTarget(

@@ -228,6 +228,7 @@ const variant = z.object({
   sku: z.string().max(120).nullable().optional(),
   available: z.boolean(),
   price: z.number().int().positive().max(1_000_000_000),
+  weight: z.number().nonnegative().max(10_000_000).optional(),
 });
 
 function usableVariants(rows: unknown, currency: string): StoreVariant[] {
@@ -243,6 +244,7 @@ function usableVariants(rows: unknown, currency: string): StoreVariant[] {
     if (!isPlausiblePrice(price)) continue;
     seen.add(id);
     const sku = parsed.data.sku?.trim();
+    const weight = Math.round(parsed.data.weight ?? 0);
     variants.push({
       id,
       title: parsed.data.title,
@@ -250,6 +252,7 @@ function usableVariants(rows: unknown, currency: string): StoreVariant[] {
       price,
       currency,
       available: parsed.data.available,
+      ...(weight > 0 ? { weightKg: weight / 1000 } : {}),
     });
     if (variants.length >= 100) break;
   }

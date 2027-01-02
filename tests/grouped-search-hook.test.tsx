@@ -230,6 +230,29 @@ it("saves seller shipping quotes for the selected destination", async () => {
       "retail-baseus:TH"
     ],
   ).toBe("20");
+  await act(async () => {
+    await result.current.setSellerQuote(
+      "retail-baseus-usb-c-cable-1",
+      "retail-baseus",
+      "20",
+      0.25,
+    );
+  });
+  expect(result.current.home.parcelEstimates?.[key]?.weight).toBe("0.25");
+  await act(async () => {
+    await result.current.setSellerQuote(
+      "retail-baseus-usb-c-cable-1",
+      "retail-baseus",
+      "22",
+      1.5,
+    );
+  });
+  expect(result.current.home.parcelEstimates?.[key]?.weight).toBe("0.25");
+  expect(
+    result.current.home.parcelEstimates?.[key]?.sellerQuotes?.[
+      "retail-baseus:TH"
+    ],
+  ).toBe("22");
   const link = result.current.groups[0];
   if (link?.kind !== "link" || !link.item.store) throw Error("missing link");
   const summary = storeSummary(
@@ -240,7 +263,8 @@ it("saves seller shipping quotes for the selected destination", async () => {
   );
   expect(summary.detail).toContain("Est.");
   expect(summary.detail).toContain("to TH");
-  expect(summary.detail).toContain("29.99");
+  expect(summary.detail).toContain("31.99");
+  expect(summary.shippingState).toBe("quoted");
   await act(async () => {
     await result.current.setPreferences({
       shipToCountry: "SG",
@@ -268,7 +292,7 @@ it("saves seller shipping quotes for the selected destination", async () => {
     result.current.home.parcelEstimates?.[key]?.sellerQuotes?.[
       "retail-baseus:TH"
     ],
-  ).toBe("20");
+  ).toBe("22");
   act(() => result.current.quote("a", "12"));
 });
 it("keeps RRR delivery quotes separate when the destination changes", async () => {

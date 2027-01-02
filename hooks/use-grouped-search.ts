@@ -9,6 +9,7 @@ import {
   comparisonSettings,
   compareSearchOffers,
   currentSearchOffer,
+  formatWeightKg,
 } from "../lib/search-offers";
 import { convertPrice } from "../lib/currency";
 import {
@@ -180,6 +181,7 @@ export function useGroupedSearch(
     productId: string,
     distributorId: string,
     value: string,
+    weightKg?: number,
   ) {
     if (!api.updateSettings) throw new Error("Cannot save shipping quote");
     const task = settingsWrites.current.then(async () => {
@@ -196,8 +198,17 @@ export function useGroupedSearch(
       const sellerQuotes = { ...(parcel?.sellerQuotes ?? {}) };
       if (value.trim()) sellerQuotes[quoteKey] = value.trim();
       else delete sellerQuotes[quoteKey];
+      const existingWeight = parcel?.weight ?? "";
       const nextParcel: ParcelEstimate = {
-        weight: parcel?.weight ?? "",
+        weight:
+          existingWeight.trim() !== ""
+            ? existingWeight
+            : value.trim() !== "" &&
+                typeof weightKg === "number" &&
+                Number.isFinite(weightKg) &&
+                weightKg > 0
+              ? formatWeightKg(weightKg)
+              : existingWeight,
         quotes: parcel?.quotes ?? {},
         ...(parcel?.dimensions ? { dimensions: parcel.dimensions } : {}),
         ...(parcel?.deliveredTarget

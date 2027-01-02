@@ -4,7 +4,13 @@ import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
 import type { ProductGroup } from "@/lib/grouped-search";
 import { ebayOfferSummary, groupSummary } from "@/lib/group-summary";
-import { storeQuoteTarget, storeSummary, webPrice } from "@/lib/search-offers";
+import {
+  formatWeightKg,
+  storeQuoteTarget,
+  storeSummary,
+  storeVariantWeightKg,
+  webPrice,
+} from "@/lib/search-offers";
 import { parseAmount } from "@/lib/delivery-routes";
 import { openListingUrl } from "@/lib/listing-utils";
 import { storeVariantLink } from "@/lib/store-product";
@@ -226,12 +232,26 @@ function StoreLinkCard({
     quoteDraft?.key === quoteKey ? quoteDraft.value : quoteTarget?.quote ?? "";
   const quoteStatusText =
     quoteStatus?.key === quoteKey ? quoteStatus.text : "";
-  const { price, detail } = storeSummary(
+  const { price, detail, shippingState, shippingLabel } = storeSummary(
     activeStore,
     search.budget,
     search.deliveryRequested,
     search.home,
   );
+  const weightKg = storeVariantWeightKg(options, variantId);
+  const variantWeights = (options?.variants ?? [])
+    .map((row) => row.weightKg)
+    .filter((weight): weight is number => !!weight && weight > 0);
+  const weightNote =
+    weightKg !== undefined
+      ? `Seller weight: ${formatWeightKg(weightKg)} kg. Saved with this quote when parcel weight is empty.`
+      : options
+        ? variantWeights.length > 0
+          ? "Seller weight varies by variant. Choose a variant to save its weight with the quote."
+          : "Seller weight unavailable in product data."
+        : loading
+          ? "Checking seller weight…"
+          : "";
   async function saveQuote() {
     if (!quoteTarget) return;
     const value = quoteValue.trim();
@@ -254,6 +274,7 @@ function StoreLinkCard({
         quoteTarget.productId,
         quoteTarget.distributorId,
         value,
+        weightKg,
       );
       setQuoteDraft(null);
       setQuoteStatus(null);
@@ -267,26 +288,30 @@ function StoreLinkCard({
       setQuoteSaving(false);
     }
   }
+  async function loadOptions(reportError: boolean) {
+    if (options) return options;
+    if (loading) return null;
+    setLoading(true);
+    if (reportError) setError(undefined);
+    const result = await search.storeOptions?.(store!.trackingKey!, item.url);
+    setLoading(false);
+    if (!result || !result.variants.length) {
+      if (reportError)
+        setError("Variants are unavailable. Open the seller page.");
+      return null;
+    }
+    setOptions(result);
+    if (reportError && result.variants.length === 1)
+      setVariantId(result.variants[0].id);
+    return result;
+  }
   async function toggle() {
     if (open) {
       setOpen(false);
       return;
     }
     setOpen(true);
-    if (options || loading) return;
-    setLoading(true);
-    setError(undefined);
-    const result = await search.storeOptions?.(
-      store!.trackingKey!,
-      item.url,
-    );
-    setLoading(false);
-    if (!result || !result.variants.length) {
-      setError("Variants are unavailable. Open the seller page.");
-      return;
-    }
-    setOptions(result);
-    if (result.variants.length === 1) setVariantId(result.variants[0].id);
+    await loadOptions(true);
   }
   const muted = { color: c.muted, fontSize: 13 };
   return (
@@ -316,15 +341,16 @@ function StoreLinkCard({
           >
             {price}
           </Text>
+          {shippingState !== "unknown" && (
+            <Text
+              style={{ color: c.foreground, fontSize: 13, fontWeight: "600" }}
+            >
+              {shippingLabel}
+            </Text>
+          )}
           <Text style={muted}>
             {host} · {detail}
           </Text>
-          {action && <Action {...action} />}
-          {action?.error && (
-            <Text accessibilityRole="alert" style={{ color: c.error }}>
-              {action.error}
-            </Text>
-          )}
           {quoteTarget && (
             <View style={{ marginTop: 4, gap: 6 }}>
               <Action
@@ -336,8 +362,17 @@ function StoreLinkCard({
                 }
                 expanded={quoteOpen}
                 onPress={() => {
-                  setQuoteOpen(!quoteOpen);
+                  const next = !quoteOpen;
+                  setQuoteOpen(next);
                   setQuoteStatus(null);
+                  if (
+                    next &&
+                    !options &&
+                    !loading &&
+                    search.storeOptions &&
+                    store?.trackingKey
+                  )
+                    void loadOptions(false);
                 }}
               />
               {quoteOpen && (
@@ -347,6 +382,9 @@ function StoreLinkCard({
                     {quoteTarget.currency}). Leave blank for unknown, use 0 for
                     free.
                   </Text>
+                  {weightNote !== "" && (
+                    <Text style={muted}>{weightNote}</Text>
+                  )}
                   <TextInput
                     accessibilityLabel={`Seller shipping for ${host} to ${quoteTarget.countryCode}`}
                     value={quoteValue}
@@ -387,6 +425,12 @@ function StoreLinkCard({
                 </View>
               )}
             </View>
+          )}
+          {action && <Action {...action} />}
+          {action?.error && (
+            <Text accessibilityRole="alert" style={{ color: c.error }}>
+              {action.error}
+            </Text>
           )}
         </View>
       </View>

@@ -35,6 +35,7 @@ const detail = {
       sku: "JB-1",
       available: false,
       price: 1999,
+      weight: 454,
     },
     {
       id: 666000111222333,
@@ -42,6 +43,7 @@ const detail = {
       sku: "JB-2",
       available: true,
       price: 2499,
+      weight: 458,
     },
     {
       id: -1,
@@ -394,6 +396,7 @@ it("loads bounded variant options in the store currency and skips malformed reco
         price: 19.99,
         currency: "USD",
         available: false,
+        weightKg: 0.454,
       },
       {
         id: "666000111222333",
@@ -402,6 +405,7 @@ it("loads bounded variant options in the store currency and skips malformed reco
         price: 24.99,
         currency: "USD",
         available: true,
+        weightKg: 0.458,
       },
     ],
   });
