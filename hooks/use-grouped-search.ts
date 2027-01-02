@@ -68,7 +68,12 @@ export interface SearchApi {
   ) => Promise<StoreOptions | null>;
   ebay: (
     query: string,
-    opts: { usedParts: boolean; force: boolean; partCondition?: PartCondition },
+    opts: {
+      usedParts: boolean;
+      force: boolean;
+      partCondition?: PartCondition;
+      shipToCountry?: string;
+    },
   ) => Promise<EbaySearchResult>;
   rrr: (code: string, opts: { force: boolean }) => Promise<RrrSearchResult>;
 }
@@ -207,6 +212,8 @@ export function useGroupedSearch(
   }
   const request = searchTerms(query);
   const { delivery, budget } = request;
+  const home = comparisonSettings(settings, delivery);
+  const shipToCountry = home.shipToCountry;
   const intent = manual ?? request.intent;
   const original = manual
     ? (partQuery(manual.mode, manual.values).query ?? request.terms)
@@ -286,6 +293,7 @@ export function useGroupedSearch(
         usedParts,
         force: retryE > 0,
         ...(vehicle ? { partCondition: condition } : {}),
+        ...(shipToCountry ? { shipToCountry } : {}),
       }).catch((): EbaySearchResult => ({
         kind: "unavailable",
         reason: "network",
@@ -323,6 +331,7 @@ export function useGroupedSearch(
     refinement,
     vehicle,
     condition,
+    shipToCountry,
   ]);
   const base = state.base;
   useEffect(() => {
@@ -346,6 +355,7 @@ export function useGroupedSearch(
           usedParts: true,
           partCondition: condition,
           force: false,
+          ...(shipToCountry ? { shipToCountry } : {}),
         }).catch((): EbaySearchResult => ({
           kind: "unavailable",
           reason: "network",
@@ -403,6 +413,7 @@ export function useGroupedSearch(
     condition,
     ebay,
     session,
+    shipToCountry,
   ]);
   useEffect(() => {
     if (!code) return;
@@ -460,7 +471,6 @@ export function useGroupedSearch(
     setNow(Date.now());
     update((s) => ({ ...s, web: web ?? { kind: "unavailable" } }));
   }
-  const home = comparisonSettings(settings, delivery);
   const web = state.web;
   const visible =
     state.ebay && !submitted && condition === "both"
@@ -535,6 +545,7 @@ export function useGroupedSearch(
           ebayRows,
           settings.displayCurrency || "USD",
           convertPrice,
+          { destination: shipToCountry },
         )
       : ebayRows,
     rrr: state.rrr?.kind === "results" ? state.rrr.listings : [],

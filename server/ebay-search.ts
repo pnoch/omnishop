@@ -12,11 +12,21 @@ import {
   EBAY_SEARCH_LIMIT,
   type EbaySearchListing,
   type EbaySearchResult,
+  type EbayShippingQuote,
 } from "../shared/ebay-search";
 
 const Money = z.object({
   value: z.string(),
   currency: z.string().regex(/^[A-Z]{3}$/),
+});
+const ShippingOption = z.object({
+  shippingCost: Money.optional(),
+  shippingCostType: z.string().optional(),
+  shipToLocationUsedForEstimate: z
+    .object({
+      country: z.string().regex(/^[A-Za-z]{2}$/).optional(),
+    })
+    .optional(),
 });
 const SearchResponse = z.object({
   total: z.number().nonnegative().optional(),
@@ -30,13 +40,70 @@ const SearchResponse = z.object({
         condition: z.string().optional(),
         image: z.object({ imageUrl: z.string() }).optional(),
         seller: z.object({ username: z.string() }).optional(),
-        shippingOptions: z
-          .array(z.object({ shippingCost: Money.optional() }))
-          .optional(),
+        shippingOptions: z.array(ShippingOption).optional(),
       }),
     )
     .optional(),
 });
+
+function shippingFromOptions(
+  options: z.infer<typeof ShippingOption>[] | undefined,
+  itemCurrency: string | undefined,
+  requestedDestination?: string,
+) {
+  const rows: {
+    cost: number;
+    currency: string;
+    raw: string;
+    type: EbayShippingQuote["type"];
+    destination: string | null;
+  }[] = [];
+  for (const option of options ?? []) {
+    const raw = option.shippingCost?.value.trim() ?? "";
+    const cost = Number(raw);
+    const currency = option.shippingCost?.currency;
+    if (!raw || !Number.isFinite(cost) || cost < 0 || !currency) continue;
+    const optionDestination =
+      option.shipToLocationUsedForEstimate?.country?.toUpperCase();
+    const destination =
+      optionDestination && /^[A-Z]{2}$/.test(optionDestination)
+        ? optionDestination
+        : requestedDestination && /^[A-Z]{2}$/.test(requestedDestination)
+          ? requestedDestination
+          : null;
+    const kind = option.shippingCostType?.toUpperCase();
+    const type: EbayShippingQuote["type"] =
+      kind === "FIXED"
+        ? "fixed"
+        : kind === "CALCULATED"
+          ? "calculated"
+          : "unknown";
+    rows.push({
+      cost,
+      currency,
+      raw,
+      type,
+      destination,
+    });
+  }
+  if (!rows.length) return {};
+  const sameCurrency = itemCurrency
+    ? rows.filter((row) => row.currency === itemCurrency)
+    : [];
+  const chosen = sameCurrency.length
+    ? [...sameCurrency].sort((a, b) => a.cost - b.cost)[0]!
+    : rows[0]!;
+  return {
+    quote: {
+      cost: chosen.cost,
+      currency: chosen.currency,
+      type: chosen.type,
+      destination: chosen.destination,
+    } satisfies EbayShippingQuote,
+    text:
+      chosen.cost === 0 ? "Free shipping" : `${chosen.raw} ${chosen.currency}`,
+  };
+}
 
 type Environment = "production" | "sandbox";
 
@@ -97,7 +164,11 @@ function imageUrl(raw: string | undefined): string | null {
 
 export function mapEbaySearchResponse(
   raw: unknown,
-  options: { environment?: Environment; market?: EbayMarket } = {},
+  options: {
+    environment?: Environment;
+    market?: EbayMarket;
+    shipToCountry?: string;
+  } = {},
 ): EbaySearchResult {
   const parsed = SearchResponse.safeParse(raw);
   if (!parsed.success) return { kind: "unavailable", reason: "unreadable" };
@@ -109,7 +180,13 @@ export function mapEbaySearchResponse(
     if (!identity || seen.has(identity.itemId) || !item.title.trim()) continue;
     seen.add(identity.itemId);
     const price = Number(item.price?.value);
-    const shipping = item.shippingOptions?.[0]?.shippingCost;
+    const validPrice = Number.isFinite(price) && price > 0;
+    const currency = validPrice ? (item.price?.currency ?? null) : null;
+    const shipping = shippingFromOptions(
+      item.shippingOptions,
+      currency ?? undefined,
+      options.shipToCountry,
+    );
     listings.push({
       ...identity,
       title: item.title.trim(),
@@ -123,14 +200,12 @@ export function mapEbaySearchResponse(
       ...(item.itemLocation?.country
         ? { country: item.itemLocation.country }
         : {}),
-      price: Number.isFinite(price) && price > 0 ? price : null,
-      currency:
-        Number.isFinite(price) && price > 0
-          ? (item.price?.currency ?? null)
-          : null,
+      price: validPrice ? price : null,
+      currency,
       condition: item.condition ?? null,
       seller: item.seller?.username ?? null,
-      shipping: shipping ? `${shipping.value} ${shipping.currency}` : null,
+      shipping: shipping.text ?? null,
+      ...(shipping.quote ? { shippingQuote: shipping.quote } : {}),
     });
     if (listings.length === EBAY_SEARCH_LIMIT) break;
   }
@@ -138,6 +213,33 @@ export function mapEbaySearchResponse(
   return parsed.data.total === 0
     ? { kind: "empty", source: "api" }
     : { kind: "unavailable", reason: "unreadable" };
+}
+
+function pageShippingQuote(
+  text: string | null,
+  itemCurrency: string | null,
+) {
+  if (!text) return;
+  const trimmed = text.trim();
+  if (/^free (?:delivery|shipping)\b/i.test(trimmed))
+    return {
+      cost: 0,
+      currency: itemCurrency ?? "USD",
+      type: "unknown",
+      destination: null,
+    } satisfies EbayShippingQuote;
+  const match = trimmed.match(
+    /^(?:\+)?(?:\s*)(US\s*\$|USD|THB|฿)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:delivery|shipping)\b/i,
+  );
+  if (!match) return;
+  const amount = Number(match[2]?.replace(/,/g, ""));
+  if (!Number.isFinite(amount) || amount < 0) return;
+  return {
+    cost: amount,
+    currency: /^US|USD/i.test(match[1] ?? "") ? "USD" : "THB",
+    type: "unknown",
+    destination: null,
+  } satisfies EbayShippingQuote;
 }
 
 export function parseEbaySearchPage(html: string): EbaySearchResult {
@@ -217,6 +319,7 @@ export function parseEbaySearchPage(html: string): EbaySearchResult {
         .trim() ||
       attributes.find((text) => /\d+(?:\.\d+)?% positive/i.test(text)) ||
       null;
+    const shippingQuote = pageShippingQuote(shipping, currency);
     listings.push({
       ...identity,
       title,
@@ -226,6 +329,7 @@ export function parseEbaySearchPage(html: string): EbaySearchResult {
       condition,
       seller,
       shipping,
+      ...(shippingQuote ? { shippingQuote } : {}),
     });
   });
   if (listings.length) return { kind: "results", source: "browser", listings };
@@ -309,9 +413,15 @@ export function createEbaySearch(deps: Dependencies) {
       force?: boolean;
       usedParts?: boolean;
       partCondition?: PartCondition;
+      shipToCountry?: string;
     } = {},
   ): Promise<EbaySearchResult> {
     const environment = deps.environment ?? "production";
+    const shipToCountry = options.shipToCountry?.toUpperCase();
+    const destination =
+      shipToCountry && /^[A-Z]{2}$/.test(shipToCountry)
+        ? shipToCountry
+        : undefined;
     if (deps.clientId && deps.clientSecret) {
       try {
         const bearer = await accessToken();
@@ -319,13 +429,15 @@ export function createEbaySearch(deps: Dependencies) {
           q: query,
           limit: String(EBAY_SEARCH_LIMIT),
         });
+        const filters: string[] = [];
         if (options.usedParts) {
           params.set("category_ids", usedPartsCategory);
-          params.set(
-            "filter",
+          filters.push(
             `conditionIds:{${partIds(options.partCondition).join("|")}}`,
           );
         }
+        if (destination) filters.push(`deliveryCountry:${destination}`);
+        if (filters.length) params.set("filter", filters.join(","));
         const browse = async (
           market: EbayMarket,
         ): Promise<EbaySearchResult> => {
@@ -337,6 +449,11 @@ export function createEbaySearch(deps: Dependencies) {
               headers: {
                 Authorization: `Bearer ${bearer}`,
                 "X-EBAY-C-MARKETPLACE-ID": `EBAY_${market}`,
+                ...(destination
+                  ? {
+                      "X-EBAY-C-ENDUSERCTX": `contextualLocation=${encodeURIComponent(`country=${destination}`)}`,
+                    }
+                  : {}),
               },
             },
           );
@@ -345,6 +462,7 @@ export function createEbaySearch(deps: Dependencies) {
             return mapEbaySearchResponse(await res.json(), {
               environment,
               market,
+              ...(destination ? { shipToCountry: destination } : {}),
             });
           }
           return {
@@ -466,12 +584,17 @@ export function createEbaySearch(deps: Dependencies) {
       force?: boolean;
       usedParts?: boolean;
       partCondition?: PartCondition;
+      shipToCountry?: string;
     } = {},
   ): Promise<EbaySearchResult> => {
     const query = rawQuery.trim();
+    const destination = options.shipToCountry?.trim().toUpperCase();
+    const shipToCountry =
+      destination && /^[A-Z]{2}$/.test(destination) ? destination : undefined;
     const key = JSON.stringify([
       options.usedParts ? (options.partCondition ?? "used") : null,
       query.toLowerCase(),
+      shipToCountry ?? null,
     ]);
     const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.result;
@@ -479,7 +602,7 @@ export function createEbaySearch(deps: Dependencies) {
     if (existing) return existing;
     if (active >= 2) return { kind: "unavailable", reason: "busy" };
     active++;
-    const operation = run(query, options)
+    const operation = run(query, { ...options, shipToCountry })
       .then((response) => {
         const result = options.usedParts
           ? usedOffers(response, options.partCondition)

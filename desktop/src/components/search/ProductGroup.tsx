@@ -5,7 +5,10 @@ import type {
   SearchApi,
 } from "../../../../hooks/use-grouped-search";
 import type { ProductGroup } from "../../../../lib/grouped-search";
-import { groupSummary, listingPrice } from "../../../../lib/group-summary";
+import {
+  ebayOfferSummary,
+  groupSummary,
+} from "../../../../lib/group-summary";
 import {
   storeQuoteTarget,
   storeSummary,
@@ -138,8 +141,17 @@ export function Tools({ s, edit }: { s: GroupedSearch; edit: () => void }) {
               <span>Unavailable: {s.ebay.unavailableMarkets.join(", ")}</span>
             )}
             <button className={button} onClick={s.togglePrice}>
-              {s.lowest ? "Restore eBay order" : "Sort eBay by item price"}
+              {s.lowest
+                ? "Restore eBay order"
+                : s.home.shipToCountry
+                  ? "Sort eBay by delivered total"
+                  : "Sort eBay by item price"}
             </button>
+            <span>
+              {s.home.shipToCountry
+                ? `eBay shipping estimates are requested for ${s.home.shipToCountry}. Confirm seller shipping and import charges before tracking.`
+                : "eBay shipping estimates may be for the marketplace country. Choose a destination to compare delivered totals."}
+            </span>
           </>
         )}
       </div>
@@ -511,6 +523,7 @@ export function GroupCard({
     );
   if (g.kind === "ebay") {
     const i = g.item;
+    const offer = ebayOfferSummary(i, s.home, s.budget);
     return (
       <article className={box}>
         <p>
@@ -521,15 +534,11 @@ export function GroupCard({
         </p>
         {i.matchedQuery && <p>Matched: {i.matchedQuery}</p>}
         <Link url={i.regionalUrl ?? i.url}>{i.title}</Link>
-        <p>{listingPrice(i, s.home.displayCurrency)} before shipping</p>
+        <p>{offer.item} before shipping</p>
+        <p>{offer.shipping}</p>
+        {offer.delivered !== "" && <p>{offer.delivered}</p>}
         <p>
-          {[
-            i.condition,
-            i.seller,
-            i.country,
-            i.shipping || "Shipping unknown",
-            s.budget && "Budget unconfirmed",
-          ]
+          {[i.condition, i.seller, i.country, offer.budgetStatus]
             .filter(Boolean)
             .join(" · ")}
         </p>

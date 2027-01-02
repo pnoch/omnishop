@@ -281,6 +281,95 @@ function provider() {
     ebay: vi.fn<SearchApi["ebay"]>(async (text) => result(text)),
   };
 }
+it("requests destination shipping and sorts eBay by delivered total", async () => {
+  const api = {
+    ...provider(),
+    settings: async () => ({ shipToCountry: "TH", displayCurrency: "USD" }),
+  };
+  const listing = (itemId: string, price: number, shipping: number, destination: string) => ({
+    itemId,
+    title: itemId,
+    url: `https://www.ebay.com/itm/${itemId}`,
+    imageUrl: null,
+    price,
+    currency: "USD",
+    condition: "Used",
+    seller: null,
+    shipping: shipping === 0 ? "Free shipping" : `${shipping} USD`,
+    shippingQuote: {
+      cost: shipping,
+      currency: "USD",
+      type: "fixed" as const,
+      destination,
+    },
+  });
+  api.ebay.mockResolvedValue({
+    kind: "results",
+    source: "api",
+    listings: [
+      listing("expensive", 100, 20, "TH"),
+      listing("best", 110, 0, "TH"),
+      listing("wrong-country", 50, 0, "US"),
+    ],
+  });
+  const h = renderHook(() => useGroupedSearch("camera", [], true, api));
+  await waitFor(
+    () =>
+      expect(h.result.current.groups.map((g) => g.id)).toEqual([
+        "ebay:expensive",
+        "ebay:best",
+        "ebay:wrong-country",
+      ]),
+    { timeout: 2000 },
+  );
+  expect(api.ebay).toHaveBeenCalledWith(
+    "camera",
+    expect.objectContaining({ shipToCountry: "TH" }),
+  );
+  act(() => h.result.current.togglePrice());
+  expect(h.result.current.groups.map((g) => g.id)).toEqual([
+    "ebay:best",
+    "ebay:expensive",
+    "ebay:wrong-country",
+  ]);
+});
+
+it("refreshes eBay shipping estimates when the destination changes", async () => {
+  let current = { shipToCountry: "TH", displayCurrency: "USD" };
+  const api = {
+    ...provider(),
+    settings: async () => current,
+    updateSettings: vi.fn(async (patch: { shipToCountry?: string }) => {
+      current = { ...current, ...patch };
+      return current;
+    }),
+  };
+  api.ebay.mockResolvedValue({ kind: "empty", source: "api" });
+  const h = renderHook(() => useGroupedSearch("camera", [], true, api));
+  await waitFor(
+    () =>
+      expect(api.ebay).toHaveBeenCalledWith(
+        "camera",
+        expect.objectContaining({ shipToCountry: "TH" }),
+      ),
+    { timeout: 2000 },
+  );
+  await act(async () =>
+    h.result.current.setPreferences({
+      shipToCountry: "SG",
+      displayCurrency: "USD",
+    }),
+  );
+  await waitFor(
+    () =>
+      expect(api.ebay).toHaveBeenCalledWith(
+        "camera",
+        expect.objectContaining({ shipToCountry: "SG" }),
+      ),
+    { timeout: 2000 },
+  );
+});
+
 it("reuses typed results, expands only on submit, deduplicates and labels alternatives", async () => {
   const api = provider();
   const h = renderHook(

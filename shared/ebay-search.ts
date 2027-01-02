@@ -111,20 +111,63 @@ export function regionalSearchLinks(
   }));
 }
 
+export interface EbayShippingQuote {
+  cost: number;
+  currency: string;
+  type: "fixed" | "calculated" | "unknown";
+  destination: string | null;
+}
+
+export function ebayOfferAmounts(
+  item: EbaySearchListing,
+  currency: string,
+  convert: (price: number, from: string, to: string) => number | null,
+  destination?: string,
+) {
+  const itemAmount =
+    item.price !== null && item.currency
+      ? convert(item.price, item.currency, currency)
+      : null;
+  const quote = item.shippingQuote;
+  const shippingAmount = quote
+    ? quote.currency === currency
+      ? quote.cost
+      : convert(quote.cost, quote.currency, currency)
+    : null;
+  const delivered =
+    destination &&
+    quote?.destination === destination &&
+    itemAmount !== null &&
+    shippingAmount !== null
+      ? Math.round((itemAmount + shippingAmount) * 100) / 100
+      : null;
+  return { item: itemAmount, shipping: shippingAmount, delivered };
+}
+
 export function orderEbayOffers(
   rows: EbaySearchListing[],
   currency: string,
   convert: (price: number, from: string, to: string) => number | null,
+  options?: { destination?: string },
 ) {
   return rows
-    .map((item) => ({
-      item,
-      amount:
-        item.price !== null && item.currency
-          ? convert(item.price, item.currency, currency)
-          : null,
-    }))
-    .sort((a, b) => (a.amount ?? Infinity) - (b.amount ?? Infinity))
+    .map((item) => {
+      const amounts = ebayOfferAmounts(
+        item,
+        currency,
+        convert,
+        options?.destination,
+      );
+      return { item, amount: amounts.item, total: amounts.delivered };
+    })
+    .sort((a, b) => {
+      if (options?.destination) {
+        const aTotal = a.total ?? Infinity;
+        const bTotal = b.total ?? Infinity;
+        if (aTotal !== bTotal) return aTotal - bTotal;
+      }
+      return (a.amount ?? Infinity) - (b.amount ?? Infinity);
+    })
     .map((row) => row.item);
 }
 
@@ -143,6 +186,7 @@ export interface EbaySearchListing {
   condition: string | null;
   seller: string | null;
   shipping: string | null;
+  shippingQuote?: EbayShippingQuote;
 }
 
 export const usedPartsCategory = "6030";

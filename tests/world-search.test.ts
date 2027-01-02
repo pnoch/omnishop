@@ -1,5 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { createEbaySearch } from "../server/ebay-search";
+import {
+  createEbaySearch,
+  mapEbaySearchResponse,
+  parseEbaySearchPage,
+} from "../server/ebay-search";
 import { convertPrice } from "@shared/currency";
 import {
   regionalSearchLinks,
@@ -136,6 +140,234 @@ it("reports rejected credentials accurately across markets", async () => {
     reason: "credentials",
   });
 });
+it("maps the cheapest structured shipping option and keeps free separate from unknown", () => {
+  const result = mapEbaySearchResponse(
+    {
+      itemSummaries: [
+        {
+          itemWebUrl: "https://www.ebay.com/itm/1",
+          title: "Camera",
+          price: { value: "100", currency: "USD" },
+          shippingOptions: [
+            { shippingCost: { value: "25.00", currency: "USD" } },
+            {
+              shippingCost: { value: "0.00", currency: "USD" },
+              shippingCostType: "FIXED",
+            },
+            { shippingCost: { value: "10.00", currency: "USD" } },
+          ],
+        },
+        {
+          itemWebUrl: "https://www.ebay.com/itm/2",
+          title: "Lens",
+          price: { value: "80", currency: "USD" },
+          shippingOptions: [
+            {
+              shippingCost: { value: "12.5", currency: "USD" },
+              shippingCostType: "CALCULATED",
+              shipToLocationUsedForEstimate: { country: "th" },
+            },
+          ],
+        },
+        {
+          itemWebUrl: "https://www.ebay.com/itm/3",
+          title: "Tripod",
+          price: { value: "30", currency: "USD" },
+        },
+      ],
+    },
+    { shipToCountry: "TH" },
+  );
+  expect(result.kind).toBe("results");
+  if (result.kind !== "results") return;
+  expect(result.listings[0]).toMatchObject({
+    shipping: "Free shipping",
+    shippingQuote: {
+      cost: 0,
+      currency: "USD",
+      type: "fixed",
+      destination: "TH",
+    },
+  });
+  expect(result.listings[1]).toMatchObject({
+    shipping: "12.5 USD",
+    shippingQuote: {
+      cost: 12.5,
+      currency: "USD",
+      type: "calculated",
+      destination: "TH",
+    },
+  });
+  expect(result.listings[2].shipping).toBeNull();
+  expect(result.listings[2].shippingQuote).toBeUndefined();
+});
+
+it("parses free and paid browser fallback shipping separately", () => {
+  const html = `<title>eBay</title>
+    <div class="s-card">
+      <a href="https://www.ebay.com/itm/10">Camera</a>
+      <div class="s-card__title">Camera</div>
+      <div class="s-card__price">US $100.00</div>
+      <div class="s-card__shipping">Free delivery</div>
+    </div>
+    <div class="s-card">
+      <a href="https://www.ebay.com/itm/11">Lens</a>
+      <div class="s-card__title">Lens</div>
+      <div class="s-card__price">US $50.00</div>
+      <div class="s-card__shipping">+ US $12.50 shipping</div>
+    </div>`;
+  const result = parseEbaySearchPage(html);
+  expect(result.kind).toBe("results");
+  if (result.kind !== "results") return;
+  expect(result.listings[0].shippingQuote).toMatchObject({
+    cost: 0,
+    currency: "USD",
+    destination: null,
+  });
+  expect(result.listings[1].shippingQuote).toMatchObject({
+    cost: 12.5,
+    currency: "USD",
+    destination: null,
+  });
+});
+
+it("requests destination shipping context and caches each destination separately", async () => {
+  const calls: { url: URL; headers: Headers }[] = [];
+  const search = createEbaySearch({
+    clientId: "fake",
+    clientSecret: "fake",
+    render: async () => "",
+    fetch: async (url, init) => {
+      if (String(url).endsWith("/token"))
+        return Response.json({ access_token: "token", expires_in: 300 });
+      calls.push({ url: new URL(String(url)), headers: new Headers(init?.headers) });
+      return Response.json({
+        itemSummaries: [
+          {
+            title: "Camera",
+            itemWebUrl: "https://www.ebay.com/itm/1",
+            price: { value: "100", currency: "USD" },
+            shippingOptions: [
+              {
+                shippingCost: { value: "15", currency: "USD" },
+                shippingCostType: "CALCULATED",
+              },
+            ],
+          },
+        ],
+      });
+    },
+  });
+  const th = await search("camera", { shipToCountry: "th" });
+  expect(calls[0].url.searchParams.get("filter")).toBe("deliveryCountry:TH");
+  expect(calls[0].headers.get("X-EBAY-C-ENDUSERCTX")).toBe(
+    "contextualLocation=country%3DTH",
+  );
+  expect(th).toMatchObject({
+    kind: "results",
+    listings: [
+      {
+        shipping: "15 USD",
+        shippingQuote: { cost: 15, currency: "USD", destination: "TH" },
+      },
+    ],
+  });
+  await search("camera", { shipToCountry: "TH" });
+  expect(calls).toHaveLength(1);
+  const us = await search("camera", { shipToCountry: "US" });
+  expect(calls).toHaveLength(2);
+  expect(calls[1].url.searchParams.get("filter")).toBe("deliveryCountry:US");
+  expect(calls[1].headers.get("X-EBAY-C-ENDUSERCTX")).toBe(
+    "contextualLocation=country%3DUS",
+  );
+  expect(us).toMatchObject({
+    kind: "results",
+    listings: [{ shippingQuote: { destination: "US" } }],
+  });
+  await search("lamp", { usedParts: true, shipToCountry: "TH" });
+  expect(calls[2].url.searchParams.get("filter")).toBe(
+    "conditionIds:{3000},deliveryCountry:TH",
+  );
+});
+
+it("sorts eBay offers by delivered total and keeps unknown shipping last", () => {
+  const rows = [
+    {
+      itemId: "mismatch",
+      title: "Wrong destination",
+      url: "",
+      imageUrl: null,
+      price: 60,
+      currency: "USD",
+      condition: null,
+      seller: null,
+      shipping: "Free shipping",
+      shippingQuote: {
+        cost: 0,
+        currency: "USD",
+        type: "fixed" as const,
+        destination: "US",
+      },
+    },
+    {
+      itemId: "unknown",
+      title: "Unknown shipping",
+      url: "",
+      imageUrl: null,
+      price: 50,
+      currency: "USD",
+      condition: null,
+      seller: null,
+      shipping: null,
+    },
+    {
+      itemId: "expensive",
+      title: "Expensive shipped",
+      url: "",
+      imageUrl: null,
+      price: 100,
+      currency: "USD",
+      condition: null,
+      seller: null,
+      shipping: "20 USD",
+      shippingQuote: {
+        cost: 20,
+        currency: "USD",
+        type: "fixed" as const,
+        destination: "TH",
+      },
+    },
+    {
+      itemId: "best",
+      title: "Best delivered",
+      url: "",
+      imageUrl: null,
+      price: 110,
+      currency: "USD",
+      condition: null,
+      seller: null,
+      shipping: "Free shipping",
+      shippingQuote: {
+        cost: 0,
+        currency: "USD",
+        type: "fixed" as const,
+        destination: "TH",
+      },
+    },
+  ];
+  expect(
+    orderEbayOffers(rows, "USD", convertPrice, { destination: "TH" }).map(
+      (row) => row.itemId,
+    ),
+  ).toEqual(["best", "expensive", "unknown", "mismatch"]);
+  expect(orderEbayOffers(rows, "USD", convertPrice).map((row) => row.itemId)).toEqual([
+    "unknown",
+    "mismatch",
+    "expensive",
+    "best",
+  ]);
+});
+
 it("compares listed prices across currencies and puts missing rates last", () => {
   const rows = ["XXX", "USD", "THB"].map((currency, i) => ({
     itemId: String(i),

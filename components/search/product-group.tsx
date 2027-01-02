@@ -3,7 +3,7 @@ import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import type { GroupedSearch } from "@/hooks/use-grouped-search";
 import type { ProductGroup } from "@/lib/grouped-search";
-import { groupSummary, listingPrice } from "@/lib/group-summary";
+import { ebayOfferSummary, groupSummary } from "@/lib/group-summary";
 import { storeQuoteTarget, storeSummary, webPrice } from "@/lib/search-offers";
 import { parseAmount } from "@/lib/delivery-routes";
 import { openListingUrl } from "@/lib/listing-utils";
@@ -151,6 +151,11 @@ export function SearchTools({
               Unavailable eBay markets: {s.ebay.unavailableMarkets.join(", ")}
             </Text>
           )}
+          <Text style={{ color: c.muted }}>
+            {s.home.shipToCountry
+              ? `eBay shipping estimates are requested for ${s.home.shipToCountry}. Confirm seller shipping and import charges before tracking.`
+              : "eBay shipping estimates may be for the marketplace country. Choose a destination to compare delivered totals."}
+          </Text>
         </>
       )}
     </View>
@@ -505,6 +510,7 @@ export function ProductGroupRow({
     );
   if (g.kind === "ebay") {
     const i = g.item;
+    const offer = ebayOfferSummary(i, s.home, s.budget);
     return (
       <View style={box}>
         <Text style={muted}>
@@ -520,16 +526,14 @@ export function ProductGroupRow({
           url={i.regionalUrl ?? i.url}
         />
         <Text style={{ color: c.foreground, fontWeight: "600" }}>
-          {listingPrice(i, s.home.displayCurrency)} before shipping
+          {offer.item} before shipping
         </Text>
+        <Text style={muted}>{offer.shipping}</Text>
+        {offer.delivered !== "" && (
+          <Text style={muted}>{offer.delivered}</Text>
+        )}
         <Text style={muted}>
-          {[
-            i.condition,
-            i.seller,
-            i.country,
-            i.shipping ? `Shipping: ${i.shipping}` : "Shipping unknown",
-            s.budget && "Budget unconfirmed",
-          ]
+          {[i.condition, i.seller, i.country, offer.budgetStatus]
             .filter(Boolean)
             .join(" · ")}
         </Text>

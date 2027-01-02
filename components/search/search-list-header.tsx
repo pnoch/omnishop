@@ -189,7 +189,11 @@ export function SearchListHeader({
         {search.ebay?.kind === "results" && (
           <Chip
             label={
-              search.lowest ? "Restore eBay order" : "Sort eBay by item price"
+              search.lowest
+                ? "Restore eBay order"
+                : search.home.shipToCountry
+                  ? "Sort eBay by delivered total"
+                  : "Sort eBay by item price"
             }
             onPress={search.togglePrice}
           />

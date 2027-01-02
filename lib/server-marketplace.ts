@@ -58,6 +58,7 @@ export async function fetchEbaySearch(
     force?: boolean;
     usedParts?: boolean;
     partCondition?: PartCondition;
+    shipToCountry?: string;
   },
 ): Promise<EbaySearchResult> {
   const trimmed = query.trim();
@@ -73,6 +74,9 @@ export async function fetchEbaySearch(
           ...(options?.usedParts ? { usedParts: true } : {}),
           ...(options?.partCondition
             ? { partCondition: options.partCondition }
+            : {}),
+          ...(options?.shipToCountry
+            ? { shipToCountry: options.shipToCountry }
             : {}),
           ...(options?.force ? { force: true } : {}),
         }),

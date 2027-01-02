@@ -47,8 +47,9 @@ routes and the release APK's permission dump.
    allowlisted Shopify storefronts; the shopper's full search text stays local. Saving a
    direct-store product shares its public product page and variant identity for
    price, stock and photo refresh. Used-parts, eBay, RRR and optional Brave web
-   searches forward the relevant query to that provider. The policy now
-   describes all three.
+   searches forward the relevant query to that provider; eBay also receives the
+   chosen delivery country for shipping estimates. The policy now describes
+   all three.
 8. **Recent local activity needed clarification (low).** Recent searches and up
    to 12 recently viewed product IDs stay local, are account-isolated and are
    never synced. The policy now states this explicitly.

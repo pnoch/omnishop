@@ -8,10 +8,14 @@ import {
   type RrrSearchListing,
 } from "../shared/rrr-search";
 import { compareSearchOffers, budgetLabel } from "./search-offers";
+import type { ComparisonSettings } from "./search-offers";
 import { formatPrice } from "@shared/currency";
 import { getDistributorById } from "@shared/distributors";
 import { convertPrice } from "./currency";
-import type { EbaySearchListing } from "../shared/ebay-search";
+import {
+  ebayOfferAmounts,
+  type EbaySearchListing,
+} from "../shared/ebay-search";
 
 export function listingPrice(
   item: EbaySearchListing | RrrSearchListing,
@@ -23,6 +27,64 @@ export function listingPrice(
       ? convertPrice(item.price, item.currency, currency)
       : null;
   return `${formatPrice(item.price, item.currency)} ${item.currency}${converted === null ? "" : ` (≈ ${formatPrice(converted, currency)} ${currency})`}`;
+}
+
+export function ebayOfferSummary(
+  item: EbaySearchListing,
+  home: Pick<ComparisonSettings, "displayCurrency" | "shipToCountry">,
+  budget = "",
+) {
+  const currency = home.displayCurrency || "USD";
+  const amounts = ebayOfferAmounts(
+    item,
+    currency,
+    convertPrice,
+    home.shipToCountry,
+  );
+  const quote = item.shippingQuote;
+  let shipping: string;
+  if (quote) {
+    const base =
+      quote.cost === 0
+        ? "Free shipping"
+        : `Shipping ${formatPrice(quote.cost, quote.currency)} ${quote.currency}`;
+    const converted =
+      quote.cost > 0 &&
+      quote.currency !== currency &&
+      amounts.shipping !== null
+        ? ` (≈ ${formatPrice(amounts.shipping, currency)} ${currency})`
+        : "";
+    let destination = "";
+    if (quote.destination) {
+      if (home.shipToCountry) {
+        destination =
+          quote.destination === home.shipToCountry
+            ? ` · estimate to ${quote.destination}`
+            : ` · estimate for ${quote.destination}, confirm to ${home.shipToCountry}`;
+      } else {
+        destination = ` · estimate to ${quote.destination}`;
+      }
+    }
+    shipping = `${base}${converted}${destination}`;
+  } else {
+    shipping = item.shipping ? `Shipping: ${item.shipping}` : "Shipping unknown";
+  }
+  const delivered =
+    amounts.delivered !== null && home.shipToCountry
+      ? `Est. item + shipping ${formatPrice(amounts.delivered, currency)} ${currency} to ${home.shipToCountry} · before import charges`
+      : "";
+  const budgetStatus = budget
+    ? amounts.delivered !== null && home.shipToCountry
+      ? budgetLabel(budget, amounts.delivered, currency)
+      : "Budget unconfirmed"
+    : "";
+  return {
+    item: listingPrice(item, currency),
+    shipping,
+    delivered,
+    budgetStatus,
+    total: amounts.delivered,
+  };
 }
 export function groupSummary(
   group: Extract<ProductGroup, { kind: "parts" | "catalog" }>,

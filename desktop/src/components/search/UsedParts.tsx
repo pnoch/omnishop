@@ -25,6 +25,7 @@ import {
 } from "../../../../shared/rrr-search";
 import { matchesPartCode } from "../../../../shared/search-match";
 import { buildMarketplaceProduct } from "../../../../lib/marketplace";
+import { ebayOfferSummary } from "../../../../lib/group-summary";
 import { externalLinkHandler } from "../../lib/open-external";
 import { createTRPCClient } from "../../lib/trpc";
 import { storage } from "../../storage";
@@ -63,6 +64,8 @@ export function UsedParts({
   const [message, setMessage] = useState("");
   const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
   const [vehicleMessage, setVehicleMessage] = useState("");
+  const [displayCurrency, setDisplayCurrency] = useState("USD");
+  const [shipToCountry, setShipToCountry] = useState<string | undefined>();
   const { query, error } = partQuery(mode, values);
   const vehicleDraft = vehicleFromValues(values);
   const vehicleSaved =
@@ -73,6 +76,14 @@ export function UsedParts({
       .then(() => storage.getSavedVehicles())
       .then((saved) => {
         if (active && Array.isArray(saved)) setVehicles(saved);
+      })
+      .catch(() => {});
+    void Promise.resolve()
+      .then(() => storage.getSettings?.())
+      .then((settings) => {
+        if (!active || !settings) return;
+        setDisplayCurrency(settings.displayCurrency || "USD");
+        setShipToCountry(settings.shipToCountry);
       })
       .catch(() => {});
     return () => {
@@ -98,7 +109,11 @@ export function UsedParts({
     setBusy(true);
     const client = createTRPCClient();
     const ebayRequest = client.products.searchEbay
-      .query({ query, usedParts: true })
+      .query({
+        query,
+        usedParts: true,
+        ...(shipToCountry ? { shipToCountry } : {}),
+      })
       .then((value) => setResult(usedOffers(value)))
       .catch(() => setMessage("Search unavailable. Try the eBay link."));
     const rrrRequest =
@@ -505,21 +520,36 @@ export function UsedParts({
             type="button"
             onClick={() => setLowest(!lowest)}
           >
-            {lowest ? "Restore relevance" : "Lowest item price"}
+            {lowest
+              ? "Restore relevance"
+              : shipToCountry
+                ? "Sort by delivered total"
+                : "Lowest item price"}
           </button>
           {lowest && (
             <p>
-              Loaded offers only. Approximate USD order before shipping and
-              taxes. Unknown prices last.
+              {shipToCountry
+                ? `Loaded offers only. Item + seller shipping to ${shipToCountry} before import charges. Unknown shipping last.`
+                : "Loaded offers only. Approximate USD order of item prices before shipping and taxes. Unknown prices last."}
             </p>
           )}
         </>
       )}
       {result?.kind === "results" &&
         (lowest
-          ? orderEbayOffers(result.listings, "USD", convertPrice)
+          ? orderEbayOffers(
+              result.listings,
+              displayCurrency,
+              convertPrice,
+              { destination: shipToCountry },
+            )
           : result.listings
-        ).map((item) => (
+        ).map((item) => {
+          const offer = ebayOfferSummary(item, {
+            displayCurrency,
+            shipToCountry,
+          });
+          return (
           <article
             key={item.itemId}
             className="rounded-lg border p-3 space-y-2"
@@ -546,6 +576,8 @@ export function UsedParts({
                 ? formatPrice(item.price, item.currency)
                 : "Check price"}
             </p>
+            <p>{offer.shipping}</p>
+            {offer.delivered !== "" && <p>{offer.delivered}</p>}
             {review === item ? (
               <form
                 className="flex flex-wrap gap-2 items-end"
@@ -594,7 +626,8 @@ export function UsedParts({
               </button>
             )}
           </article>
-        ))}
+          );
+        })}
     </section>
   );
 }

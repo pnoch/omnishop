@@ -1,10 +1,12 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 import { UsedParts } from "../src/components/search/UsedParts";
-const { add, query, rrrQuery, savedVehicles } = vi.hoisted(() => ({
+import type { EbaySearchResult } from "../../shared/ebay-search";
+const { add, query, rrrQuery, savedVehicles, settings } = vi.hoisted(() => ({
   savedVehicles: { list: [] as { id: string; year: string; make: string; model: string }[] },
+  settings: { displayCurrency: "USD", shipToCountry: undefined as string | undefined },
   add: vi.fn(async () => true),
-  query: vi.fn(async () => ({
+  query: vi.fn(async (): Promise<EbaySearchResult> => ({
     kind: "results",
     source: "api",
     listings: [
@@ -16,6 +18,8 @@ const { add, query, rrrQuery, savedVehicles } = vi.hoisted(() => ({
         currency: "USD",
         price: 75,
         url: "https://www.ebay.com/itm/123",
+        imageUrl: null,
+        shipping: null,
       },
     ],
   })),
@@ -49,6 +53,7 @@ const { add, query, rrrQuery, savedVehicles } = vi.hoisted(() => ({
 vi.mock("../src/storage", () => ({
   storage: {
     addToWatchlist: add,
+    getSettings: async () => settings,
     getSavedVehicles: async () => savedVehicles.list,
     addSavedVehicle: async (values: {
       Year?: string;
@@ -76,6 +81,10 @@ vi.mock("../src/lib/trpc", () => ({
     products: { searchEbay: { query }, searchRrr: { query: rrrQuery } },
   }),
 }));
+beforeEach(() => {
+  settings.displayCurrency = "USD";
+  settings.shipToCountry = undefined;
+});
 it("reviews a used OEM offer before adding the manual listing", async () => {
   render(<UsedParts onAdded={() => {}} />);
   fireEvent.change(screen.getByLabelText("OEM part number"), {
@@ -149,6 +158,76 @@ it("saves a vehicle, reuses it for another part and removes it", async () => {
     expect(
       screen.queryByLabelText("Use saved vehicle 2018 Ford Focus"),
     ).toBeNull(),
+  );
+});
+
+it("requests destination eBay shipping and shows delivered totals", async () => {
+  settings.shipToCountry = "TH";
+  query.mockClear();
+  query.mockResolvedValueOnce({
+    kind: "results",
+    source: "api",
+    listings: [
+      {
+        title: "Shipped lamp",
+        itemId: "201",
+        condition: "Used",
+        seller: "Yard",
+        currency: "USD",
+        price: 100,
+        url: "https://www.ebay.com/itm/201",
+        imageUrl: null,
+        shipping: "20 USD",
+        shippingQuote: {
+          cost: 20,
+          currency: "USD",
+          type: "fixed",
+          destination: "TH",
+        },
+      },
+      {
+        title: "Free lamp",
+        itemId: "202",
+        condition: "Used",
+        seller: "Yard",
+        currency: "USD",
+        price: 110,
+        url: "https://www.ebay.com/itm/202",
+        imageUrl: null,
+        shipping: "Free shipping",
+        shippingQuote: {
+          cost: 0,
+          currency: "USD",
+          type: "fixed",
+          destination: "TH",
+        },
+      },
+    ],
+  });
+  render(<UsedParts onAdded={() => {}} />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  fireEvent.change(screen.getByLabelText("OEM part number"), {
+    target: { value: "81150-06B60" },
+  });
+  fireEvent.click(screen.getByText("Search used parts"));
+  expect(
+    await screen.findByText("Shipping $20.00 USD · estimate to TH"),
+  ).toBeTruthy();
+  expect(screen.getByText("Free shipping · estimate to TH")).toBeTruthy();
+  expect(
+    screen.getAllByText(/Est\. item \+ shipping .* to TH/).length,
+  ).toBeGreaterThan(0);
+  expect(query).toHaveBeenCalledWith({
+    query: "81150-06B60",
+    usedParts: true,
+    shipToCountry: "TH",
+  });
+  fireEvent.click(screen.getByText("Sort by delivered total"));
+  const links = screen.getAllByRole("link").map((link) => link.textContent);
+  expect(links.indexOf("Free lamp")).toBeLessThan(
+    links.indexOf("Shipped lamp"),
   );
 });
 

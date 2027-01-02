@@ -10,10 +10,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EbaySearchResult } from "../shared/ebay-search";
 
-const state = vi.hoisted(() => ({ fetch: vi.fn(), openURL: vi.fn() }));
+const state = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  openURL: vi.fn(),
+  settings: { displayCurrency: "USD", shipToCountry: undefined as string | undefined },
+}));
 vi.mock("@/lib/server-marketplace", () => ({ fetchEbaySearch: state.fetch }));
 vi.mock("@/lib/storage", () => ({
-  getSettings: vi.fn(async () => ({ displayCurrency: "USD" })),
+  getSettings: vi.fn(async () => state.settings),
 }));
 vi.mock("@/hooks/use-colors", () => ({
   useColors: () => ({
@@ -140,6 +144,63 @@ describe("eBay inline search", () => {
       expect.stringContaining("www.ebay.co.uk/sch/i.html?_nkw=Volvo%20ERAD"),
     );
   });
+  it("requests destination shipping and sorts by delivered total", async () => {
+    state.settings = { displayCurrency: "USD", shipToCountry: "TH" };
+    state.fetch.mockResolvedValueOnce({
+      kind: "results",
+      source: "api",
+      listings: [
+        {
+          ...listing,
+          itemId: "expensive",
+          title: "Shipped camera",
+          price: 100,
+          currency: "USD",
+          shipping: "20 USD",
+          shippingQuote: {
+            cost: 20,
+            currency: "USD",
+            type: "fixed",
+            destination: "TH",
+          },
+        },
+        {
+          ...listing,
+          itemId: "free",
+          title: "Free camera",
+          price: 110,
+          currency: "USD",
+          shipping: "Free shipping",
+          shippingQuote: {
+            cost: 0,
+            currency: "USD",
+            type: "fixed",
+            destination: "TH",
+          },
+        },
+      ],
+    });
+    render(<EbayResultsSection query="camera" onTrack={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await debounce();
+    expect(state.fetch).toHaveBeenCalledWith("camera", { shipToCountry: "TH" });
+    expect(
+      screen.getByText("Shipping $20.00 USD · estimate to TH"),
+    ).toBeTruthy();
+    expect(screen.getByText("Free shipping · estimate to TH")).toBeTruthy();
+    expect(
+      screen.getAllByText(/Est\. item \+ shipping .* to TH/).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByLabelText("Sort by delivered total"));
+    expect(
+      screen
+        .getAllByLabelText(/^Track eBay listing/)[0]
+        .getAttribute("aria-label"),
+    ).toBe("Track eBay listing Free camera");
+  });
+
   it("keeps only used offers when the server still returns mixed conditions", async () => {
     state.fetch.mockResolvedValueOnce({
       ...result,
@@ -206,6 +267,7 @@ describe("eBay inline search", () => {
     vi.useFakeTimers();
     state.fetch.mockReset();
     state.openURL.mockReset();
+    state.settings = { displayCurrency: "USD", shipToCountry: undefined };
     state.fetch.mockResolvedValue(result);
   });
   afterEach(() => {

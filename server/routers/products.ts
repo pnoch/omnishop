@@ -89,6 +89,7 @@ export const productsRouter = router({
         force: z.boolean().optional(),
         usedParts: z.boolean().optional(),
         partCondition: z.enum(["used","refurbished","both"]).optional(),
+        shipToCountry: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -97,6 +98,7 @@ export const productsRouter = router({
         force: input.force,
         usedParts: input.usedParts,
         partCondition: input.partCondition,
+        shipToCountry: input.shipToCountry,
       });
     }),
   searchRrr: publicProcedure

@@ -6,6 +6,8 @@ import {
 } from "../lib/search-offers";
 import type { SearchOffer } from "../shared/web-discovery";
 import type { Product } from "../lib/types";
+import { ebayOfferSummary } from "../lib/group-summary";
+import type { EbaySearchListing } from "../shared/ebay-search";
 
 function savedRetailProduct(variant = true): Product {
   const parent = "retail-keychron-wireless-keyboard-1";
@@ -111,6 +113,82 @@ it("shows a saved seller shipping quote on a retail search card", () => {
   );
   expect(range.detail).toContain("Shipping unknown");
 });
+it("shows eBay item price, seller shipping and delivered total separately", () => {
+  const item: EbaySearchListing = {
+    itemId: "1",
+    title: "Camera",
+    url: "https://www.ebay.com/itm/1",
+    imageUrl: null,
+    price: 100,
+    currency: "USD",
+    condition: "Used",
+    seller: "yard",
+    shipping: "20 USD",
+    shippingQuote: {
+      cost: 20,
+      currency: "USD",
+      type: "fixed",
+      destination: "TH",
+    },
+  };
+  const summary = ebayOfferSummary(
+    item,
+    { displayCurrency: "USD", shipToCountry: "TH" },
+    "under USD 130",
+  );
+  expect(summary.item).toContain("$100.00");
+  expect(summary.shipping).toBe("Shipping $20.00 USD · estimate to TH");
+  expect(summary.delivered).toBe(
+    "Est. item + shipping $120.00 USD to TH · before import charges",
+  );
+  expect(summary.budgetStatus).toBe("Within budget");
+  expect(summary.total).toBe(120);
+  expect(
+    ebayOfferSummary(
+      { ...item, shippingQuote: undefined, shipping: null },
+      { displayCurrency: "USD", shipToCountry: "TH" },
+      "under USD 130",
+    ),
+  ).toMatchObject({
+    shipping: "Shipping unknown",
+    delivered: "",
+    budgetStatus: "Budget unconfirmed",
+    total: null,
+  });
+  const mismatch = ebayOfferSummary(
+    {
+      ...item,
+      shipping: "Free shipping",
+      shippingQuote: {
+        cost: 0,
+        currency: "USD",
+        type: "fixed",
+        destination: "US",
+      },
+    },
+    { displayCurrency: "USD", shipToCountry: "TH" },
+  );
+  expect(mismatch.shipping).toBe(
+    "Free shipping · estimate for US, confirm to TH",
+  );
+  expect(mismatch.delivered).toBe("");
+  const free = ebayOfferSummary(
+    {
+      ...item,
+      shipping: "Free shipping",
+      shippingQuote: {
+        cost: 0,
+        currency: "USD",
+        type: "fixed",
+        destination: "TH",
+      },
+    },
+    { displayCurrency: "USD", shipToCountry: "TH" },
+  );
+  expect(free.shipping).toBe("Free shipping · estimate to TH");
+  expect(free.delivered).toContain("$100.00 USD to TH");
+});
+
 it("compares a retail price range without promising delivered costs", () => {
   const store = { available: true, usd: { min: 10, max: 20 } };
   expect(storeSummary(store, "under USD 10").detail).toContain("Over budget");

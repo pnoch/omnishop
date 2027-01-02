@@ -18,6 +18,7 @@ import { useColors } from "@/hooks/use-colors";
 import { fetchEbaySearch } from "@/lib/server-marketplace";
 import { convertPrice } from "@/lib/currency";
 import { getSettings } from "@/lib/storage";
+import { ebayOfferSummary } from "@/lib/group-summary";
 import { formatPrice } from "@shared/currency";
 import {
   EBAY_SEARCH_QUERY_MAX,
@@ -65,11 +66,14 @@ export function EbayResultsSection({
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(0);
   const [displayCurrency, setDisplayCurrency] = useState("USD");
+  const [shipToCountry, setShipToCountry] = useState<string | undefined>();
   useEffect(() => {
     let active = true;
     void getSettings()
       .then((settings) => {
-        if (active) setDisplayCurrency(settings?.displayCurrency ?? "USD");
+        if (!active) return;
+        setDisplayCurrency(settings?.displayCurrency ?? "USD");
+        setShipToCountry(settings?.shipToCountry);
       })
       .catch(() => {});
     return () => {
@@ -94,13 +98,14 @@ export function EbayResultsSection({
       setLoading(true);
     });
     const timer = setTimeout(() => {
-      const request = usedParts
-        ? fetchEbaySearch(trimmed, {
-            usedParts: true,
-            ...(retry > 0 ? { force: true } : {}),
-          })
-        : retry > 0
-          ? fetchEbaySearch(trimmed, { force: true })
+      const options = {
+        ...(usedParts ? { usedParts: true } : {}),
+        ...(shipToCountry ? { shipToCountry } : {}),
+        ...(retry > 0 ? { force: true } : {}),
+      };
+      const request =
+        usedParts || shipToCountry || retry > 0
+          ? fetchEbaySearch(trimmed, options)
           : fetchEbaySearch(trimmed);
       void request
         .then((value) => {
@@ -118,7 +123,7 @@ export function EbayResultsSection({
       clearTimeout(timer);
       active = false;
     };
-  }, [trimmed, eligible, retry, usedParts]);
+  }, [trimmed, eligible, retry, usedParts, shipToCountry]);
   if (!eligible) return null;
   return (
     <View
@@ -255,20 +260,29 @@ export function EbayResultsSection({
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={
-                lowest ? "Restore relevance" : "Lowest item price"
+                lowest
+                  ? "Restore relevance"
+                  : shipToCountry
+                    ? "Sort by delivered total"
+                    : "Lowest item price"
               }
               onPress={() => setLowest(!lowest)}
               style={{ minHeight: 48, justifyContent: "center" }}
             >
               <Text style={{ color: colors.primaryText }}>
-                {lowest ? "Restore relevance" : "Lowest item price"}
+                {lowest
+                  ? "Restore relevance"
+                  : shipToCountry
+                    ? "Sort by delivered total"
+                    : "Lowest item price"}
               </Text>
             </TouchableOpacity>
           )}
           {lowest && (
             <Text style={{ color: colors.muted }}>
-              Loaded offers only · Approximate {displayCurrency} order before
-              shipping and tax. Unknown prices last.
+              {shipToCountry
+                ? `Loaded offers only · Item + seller shipping to ${shipToCountry} before import charges. Unknown shipping last.`
+                : `Loaded offers only · Approximate ${displayCurrency} order of item prices before shipping and tax. Unknown prices last.`}
             </Text>
           )}
           <Text style={{ color: colors.muted, fontSize: 12, paddingTop: 4 }}>
@@ -276,7 +290,9 @@ export function EbayResultsSection({
             shipping before tracking.
           </Text>
           {(lowest
-            ? orderEbayOffers(result.listings, displayCurrency, convertPrice)
+            ? orderEbayOffers(result.listings, displayCurrency, convertPrice, {
+                destination: shipToCountry,
+              })
             : result.listings
           ).map((item) => {
             // eBay returns the seller's native currency; show the converted amount
@@ -287,6 +303,10 @@ export function EbayResultsSection({
               item.currency !== displayCurrency
                 ? convertPrice(item.price, item.currency, displayCurrency)
                 : null;
+            const offer = ebayOfferSummary(item, {
+              displayCurrency,
+              shipToCountry,
+            });
             return (
               <View
                 key={item.itemId}
@@ -338,6 +358,14 @@ export function EbayResultsSection({
                       ≈ {formatPrice(converted, displayCurrency)}
                     </Text>
                   )}
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    {offer.shipping}
+                  </Text>
+                  {offer.delivered !== "" && (
+                    <Text style={{ color: colors.muted, fontSize: 12 }}>
+                      {offer.delivered}
+                    </Text>
+                  )}
                   {item.condition && (
                     <Text style={{ color: colors.muted, fontSize: 12 }}>
                       {item.condition}
@@ -346,11 +374,6 @@ export function EbayResultsSection({
                   {item.seller && (
                     <Text style={{ color: colors.muted, fontSize: 12 }}>
                       Seller: {item.seller}
-                    </Text>
-                  )}
-                  {item.shipping && (
-                    <Text style={{ color: colors.muted, fontSize: 12 }}>
-                      Shipping: {item.shipping}
                     </Text>
                   )}
                 </View>
