@@ -93,7 +93,8 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(storeCategory("bluetooth speaker")).toBe("speaker");
   expect(storeCategory("portable speaker")).toBe("speaker");
   expect(storeCategory("travel mug")).toBe("travel mug");
-  expect(storeHosts.speaker).toEqual(["www.tribit.com", "www.jlab.com"]);
+  expect(storeHosts.speaker).toContain("www.tribit.com");
+  expect(storeHosts.speaker).toContain("www.jlab.com");
   expect(storeHosts["wireless keyboard"]).toContain("satechi.net");
   expect(storeHosts["wireless keyboard"]).toContain("www.melgeek.com");
   expect(storeHosts["wireless mouse"]).toContain("satechi.net");
@@ -174,6 +175,72 @@ it("routes added categories and expands verified allowlisted stores", () => {
   expect(isStoreAccessoryTitle("Thunderbolt 3 to M.2 NVMe SSD Enclosure")).toBe(
     true,
   );
+  expect(storeCategory("electric toothbrush")).toBe("toothbrush");
+  expect(storeCategory("dash cam")).toBe("dash camera");
+  expect(storeCategory("monitor")).toBe("monitor");
+  expect(storeCategory("portable monitor")).toBe("portable monitor");
+  expect(storeCategory("monitor stand")).toBe("monitor stand");
+  expect(storeSearchRequest("portable monitor").categories).toEqual([
+    "portable monitor",
+  ]);
+  expect(storeCategory("humidifier")).toBe("humidifier");
+  expect(storeCategory("blender")).toBe("blender");
+  expect(storeCategory("smartwatch")).toBe("smartwatch");
+  expect(storeHosts.earbuds).toContain("uk.soundcore.com");
+  expect(storeHosts.earbuds).toContain("au.soundcore.com");
+  expect(storeHosts.headphones).toContain("eu.soundcore.com");
+  expect(storeHosts.speaker).toContain("ca.soundcore.com");
+  expect(storeHosts["air fryer"]).toContain("instantpot.com");
+  expect(storeHosts["pressure cooker"]).toContain("instantpot.com");
+  expect(storeHosts.humidifier).toEqual([
+    "levoit.com",
+    "levoit.co.uk",
+    "levoit.ca",
+  ]);
+  expect(storeHosts.toothbrush).toEqual(["burstoralcare.com"]);
+  expect(storeHosts["water flosser"]).toEqual(["burstoralcare.com"]);
+  expect(storeHosts.blender).toEqual(["www.blendtec.com"]);
+  expect(storeHosts["dash camera"]).toEqual(["www.viofo.com"]);
+  expect(storeHosts.smartwatch).toEqual(["kospet.com"]);
+  expect(storeHosts.monitor).toEqual(["www.arzopa.com", "ca.arzopa.com"]);
+  expect(storeSearchRequest("Soundcore Q30").models).toContain("soundcore-q30");
+  expect(storeSearchRequest("KOSPET TANK T3").models).toContain(
+    "kospet-tank-t3",
+  );
+  expect(storeSearchRequest("Instant Pot Duo 6QT").models).toContain(
+    "instantpot-duo-6qt",
+  );
+  expect(isStoreAccessoryTitle("Water Flosser Tip Refill")).toBe(true);
+  expect(isStoreAccessoryTitle("Total Blender Extended Warranty - 3 year")).toBe(
+    true,
+  );
+  expect(
+    isStoreAccessoryTitle("GPS Module for VIOFO A119M Pro Car Dash Camera"),
+  ).toBe(true);
+  expect(isStoreAccessoryTitle("Water Flosser Charging Cord")).toBe(true);
+  expect(isStoreAccessoryTitle("Kids Standard Water Flosser Tip")).toBe(true);
+  expect(isStoreAccessoryTitle("UV Toothbrush Sanitizer")).toBe(true);
+  expect(isStoreAccessoryTitle("Summer Deal Mystery Box | Speaker")).toBe(true);
+  expect(storeSource("retail-soundcore-uk-headphones-1")).toMatchObject({
+    host: "uk.soundcore.com",
+    countryCode: "GB",
+    currency: "GBP",
+  });
+  expect(storeSource("retail-soundcore-ca-headphones-1")).toMatchObject({
+    host: "ca.soundcore.com",
+    countryCode: "CA",
+    currency: "CAD",
+  });
+  expect(storeSource("retail-soundcore-au-speaker-1")).toMatchObject({
+    host: "au.soundcore.com",
+    countryCode: "AU",
+    currency: "AUD",
+  });
+  expect(storeSource("retail-instantpot-pressure-cooker-1")).toMatchObject({
+    host: "instantpot.com",
+    countryCode: "US",
+    currency: "USD",
+  });
   expect(isStoreAccessoryTitle("Clara French Press Enhanced Filtration Mesh")).toBe(
     true,
   );
@@ -373,6 +440,21 @@ it("keeps Asia-Pacific storefront prices in AUD and SGD", async () => {
     price: 39.99,
     currency: "SGD",
   });
+});
+
+it("rejects placeholder storefront price ranges above the store feed cap", async () => {
+  const [item] = await createStoreSearch(async () =>
+    response([
+      {
+        ...row,
+        id: 1400000000020,
+        title: "Soundcore speaker",
+        price_min: "89.99",
+        price_max: "9999999.99",
+      },
+    ]),
+  )("speaker");
+  expect(item).toBeUndefined();
 });
 
 it("accepts large Shopify product feeds within the bounded feed cap", async () => {

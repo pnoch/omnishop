@@ -23,6 +23,7 @@ import { storeSnapshot } from "../lib/store-product";
 import { readCapped } from "./product-parse";
 
 const FEED_MAX_CHARS = 1_000_000;
+const MAX_STORE_FEED_PRICE = 1_000_000;
 const feed = z.object({
   resources: z.object({
     results: z.object({ products: z.array(z.unknown()).max(10) }),
@@ -112,6 +113,8 @@ async function lookup(
       continue;
     const min = price.safeParse(price_min),
       max = price.safeParse(price_max);
+    if ((max.success && max.data > MAX_STORE_FEED_PRICE) || (min.success && min.data > MAX_STORE_FEED_PRICE))
+      continue;
     const range =
       currency && min.success && max.success && min.data <= max.data
         ? { min: min.data, max: max.data, currency }
@@ -146,6 +149,7 @@ export type StoreSearch = ((
   category: StoreCategory,
 ) => Promise<WebLink[]>) & {
   model: (modelId: StoreModelId) => Promise<WebLink[]>;
+  source: (host: string, category: StoreCategory) => Promise<WebLink[]>;
 };
 
 export function createStoreSearch(fetcher: Fetcher): StoreSearch {
@@ -199,6 +203,10 @@ export function createStoreSearch(fetcher: Fetcher): StoreSearch {
       [],
       [modelId],
     );
+  };
+  search.source = (host, category) => {
+    if (!storeHosts[category].includes(host)) return Promise.resolve([]);
+    return run(`source:${host}:${category}`, [{ host, category }]);
   };
   return search;
 }
@@ -442,3 +450,4 @@ export const fetchStoreDetail = createStoreDetailLookup((url, init) =>
 );
 export const searchStores = createStoreSearch((url, init) => fetch(url, init));
 export const searchStoreModel = searchStores.model;
+export const searchStoreSource = searchStores.source;

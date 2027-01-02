@@ -37,8 +37,15 @@ export const storeCategories = [
   "power station",
   "power strip",
   "portable SSD",
+  "monitor",
   "portable monitor",
   "travel router",
+  "humidifier",
+  "toothbrush",
+  "water flosser",
+  "blender",
+  "dash camera",
+  "smartwatch",
 ] as const;
 export type StoreCategory = (typeof storeCategories)[number];
 
@@ -107,6 +114,15 @@ export const storeModelIds = [
   "gl-inet-beryl-ax",
   "sabrent-rocket-nano",
   "arzopa-z1fc",
+  "blendtec-total-blender",
+  "instantpot-duo-6qt",
+  "instantpot-vortex-6qt",
+  "kospet-tank-t3",
+  "viofo-a119m-pro",
+  "burst-pro-2-toothbrush",
+  "levoit-oasimist",
+  "soundcore-q30",
+  "soundcore-liberty-4-nc",
 ] as const;
 export type StoreModelId = (typeof storeModelIds)[number];
 
@@ -502,6 +518,60 @@ export const storeModels: Record<StoreModelId, StoreModelDefinition> = {
     host: "www.arzopa.com",
     query: "Z1FC",
   },
+  "blendtec-total-blender": {
+    terms: ["blendtec total blender", "total blender"],
+    category: "blender",
+    host: "www.blendtec.com",
+    query: "Total Blender",
+  },
+  "instantpot-duo-6qt": {
+    terms: ["instant pot duo 6qt", "duo 6qt"],
+    category: "pressure cooker",
+    host: "instantpot.com",
+    query: "Duo 6QT",
+  },
+  "instantpot-vortex-6qt": {
+    terms: ["instant pot vortex 6qt", "vortex 6qt"],
+    category: "air fryer",
+    host: "instantpot.com",
+    query: "Vortex 6QT",
+  },
+  "kospet-tank-t3": {
+    terms: ["kospet tank t3", "tank t3"],
+    category: "smartwatch",
+    host: "kospet.com",
+    query: "TANK T3",
+  },
+  "viofo-a119m-pro": {
+    terms: ["viofo a119m pro", "a119m pro"],
+    category: "dash camera",
+    host: "www.viofo.com",
+    query: "A119M Pro",
+  },
+  "burst-pro-2-toothbrush": {
+    terms: ["burst pro 2.0 sonic toothbrush", "pro 2.0 sonic toothbrush"],
+    category: "toothbrush",
+    host: "burstoralcare.com",
+    query: "Pro 2.0 Sonic Toothbrush",
+  },
+  "levoit-oasimist": {
+    terms: ["levoit oasimist", "oasimist"],
+    category: "humidifier",
+    host: "levoit.com",
+    query: "OasisMist",
+  },
+  "soundcore-q30": {
+    terms: ["soundcore q30", "q30"],
+    category: "headphones",
+    host: "us.soundcore.com",
+    query: "Q30",
+  },
+  "soundcore-liberty-4-nc": {
+    terms: ["soundcore liberty 4 nc", "liberty 4 nc"],
+    category: "earbuds",
+    host: "us.soundcore.com",
+    query: "Liberty 4 NC",
+  },
 };
 
 export const storeHosts: Record<StoreCategory, string[]> = {
@@ -537,8 +607,15 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "www.keychron.uk",
     "keychron.com.au",
   ],
-  earbuds: ["www.jlab.com"],
-  "air fryer": ["cosori.com"],
+  earbuds: [
+    "www.jlab.com",
+    "us.soundcore.com",
+    "uk.soundcore.com",
+    "ca.soundcore.com",
+    "eu.soundcore.com",
+    "au.soundcore.com",
+  ],
+  "air fryer": ["cosori.com", "instantpot.com"],
   "USB-C hub": [
     "satechi.net",
     "www.baseus.com",
@@ -548,8 +625,22 @@ export const storeHosts: Record<StoreCategory, string[]> = {
     "baseus.com.au",
     "ugreen.com.sg",
   ],
-  headphones: ["www.jlab.com"],
-  speaker: ["www.tribit.com", "www.jlab.com"],
+  headphones: [
+    "www.jlab.com",
+    "us.soundcore.com",
+    "uk.soundcore.com",
+    "ca.soundcore.com",
+    "eu.soundcore.com",
+  ],
+  speaker: [
+    "www.tribit.com",
+    "www.jlab.com",
+    "us.soundcore.com",
+    "uk.soundcore.com",
+    "ca.soundcore.com",
+    "eu.soundcore.com",
+    "au.soundcore.com",
+  ],
   "docking station": [
     "www.baseus.com",
     "satechi.net",
@@ -594,7 +685,7 @@ export const storeHosts: Record<StoreCategory, string[]> = {
   "pour over": ["www.hario-usa.com", "fellowproducts.com", "www.hario.co.uk"],
   "gaming headset": ["www.jlab.com"],
   microphone: ["www.jlab.com"],
-  "pressure cooker": ["cosori.com"],
+  "pressure cooker": ["cosori.com", "instantpot.com"],
   "cordless vacuum": ["us.roborock.com"],
   "monitor stand": ["satechi.net"],
   "USB-C charger": [
@@ -622,8 +713,15 @@ export const storeHosts: Record<StoreCategory, string[]> = {
   ],
   "power strip": ["www.baseus.com", "baseus.com.au", "ugreen.com.sg"],
   "portable SSD": ["sabrent.com"],
+  monitor: ["www.arzopa.com", "ca.arzopa.com"],
   "portable monitor": ["www.arzopa.com", "ca.arzopa.com"],
   "travel router": ["www.gl-inet.com"],
+  humidifier: ["levoit.com", "levoit.co.uk", "levoit.ca"],
+  toothbrush: ["burstoralcare.com"],
+  "water flosser": ["burstoralcare.com"],
+  blender: ["www.blendtec.com"],
+  "dash camera": ["www.viofo.com"],
+  smartwatch: ["kospet.com"],
 };
 
 const categoryHostQueries: Partial<
@@ -797,6 +895,8 @@ function tokens(text: string): string[] {
       .replace(/\b(burr|brew)\s+grinder\b/gi, "$1 coffee grinder")
       .replace(/\bpowerstrip\b/gi, "power strip")
       .replace(/\b(?:portable|external)\s+ssd\b/gi, "external ssd")
+      .replace(/\bdash\s*cam(?:era)?s?\b/gi, "dash camera")
+      .replace(/\belectric\s+toothbrushes?\b/gi, "toothbrush")
       .replace(/\bmice\b/gi, "mouse")
       .replace(/\brobotic\b/gi, "robot"),
   );
@@ -810,7 +910,7 @@ export function matchesStoreCategory(title: string, category: StoreCategory) {
 }
 
 const storeAccessoryPattern =
-  /\b(?:replacement|clips?|filters?|bags?|brushes?|spare|accessories|cases?|covers?|sleeves?|enclosures?|lanyards?|straps?|shower\s*heads?|filtration\s+mesh|press\s+(?:shaft|handle)|agitation\s+stick|for use with|compatible with)\b/i;
+  /\b(?:replacement|clips?|filters?|bags?|brushes?|spare|accessories|cases?|covers?|sleeves?|enclosures?|modules?|warranty|sanitizers?|mystery\s+box|charging\s+cords?|tips?|lanyards?|straps?|shower\s*heads?|filtration\s+mesh|press\s+(?:shaft|handle)|agitation\s+stick|refills?|for use with|compatible with)\b/i;
 const storeAccessorySuffix =
   /(?:,|\s)(?:removable\s+water\s+tank|water\s+tank|thermal\s+carafe\s*(?:\+|&|and)?\s*lid|carafe\s+lid|lid)\s*$/i;
 
@@ -914,10 +1014,21 @@ function rowMatchesModel(
 export function storeCategoriesFor(terms: string): StoreCategory[] {
   if (!webQuery(terms)) return [];
   const words = tokens(terms);
-  return storeCategories
-    .filter((category) =>
-      tokens(category).every((word) => tokenMatchesAny(word, words, false)),
-    )
+  const matched = storeCategories.filter((category) =>
+    tokens(category).every((word) => tokenMatchesAny(word, words, false)),
+  );
+  return matched
+    .filter((category) => {
+      const categoryWords = tokens(category);
+      return !matched.some((other) => {
+        if (other === category) return false;
+        const otherWords = tokens(other);
+        return (
+          otherWords.length > categoryWords.length &&
+          categoryWords.every((word) => otherWords.includes(word))
+        );
+      });
+    })
     .slice(0, 3);
 }
 

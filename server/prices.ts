@@ -1,7 +1,10 @@
 import { getParserByDistributorId } from "../lib/scrapers/registry";
 import { storeIdentity, storeSource } from "../shared/store-search";
 import { storeSnapshot } from "../lib/store-product";
-import { fetchStoreDetail, searchStores } from "./store-search";
+import {
+  fetchStoreDetail,
+  searchStoreSource,
+} from "./store-search";
 import { createSemaphore } from "../lib/concurrency";
 import {
   createMemoryBreakerStore,
@@ -85,9 +88,12 @@ async function refreshPrice(
         return "unsupported";
       let quote: PriceSnapshot | null = null;
       if (!identity.variantId) {
-        const matches = (await searchStores(identity.source.category)).filter(
-          (item) => item.store?.trackingKey === modelNumber,
-        );
+        const matches = (
+          await searchStoreSource(
+            identity.source.host,
+            identity.source.category,
+          )
+        ).filter((item) => item.store?.trackingKey === modelNumber);
         quote = matches.length === 1 ? storeSnapshot(matches[0]) : null;
       }
       if (!quote) {

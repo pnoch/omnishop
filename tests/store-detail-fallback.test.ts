@@ -4,7 +4,11 @@ vi.mock("../server/db", () => ({ getDb: async () => null }));
 vi.mock("../server/store-search", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../server/store-search")>();
-  return { ...actual, searchStores: vi.fn(async () => []) };
+  return {
+    ...actual,
+    searchStores: vi.fn(async () => []),
+    searchStoreSource: vi.fn(async () => []),
+  };
 });
 import { getPrice } from "../server/prices";
 import {
@@ -13,7 +17,10 @@ import {
   setCachedPrice,
 } from "../server/price-cache";
 import { clearHistoryForTests } from "../server/price-history";
-import { searchStores } from "../server/store-search";
+import {
+  searchStores,
+  searchStoreSource,
+} from "../server/store-search";
 
 const model = "retail-jlab-headphones-987654321";
 const seller = "retail-jlab";
@@ -24,6 +31,8 @@ beforeEach(() => {
   clearHistoryForTests();
   vi.mocked(searchStores).mockReset();
   vi.mocked(searchStores).mockResolvedValue([]);
+  vi.mocked(searchStoreSource).mockReset();
+  vi.mocked(searchStoreSource).mockResolvedValue([]);
 });
 
 it("refreshes a saved product from its page after it leaves the search feed", async () => {
@@ -192,7 +201,7 @@ it("never fetches a variant page when the cached URL names another variant", asy
 it("does not lose a URL hint when another refresh is already in flight", async () => {
   const started = Promise.withResolvers<void>();
   const gate = Promise.withResolvers<never[]>();
-  vi.mocked(searchStores).mockImplementationOnce(async () => {
+  vi.mocked(searchStoreSource).mockImplementationOnce(async () => {
     started.resolve();
     return gate.promise;
   });
