@@ -147,6 +147,7 @@ function SearchPage({ params }: { params: URLSearchParams }) {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchFilters
+              s={grouped}
               tagDefinitions={search.tagDefinitions}
               searchTagIds={search.searchTagIds}
               searchTagMode={search.searchTagMode}

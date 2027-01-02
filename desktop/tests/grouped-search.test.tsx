@@ -448,6 +448,28 @@ it("shows which query found a refurbished listing", async () => {
   ).toBeTruthy();
   expect(screen.getAllByText("Open RRR by vehicle ↗").length).toBeGreaterThan(0);
 });
+it("filters grouped results and clears the shared filters", async () => {
+  render(
+    <MemoryRouter>
+      <Search />
+    </MemoryRouter>,
+  );
+  const input = screen.getByLabelText("Search products");
+  fireEvent.change(input, { target: { value: "2017 Volvo XC90 ERAD" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await screen.findByText(/Matched: 2017 Volvo XC90 rear drive unit/, {}, { timeout: 2500 });
+  const condition = await screen.findByLabelText("Condition");
+  fireEvent.change(condition, { target: { value: "refurbished" } });
+  expect(screen.getByText(/Drive unit/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Maximum price (EUR)"), {
+    target: { value: "10" },
+  });
+  expect(screen.queryByText(/Drive unit/)).toBeNull();
+  expect(screen.getByText("No results match these filters")).toBeVisible();
+  fireEvent.click(screen.getByText("Clear filters"));
+  expect(await screen.findByText(/Drive unit/)).toBeVisible();
+});
+
 it("groups OEM offers, retaining individual review actions and delivery charges", async () => {
   render(
     <MemoryRouter>

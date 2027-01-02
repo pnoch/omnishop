@@ -50,6 +50,13 @@ import { PRICE_SNAPSHOT_TTL_MS, isPlausiblePrice } from "../shared/const";
 import { getDistributorById } from "@shared/distributors";
 import { withTimeout } from "../lib/with-timeout";
 import { SAMPLE_LISTINGS } from "../lib/sample-data";
+import {
+  activeSearchFilterCount,
+  emptySearchFilters,
+  filterSearchGroups,
+  searchFilterOptions,
+  type SearchFilters,
+} from "../lib/search-filters";
 
 export interface SearchApi {
   cache: (id: string) => Promise<SearchOffer[]>;
@@ -224,6 +231,10 @@ export function useGroupedSearch(
   const key = JSON.stringify([query, intent?.mode, original, condition]);
   const [state, setState] = useState(() => initial(query, key));
   if (state.key !== key) setState(initial(query, key));
+  const [filters, setFilters] = useState<SearchFilters>(emptySearchFilters);
+  const updateFilters = (patch: Partial<SearchFilters>) =>
+    setFilters((current) => ({ ...current, ...patch }));
+  const clearFilters = () => setFilters(emptySearchFilters());
   const { session } = state;
   const { refinement } = state;
   const [now, setNow] = useState(Date.now);
@@ -536,7 +547,7 @@ export function useGroupedSearch(
         ) === "Over budget"
       );
     });
-  const groups = groupResults({
+  const allGroups = groupResults({
     catalog,
     offers,
     code,
@@ -551,6 +562,19 @@ export function useGroupedSearch(
     rrr: state.rrr?.kind === "results" ? state.rrr.listings : [],
     links: [...retail, ...(web?.kind === "results" ? web.links : [])],
   });
+  const filterOptions = searchFilterOptions(allGroups);
+  const groups = filterSearchGroups(allGroups, filters, {
+    home,
+    costs: state.costs,
+  });
+  const activeFilterCount = activeSearchFilterCount(filters);
+  const filteredEmpty =
+    activeFilterCount > 0 && allGroups.length > 0 && !groups.length && !unavailable
+      ? {
+          title: "No results match these filters",
+          detail: "Clear filters or widen the price range.",
+        }
+      : undefined;
   const conflict = (!!delivery || request.deliveredSort) && !home.shipToCountry;
   if (compare && !conflict) {
     const amounts = new Map<string, number>();
@@ -599,7 +623,12 @@ export function useGroupedSearch(
             .filter(Boolean)
             .join(" ")
         : undefined,
-    emptyMessage,
+    emptyMessage: filteredEmpty ?? emptyMessage,
+    filters,
+    updateFilters,
+    clearFilters,
+    activeFilterCount,
+    filterOptions,
     preferences: settings,
     setPreferences,
     setSellerQuote,

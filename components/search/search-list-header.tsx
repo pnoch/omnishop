@@ -11,6 +11,7 @@ import { RecentSearches } from "./recent-searches";
 import { PillFilterRow } from "./pill-filter-row";
 import { ShoppingPreferences } from "./search-header";
 import { SearchTools } from "./product-group";
+import { ExtendedSearchFilters } from "./extended-search-filters";
 
 function Chip({
   label,
@@ -96,10 +97,17 @@ export function SearchListHeader({
     catalogSort,
     catalog,
   } = screen;
-  const filters = [selectedCategory, selectedBrand, ...selectedTagIds].filter(
+  const catalogFilters = [selectedCategory, selectedBrand, ...selectedTagIds].filter(
     Boolean,
   ).length;
+  const filters = catalogFilters + search.activeFilterCount;
   const active = filtersExpanded || filters > 0;
+  const clearAllFilters = () => {
+    screen.setSelectedCategory(null);
+    screen.setSelectedBrand(null);
+    screen.setSelectedTagIds([]);
+    search.clearFilters();
+  };
   const matches = catalog.tagFilteredResults;
   const categories = [
     ...new Set(
@@ -115,7 +123,7 @@ export function SearchListHeader({
         .map((p) => p.brand),
     ),
   ];
-  const count = catalog.sortedResults.length;
+  const count = search.groups.filter((group) => group.kind === "catalog").length;
   return (
     <View style={{ gap: 6 }}>
       {browse && (
@@ -162,6 +170,9 @@ export function SearchListHeader({
               }
               onPress={() => setSort(!sort)}
             />
+            {filters > 0 && (
+              <Chip label="Clear filters" onPress={clearAllFilters} />
+            )}
           </>
         )}
         {search.text && !search.webMessage && (
@@ -255,21 +266,24 @@ export function SearchListHeader({
             onSelect={screen.setSelectedBrand}
             colors={c}
           />
-          {!!filters && (
+          <ExtendedSearchFilters search={search} />
+          {filters > 0 && (
             <View style={{ alignSelf: "flex-start", marginLeft: 16 }}>
-              <Chip
-                label="Clear filters"
-                onPress={() => {
-                  screen.setSelectedCategory(null);
-                  screen.setSelectedBrand(null);
-                  screen.setSelectedTagIds([]);
-                }}
-              />
+              <Chip label="Clear filters" onPress={clearAllFilters} />
             </View>
           )}
         </>
       )}
       <ShoppingPreferences search={search} />
+      {search.activeFilterCount > 0 && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ marginHorizontal: 16, color: c.muted, fontSize: 13 }}
+        >
+          Showing {search.groups.length} result
+          {search.groups.length === 1 ? "" : "s"} matching filters.
+        </Text>
+      )}
       {!query && !browse && (
         <RecentSearches
           searches={screen.recentSearches}

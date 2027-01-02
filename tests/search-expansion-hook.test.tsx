@@ -370,6 +370,61 @@ it("refreshes eBay shipping estimates when the destination changes", async () =>
   );
 });
 
+it("filters grouped results and clears shared search filters", async () => {
+  const api = provider();
+  api.ebay.mockResolvedValue({
+    kind: "results",
+    source: "api",
+    listings: [
+      {
+        itemId: "used",
+        title: "Used camera",
+        url: "https://www.ebay.com/itm/used",
+        imageUrl: null,
+        price: 100,
+        currency: "USD",
+        condition: "Used",
+        seller: null,
+        shipping: null,
+      },
+      {
+        itemId: "new",
+        title: "New camera",
+        url: "https://www.ebay.com/itm/new",
+        imageUrl: null,
+        price: 150,
+        currency: "USD",
+        condition: "New",
+        seller: null,
+        shipping: null,
+      },
+    ],
+  });
+  const h = renderHook(() => useGroupedSearch("camera", [], true, api));
+  await waitFor(() => expect(h.result.current.groups).toHaveLength(2), {
+    timeout: 2000,
+  });
+  expect(
+    h.result.current.filterOptions.conditions.map((option) => option.value),
+  ).toEqual(["new", "used"]);
+  act(() => h.result.current.updateFilters({ condition: "new" }));
+  expect(h.result.current.groups.map((g) => g.id)).toEqual(["ebay:new"]);
+  expect(h.result.current.activeFilterCount).toBe(1);
+  act(() =>
+    h.result.current.updateFilters({
+      condition: "any",
+      minPrice: "200",
+    }),
+  );
+  expect(h.result.current.groups).toEqual([]);
+  expect(h.result.current.emptyMessage?.title).toBe(
+    "No results match these filters",
+  );
+  act(() => h.result.current.clearFilters());
+  expect(h.result.current.groups).toHaveLength(2);
+  expect(h.result.current.activeFilterCount).toBe(0);
+});
+
 it("reuses typed results, expands only on submit, deduplicates and labels alternatives", async () => {
   const api = provider();
   const h = renderHook(
