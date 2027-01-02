@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { UsedPartsSearch } from "@/components/search/used-parts-search";
 import { ProductGroupRow, StoreLinks } from "@/components/search/product-group";
 import { useGroupedSearch, type SearchApi } from "@/hooks/use-grouped-search";
@@ -15,11 +15,14 @@ import {
   addToWatchlist,
   clearComparisonItems,
   getComparisonItems,
+  getSavedSearchSnapshot,
   getSavedSearches,
   getSettings,
   getWatchlist,
   removeComparisonItem,
   removeSavedSearch,
+  removeSavedSearchSnapshot,
+  saveSavedSearchSnapshot,
   saveSearch,
   updateSettings,
 } from "@/lib/storage";
@@ -27,6 +30,12 @@ import { useSavedSearches } from "@/hooks/use-saved-searches";
 import { useComparisonItems } from "@/hooks/use-comparison-items";
 import { ComparisonContext } from "@/components/compare/comparison-context";
 import { createSavedSearch, type SavedSearch } from "@/lib/saved-searches";
+import {
+  compareSearchSnapshots,
+  snapshotSearchResults,
+  type SavedSearchChangeSummary,
+  type SavedSearchSnapshot,
+} from "@/lib/saved-search-snapshots";
 import { useStoreAction } from "@/components/search/use-store-action";
 import {
   constraintNotice,
@@ -184,9 +193,18 @@ function SearchContent({
   const notice = grouped.retailNotice ?? constraintNotice(request);
   const savedSearches = useSavedSearches(savedSearchStore);
   const comparison = useComparisonItems(comparisonStore);
+  const [pendingSavedSearch, setPendingSavedSearch] = useState<{
+    savedSearchId: string;
+    query: string;
+    baseline: SavedSearchSnapshot | null;
+  } | null>(null);
+  const [savedSearchChanges, setSavedSearchChanges] =
+    useState<SavedSearchChangeSummary | null>(null);
   const changeQuery = (value: string) => {
     submit(undefined);
     setQuery(value);
+    setSavedSearchChanges(null);
+    setPendingSavedSearch(null);
   };
   const catalogFilters = {
     category: screen.selectedCategory,
@@ -207,12 +225,37 @@ function SearchContent({
     );
   const saveCurrentSearch = () => {
     if (!query.trim()) return;
-    void savedSearches.save({
-      query,
-      filters: grouped.filters,
-      displayCurrency: grouped.home.displayCurrency || "USD",
-      catalog: catalogFilters,
-    });
+    const savedId = currentSavedSearch?.id;
+    void savedSearches
+      .save({
+        query,
+        filters: grouped.filters,
+        displayCurrency: grouped.home.displayCurrency || "USD",
+        catalog: catalogFilters,
+      })
+      .then(() => {
+        if (!savedId) return;
+        setSavedSearchChanges(null);
+        setPendingSavedSearch(null);
+        return saveSavedSearchSnapshot(
+          snapshotSearchResults(
+            grouped.groups,
+            {
+              home: grouped.home,
+              budget: grouped.budget,
+              costs: grouped.costs,
+              code: grouped.code,
+            },
+            savedId,
+          ),
+        );
+      })
+      .catch(() => {});
+  };
+  const removeSaved = (id: string) => {
+    void savedSearches.remove(id);
+    void removeSavedSearchSnapshot(id);
+    if (savedSearchChanges?.savedSearchId === id) setSavedSearchChanges(null);
   };
   const applySavedSearch = (saved: SavedSearch) => {
     lastQuery.current = saved.query;
@@ -233,7 +276,54 @@ function SearchContent({
         })
         .catch(() => {});
     }
+    void Promise.resolve()
+      .then(() => getSavedSearchSnapshot(saved.id))
+      .catch(() => null)
+      .then((baseline) =>
+        setPendingSavedSearch({
+          savedSearchId: saved.id,
+          query: saved.query,
+          baseline: baseline ?? null,
+        }),
+      );
   };
+  useEffect(() => {
+    if (
+      !pendingSavedSearch ||
+      !submitted ||
+      query !== pendingSavedSearch.query ||
+      grouped.loading
+    )
+      return;
+    const snapshot = snapshotSearchResults(
+      grouped.groups,
+      {
+        home: grouped.home,
+        budget: grouped.budget,
+        costs: grouped.costs,
+        code: grouped.code,
+      },
+      pendingSavedSearch.savedSearchId,
+    );
+    const summary = pendingSavedSearch.baseline
+      ? compareSearchSnapshots(pendingSavedSearch.baseline, snapshot)
+      : null;
+    void saveSavedSearchSnapshot(snapshot).catch(() => {});
+    queueMicrotask(() => {
+      setSavedSearchChanges(summary);
+      setPendingSavedSearch(null);
+    });
+  }, [
+    pendingSavedSearch,
+    submitted,
+    query,
+    grouped.loading,
+    grouped.groups,
+    grouped.home,
+    grouped.budget,
+    grouped.costs,
+    grouped.code,
+  ]);
 
   const browse = mode === "discover" && !query.trim();
   const single = sortedResults.length === 1;
@@ -389,10 +479,11 @@ function SearchContent({
                   browse={browse}
                   savedSearches={savedSearches.savedSearches}
                   savedSearchMessage={savedSearches.message}
+                  savedSearchChanges={savedSearchChanges}
                   isSearchSaved={isCurrentSaved}
                   onSaveSearch={saveCurrentSearch}
                   onApplySavedSearch={applySavedSearch}
-                  onRemoveSavedSearch={(id) => void savedSearches.remove(id)}
+                  onRemoveSavedSearch={removeSaved}
                   onSelectRecent={(value) => {
                     lastQuery.current = value;
                     changeQuery(value);

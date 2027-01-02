@@ -35,6 +35,13 @@ import {
   type ComparisonItem,
 } from "../product-comparison";
 import {
+  parseSavedSearchSnapshots,
+  removeSnapshot,
+  SAVED_SEARCH_SNAPSHOTS_KEY,
+  storeSnapshot,
+  type SavedSearchSnapshot,
+} from "../saved-search-snapshots";
+import {
   addRecentVehicleSearch as addRecentVehicleEntry,
   addVehicle,
   parseRecentVehicleSearches,
@@ -243,6 +250,38 @@ export function createStorage(
       return [] as ComparisonItem[];
     });
   }
+  async function readSnapshots() {
+    try {
+      return parseSavedSearchSnapshots(
+        await ctx.adapter.getItem(STORAGE_KEYS.SAVED_SEARCH_SNAPSHOTS),
+      );
+    } catch {
+      return {};
+    }
+  }
+  async function getSavedSearchSnapshot(id: string) {
+    const snapshots = await readSnapshots();
+    return snapshots[id] ?? null;
+  }
+  function saveSavedSearchSnapshot(snapshot: SavedSearchSnapshot) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_SEARCH_SNAPSHOTS, async () => {
+      const updated = storeSnapshot(await readSnapshots(), snapshot);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_SEARCH_SNAPSHOTS,
+        JSON.stringify(updated),
+      );
+      return snapshot;
+    });
+  }
+  function removeSavedSearchSnapshot(id: string) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_SEARCH_SNAPSHOTS, async () => {
+      const updated = removeSnapshot(await readSnapshots(), id);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_SEARCH_SNAPSHOTS,
+        JSON.stringify(updated),
+      );
+    });
+  }
   function recordRecentProduct(id: string) {
     return ctx.enqueue(historyKey, async () => {
       if (!id) return;
@@ -297,6 +336,7 @@ export function createStorage(
         RECENT_VEHICLE_SEARCHES_KEY,
         SAVED_SEARCHES_KEY,
         COMPARISON_ITEMS_KEY,
+        SAVED_SEARCH_SNAPSHOTS_KEY,
         // Legacy error-boundary breadcrumbs: older builds wrote these (never
         // read) and they embed user data, so keep removing pre-existing copies.
         "last_error",
@@ -450,6 +490,9 @@ export function createStorage(
     addComparisonItem,
     removeComparisonItem,
     clearComparisonItems,
+    getSavedSearchSnapshot,
+    saveSavedSearchSnapshot,
+    removeSavedSearchSnapshot,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -539,6 +582,9 @@ export const {
   addComparisonItem,
   removeComparisonItem,
   clearComparisonItems,
+  getSavedSearchSnapshot,
+  saveSavedSearchSnapshot,
+  removeSavedSearchSnapshot,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStoreAction } from "@/components/search/use-store-action";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { storage } from "../storage";
@@ -11,6 +11,13 @@ import {
   type SavedSearch,
 } from "../../../lib/saved-searches";
 import { SavedSearches } from "../components/search/SavedSearches";
+import { SavedSearchChanges } from "../components/search/SavedSearchChanges";
+import {
+  compareSearchSnapshots,
+  snapshotSearchResults,
+  type SavedSearchChangeSummary,
+  type SavedSearchSnapshot,
+} from "../../../lib/saved-search-snapshots";
 import { UsedParts } from "../components/search/UsedParts";
 import { Tools, desktopSearch } from "../components/search/ProductGroup";
 import { useGroupedSearch } from "../../../hooks/use-grouped-search";
@@ -74,10 +81,6 @@ function SearchPage({ params }: { params: URLSearchParams }) {
       }
     | undefined
   >(initialQuery ? { query: initialQuery } : undefined);
-  const changeQuery = (value: string) => {
-    submit(undefined);
-    search.setQuery(value);
-  };
   const submitted = submission?.query === search.query;
   const grouped = useGroupedSearch(
     search.query,
@@ -91,6 +94,19 @@ function SearchPage({ params }: { params: URLSearchParams }) {
   const intent = grouped.intent;
   const savedSearches = useSavedSearches(savedSearchStore);
   const comparison = useComparisonItems(comparisonStore);
+  const [pendingSavedSearch, setPendingSavedSearch] = useState<{
+    savedSearchId: string;
+    query: string;
+    baseline: SavedSearchSnapshot | null;
+  } | null>(null);
+  const [savedSearchChanges, setSavedSearchChanges] =
+    useState<SavedSearchChangeSummary | null>(null);
+  const changeQuery = (value: string) => {
+    submit(undefined);
+    search.setQuery(value);
+    setSavedSearchChanges(null);
+    setPendingSavedSearch(null);
+  };
   const catalogFilters = {
     category: search.selectedCategory,
     brand: search.selectedBrand,
@@ -110,12 +126,37 @@ function SearchPage({ params }: { params: URLSearchParams }) {
     );
   const saveCurrentSearch = () => {
     if (!search.query.trim()) return;
-    void savedSearches.save({
-      query: search.query,
-      filters: grouped.filters,
-      displayCurrency: grouped.home.displayCurrency || "USD",
-      catalog: catalogFilters,
-    });
+    const savedId = currentSavedSearch?.id;
+    void savedSearches
+      .save({
+        query: search.query,
+        filters: grouped.filters,
+        displayCurrency: grouped.home.displayCurrency || "USD",
+        catalog: catalogFilters,
+      })
+      .then(() => {
+        if (!savedId) return;
+        setSavedSearchChanges(null);
+        setPendingSavedSearch(null);
+        return storage.saveSavedSearchSnapshot(
+          snapshotSearchResults(
+            grouped.groups,
+            {
+              home: grouped.home,
+              budget: grouped.budget,
+              costs: grouped.costs,
+              code: grouped.code,
+            },
+            savedId,
+          ),
+        );
+      })
+      .catch(() => {});
+  };
+  const removeSaved = (id: string) => {
+    void savedSearches.remove(id);
+    void storage.removeSavedSearchSnapshot(id).catch(() => {});
+    if (savedSearchChanges?.savedSearchId === id) setSavedSearchChanges(null);
   };
   const applySavedSearch = (saved: SavedSearch) => {
     lastQuery.current = saved.query;
@@ -136,7 +177,54 @@ function SearchPage({ params }: { params: URLSearchParams }) {
         })
         .catch(() => {});
     }
+    void Promise.resolve()
+      .then(() => storage.getSavedSearchSnapshot(saved.id))
+      .catch(() => null)
+      .then((baseline) =>
+        setPendingSavedSearch({
+          savedSearchId: saved.id,
+          query: saved.query,
+          baseline: baseline ?? null,
+        }),
+      );
   };
+  useEffect(() => {
+    if (
+      !pendingSavedSearch ||
+      !submitted ||
+      search.query !== pendingSavedSearch.query ||
+      grouped.loading
+    )
+      return;
+    const snapshot = snapshotSearchResults(
+      grouped.groups,
+      {
+        home: grouped.home,
+        budget: grouped.budget,
+        costs: grouped.costs,
+        code: grouped.code,
+      },
+      pendingSavedSearch.savedSearchId,
+    );
+    const summary = pendingSavedSearch.baseline
+      ? compareSearchSnapshots(pendingSavedSearch.baseline, snapshot)
+      : null;
+    void storage.saveSavedSearchSnapshot(snapshot).catch(() => {});
+    queueMicrotask(() => {
+      setSavedSearchChanges(summary);
+      setPendingSavedSearch(null);
+    });
+  }, [
+    pendingSavedSearch,
+    submitted,
+    search.query,
+    grouped.loading,
+    grouped.groups,
+    grouped.home,
+    grouped.budget,
+    grouped.costs,
+    grouped.code,
+  ]);
   const resultProps = {
     trackedIds: search.trackedIds,
     pendingTags: search.pendingTags,
@@ -220,8 +308,9 @@ function SearchPage({ params }: { params: URLSearchParams }) {
             searches={savedSearches.savedSearches}
             message={savedSearches.message}
             onSelect={applySavedSearch}
-            onRemove={(id) => void savedSearches.remove(id)}
+            onRemove={removeSaved}
           />
+          <SavedSearchChanges summary={savedSearchChanges} />
           {(comparison.message || comparison.items.length > 0) && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               {comparison.items.length > 0 && (

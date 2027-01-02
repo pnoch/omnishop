@@ -45,12 +45,14 @@ export default function PrivacyPolicyScreen() {
 
         <Section colors={colors} title="What we store">
           Your watchlist, price alerts, back-order reminders, restock watches,
-          app settings, recent searches, saved searches, comparison items and
-          recently viewed product IDs are stored locally on your device. If you
-          create an account, your watchlist, alerts, reminders and settings
-          also sync to our server so they are available on your other devices.
-          Recent searches, saved searches, comparison items and recently viewed
-          products stay local, are separated by account, and are never synced.
+          app settings, recent searches, saved searches, saved-search result
+          baselines, comparison items and recently viewed product IDs are
+          stored locally on your device. If you create an account, your
+          watchlist, alerts, reminders and settings also sync to our server so
+          they are available on your other devices. Recent searches, saved
+          searches, their result baselines, comparison items and recently
+          viewed products stay local, are separated by account, and are never
+          synced.
         </Section>
 
         <Section colors={colors} title="Account data">

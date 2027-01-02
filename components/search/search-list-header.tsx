@@ -13,8 +13,10 @@ import { ShoppingPreferences } from "./search-header";
 import { SearchTools } from "./product-group";
 import { ExtendedSearchFilters } from "./extended-search-filters";
 import { SavedSearches } from "./saved-searches";
+import { SavedSearchChanges } from "./saved-search-changes";
 import { useComparisonOptional } from "@/components/compare/comparison-context";
 import type { SavedSearch } from "@/lib/saved-searches";
+import type { SavedSearchChangeSummary } from "@/lib/saved-search-snapshots";
 
 function Chip({
   label,
@@ -79,6 +81,7 @@ export function SearchListHeader({
   edit,
   savedSearches = [],
   savedSearchMessage,
+  savedSearchChanges,
   isSearchSaved = false,
   onSaveSearch,
   onApplySavedSearch,
@@ -95,6 +98,7 @@ export function SearchListHeader({
   edit: () => void;
   savedSearches?: SavedSearch[];
   savedSearchMessage?: string;
+  savedSearchChanges?: SavedSearchChangeSummary | null;
   isSearchSaved?: boolean;
   onSaveSearch?: () => void;
   onApplySavedSearch?: (search: SavedSearch) => void;
@@ -312,6 +316,7 @@ export function SearchListHeader({
         onSelect={onApplySavedSearch ?? (() => {})}
         onRemove={onRemoveSavedSearch ?? (() => {})}
       />
+      <SavedSearchChanges summary={savedSearchChanges ?? null} />
       {comparison?.message ? (
         <Text
           accessibilityLiveRegion="polite"
