@@ -2,9 +2,19 @@ import { act, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest";
 import { UsedParts } from "../src/components/search/UsedParts";
 import type { EbaySearchResult } from "../../shared/ebay-search";
-const { add, query, rrrQuery, savedVehicles, settings } = vi.hoisted(() => ({
-  savedVehicles: { list: [] as { id: string; year: string; make: string; model: string }[] },
-  settings: { displayCurrency: "USD", shipToCountry: undefined as string | undefined },
+const { add, query, rrrQuery, savedVehicles, recentVehicles, settings } =
+  vi.hoisted(() => ({
+    savedVehicles: { list: [] as { id: string; year: string; make: string; model: string }[] },
+    recentVehicles: {
+      list: [] as {
+        id: string;
+        year: string;
+        make: string;
+        model: string;
+        partName: string;
+      }[],
+    },
+    settings: { displayCurrency: "USD", shipToCountry: undefined as string | undefined },
   add: vi.fn(async () => true),
   query: vi.fn(async (): Promise<EbaySearchResult> => ({
     kind: "results",
@@ -54,6 +64,31 @@ vi.mock("../src/storage", () => ({
   storage: {
     addToWatchlist: add,
     getSettings: async () => settings,
+    getRecentVehicleSearches: async () => recentVehicles.list,
+    recordRecentVehicleSearch: async (values: {
+      Year?: string;
+      Make?: string;
+      Model?: string;
+      "Part name"?: string;
+    }) => {
+      const year = values.Year?.trim() ?? "";
+      const make = values.Make?.trim() ?? "";
+      const model = values.Model?.trim() ?? "";
+      const partName = values["Part name"]?.trim() ?? "";
+      if (!year || !make || !model || !partName) return recentVehicles.list;
+      const id = `${year}|${make.toLowerCase()}|${model.toLowerCase()}|${partName.toLowerCase()}`;
+      recentVehicles.list = [
+        { id, year, make, model, partName },
+        ...recentVehicles.list.filter((entry) => entry.id !== id),
+      ].slice(0, 4);
+      return recentVehicles.list;
+    },
+    removeRecentVehicleSearch: async (id: string) => {
+      recentVehicles.list = recentVehicles.list.filter(
+        (entry) => entry.id !== id,
+      );
+      return recentVehicles.list;
+    },
     getSavedVehicles: async () => savedVehicles.list,
     addSavedVehicle: async (values: {
       Year?: string;
@@ -84,6 +119,7 @@ vi.mock("../src/lib/trpc", () => ({
 beforeEach(() => {
   settings.displayCurrency = "USD";
   settings.shipToCountry = undefined;
+  recentVehicles.list = [];
 });
 it("reviews a used OEM offer before adding the manual listing", async () => {
   render(<UsedParts onAdded={() => {}} />);
@@ -157,6 +193,53 @@ it("saves a vehicle, reuses it for another part and removes it", async () => {
   await waitFor(() =>
     expect(
       screen.queryByLabelText("Use saved vehicle 2018 Ford Focus"),
+    ).toBeNull(),
+  );
+});
+
+it("remembers a recent vehicle search and resumes all fields in one tap", async () => {
+  const submit = vi.fn();
+  render(<UsedParts onSubmit={submit} onAdded={() => {}} />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  fireEvent.click(screen.getByText("By vehicle"));
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2018" } });
+  fireEvent.change(screen.getByLabelText("Make"), { target: { value: "Ford" } });
+  fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Focus" } });
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "headlight" },
+  });
+  fireEvent.click(screen.getByText("Search used parts"));
+  expect(submit).toHaveBeenCalledWith("2018 Ford Focus headlight", {
+    mode: "vehicle",
+    values: {
+      Year: "2018",
+      Make: "Ford",
+      Model: "Focus",
+      "Part name": "headlight",
+    },
+  });
+  const chip = await screen.findByLabelText(
+    "Use recent search 2018 Ford Focus · headlight",
+  );
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "windscreen" },
+  });
+  fireEvent.click(chip);
+  expect((screen.getByLabelText("Year") as HTMLInputElement).value).toBe("2018");
+  expect((screen.getByLabelText("Make") as HTMLInputElement).value).toBe("Ford");
+  expect((screen.getByLabelText("Model") as HTMLInputElement).value).toBe("Focus");
+  expect((screen.getByLabelText("Part name") as HTMLInputElement).value).toBe(
+    "headlight",
+  );
+  fireEvent.click(
+    screen.getByLabelText("Remove recent search 2018 Ford Focus · headlight"),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByLabelText("Use recent search 2018 Ford Focus · headlight"),
     ).toBeNull(),
   );
 });

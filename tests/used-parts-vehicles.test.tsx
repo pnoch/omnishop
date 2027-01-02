@@ -5,9 +5,39 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   list: [] as { id: string; year: string; make: string; model: string }[],
+  recent: [] as {
+    id: string;
+    year: string;
+    make: string;
+    model: string;
+    partName: string;
+  }[],
 }));
 
 vi.mock("@/lib/storage", () => ({
+  getRecentVehicleSearches: async () => state.recent,
+  recordRecentVehicleSearch: async (values: {
+    Year?: string;
+    Make?: string;
+    Model?: string;
+    "Part name"?: string;
+  }) => {
+    const year = values.Year?.trim() ?? "";
+    const make = values.Make?.trim() ?? "";
+    const model = values.Model?.trim() ?? "";
+    const partName = values["Part name"]?.trim() ?? "";
+    if (!year || !make || !model || !partName) return state.recent;
+    const id = `${year}|${make.toLowerCase()}|${model.toLowerCase()}|${partName.toLowerCase()}`;
+    state.recent = [
+      { id, year, make, model, partName },
+      ...state.recent.filter((entry) => entry.id !== id),
+    ].slice(0, 4);
+    return state.recent;
+  },
+  removeRecentVehicleSearch: async (id: string) => {
+    state.recent = state.recent.filter((entry) => entry.id !== id);
+    return state.recent;
+  },
   getSavedVehicles: async () => state.list,
   addSavedVehicle: async (values: {
     Year?: string;
@@ -101,6 +131,7 @@ import { UsedPartsSearch } from "../components/search/used-parts-search";
 afterEach(() => {
   cleanup();
   state.list = [];
+  state.recent = [];
 });
 
 it("saves a vehicle, reuses it for another part and removes it", async () => {
@@ -138,4 +169,55 @@ it("saves a vehicle, reuses it for another part and removes it", async () => {
     ).toBeNull(),
   );
   expect(screen.getByText("2018 Ford Focus removed")).toBeTruthy();
+});
+
+it("remembers a recent vehicle search and resumes all fields in one tap", async () => {
+  const submit = vi.fn();
+  render(
+    <UsedPartsSearch
+      onSubmit={submit}
+      onTrack={() => {}}
+      onTrackRrr={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByLabelText("By vehicle"));
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2018" } });
+  fireEvent.change(screen.getByLabelText("Make"), { target: { value: "Ford" } });
+  fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Focus" } });
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "headlight" },
+  });
+  fireEvent.click(screen.getByLabelText("Search used parts"));
+  expect(submit).toHaveBeenCalledWith("2018 Ford Focus headlight", {
+    mode: "vehicle",
+    values: {
+      Year: "2018",
+      Make: "Ford",
+      Model: "Focus",
+      "Part name": "headlight",
+    },
+  });
+  const chip = await screen.findByLabelText(
+    "Use recent search 2018 Ford Focus · headlight",
+  );
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "windscreen" },
+  });
+  fireEvent.click(chip);
+  expect((screen.getByLabelText("Year") as HTMLInputElement).value).toBe("2018");
+  expect((screen.getByLabelText("Make") as HTMLInputElement).value).toBe("Ford");
+  expect((screen.getByLabelText("Model") as HTMLInputElement).value).toBe("Focus");
+  expect((screen.getByLabelText("Part name") as HTMLInputElement).value).toBe(
+    "headlight",
+  );
+  expect(screen.getByText("Using 2018 Ford Focus · headlight")).toBeTruthy();
+  fireEvent.click(
+    screen.getByLabelText("Remove recent search 2018 Ford Focus · headlight"),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByLabelText("Use recent search 2018 Ford Focus · headlight"),
+    ).toBeNull(),
+  );
 });

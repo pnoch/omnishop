@@ -13,19 +13,28 @@ export function describesEradAssembly(title: string) {
 }
 const partAliasGroups = [
   ["headlight", "headlamp", "head light", "head lamp"],
-  ["taillight", "tail light", "tail lamp", "rear lamp"],
+  ["taillight", "tail light", "tail lamp", "rear lamp", "rear light"],
   ["windscreen", "windshield"],
   ["wing mirror", "side mirror", "door mirror"],
+  ["front wing", "front fender"],
   ["bonnet", "hood"],
   ["boot lid", "trunk lid"],
+  ["boot floor", "trunk floor"],
   ["turn signal", "indicator", "blinker"],
   ["number plate", "license plate", "registration plate"],
   ["tyre", "tire"],
   ["starter motor", "starter"],
   ["a/c compressor", "ac compressor", "air conditioning compressor"],
+  ["a/c condenser", "ac condenser", "air conditioning condenser"],
   ["brake disc", "brake rotor"],
+  ["brake servo", "brake booster"],
   ["lambda sensor", "oxygen sensor", "o2 sensor"],
   ["timing belt", "cam belt"],
+  ["grille", "grill"],
+  ["sill panel", "rocker panel"],
+  ["driveshaft", "drive shaft"],
+  ["propshaft", "prop shaft"],
+  ["wheel bearing", "hub bearing"],
 ] as const;
 
 function escapePhrase(phrase: string) {

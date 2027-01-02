@@ -30,8 +30,10 @@ import { externalLinkHandler } from "../../lib/open-external";
 import { createTRPCClient } from "../../lib/trpc";
 import { storage } from "../../storage";
 import {
+  recentVehicleSearchLabel,
   savedVehicleLabel,
   vehicleFromValues,
+  type RecentVehicleSearch,
   type SavedVehicle,
 } from "../../../../lib/saved-vehicles";
 
@@ -63,6 +65,9 @@ export function UsedParts({
   const [lowest, setLowest] = useState(false);
   const [message, setMessage] = useState("");
   const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
+  const [recentVehicles, setRecentVehicles] = useState<RecentVehicleSearch[]>(
+    [],
+  );
   const [vehicleMessage, setVehicleMessage] = useState("");
   const [displayCurrency, setDisplayCurrency] = useState("USD");
   const [shipToCountry, setShipToCountry] = useState<string | undefined>();
@@ -86,6 +91,12 @@ export function UsedParts({
         setShipToCountry(settings.shipToCountry);
       })
       .catch(() => {});
+    void Promise.resolve()
+      .then(() => storage.getRecentVehicleSearches?.())
+      .then((saved) => {
+        if (active && Array.isArray(saved)) setRecentVehicles(saved);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -105,6 +116,14 @@ export function UsedParts({
     reset();
     setSubmitted(true);
     if (!query || busy) return;
+    if (mode === "vehicle") {
+      void Promise.resolve()
+        .then(() => storage.recordRecentVehicleSearch?.(values))
+        .then((saved) => {
+          if (Array.isArray(saved)) setRecentVehicles(saved);
+        })
+        .catch(() => {});
+    }
     if(onSubmit)return onSubmit(query,{mode,values});
     setBusy(true);
     const client = createTRPCClient();
@@ -246,6 +265,57 @@ export function UsedParts({
                           setVehicles(saved);
                           setVehicleMessage(`${label} removed`);
                         });
+                      }}
+                    >
+                      ×
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {mode === "vehicle" && recentVehicles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 basis-full">
+              <span>Recent vehicle searches</span>
+              {recentVehicles.map((recent) => {
+                const label = recentVehicleSearchLabel(recent);
+                return (
+                  <span
+                    key={recent.id}
+                    className="inline-flex items-center border rounded-lg"
+                  >
+                    <button
+                      type="button"
+                      className="px-2 py-1 underline"
+                      aria-label={`Use recent search ${label}`}
+                      onClick={() => {
+                        reset();
+                        setValues({
+                          ...values,
+                          Year: recent.year,
+                          Make: recent.make,
+                          Model: recent.model,
+                          "Part name": recent.partName,
+                        });
+                        setVehicleMessage(`Using ${label}`);
+                      }}
+                    >
+                      {label}
+                    </button>
+                    <button
+                      type="button"
+                      className="px-2 py-1"
+                      aria-label={`Remove recent search ${label}`}
+                      onClick={() => {
+                        void Promise.resolve()
+                          .then(() =>
+                            storage.removeRecentVehicleSearch?.(recent.id),
+                          )
+                          .then((saved) => {
+                            if (Array.isArray(saved)) setRecentVehicles(saved);
+                            setVehicleMessage(`${label} removed`);
+                          })
+                          .catch(() => {});
                       }}
                     >
                       ×

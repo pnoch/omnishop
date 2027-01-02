@@ -19,12 +19,19 @@ import { createDigestFxStorage } from "./digest-fx";
 import { createFxHistoryStorage } from "./fx-history";
 import { RECENT_SEARCHES_KEY } from "../recent-searches";
 import {
+  addRecentVehicleSearch as addRecentVehicleEntry,
   addVehicle,
+  parseRecentVehicleSearches,
   parseSavedVehicles,
+  RECENT_VEHICLE_SEARCHES_KEY,
+  removeRecentVehicleSearch as removeRecentVehicleEntry,
   removeVehicle,
   SAVED_VEHICLES_KEY,
   vehicleFromValues,
+  vehicleSearchFromValues,
+  type RecentVehicleSearch,
   type SavedVehicle,
+  type VehicleSearchValues,
   type VehicleValues,
 } from "../saved-vehicles";
 import { createSyncMetaStorage } from "./sync-meta";
@@ -118,6 +125,41 @@ export function createStorage(
       return updated;
     });
   }
+  async function getRecentVehicleSearches(): Promise<RecentVehicleSearch[]> {
+    try {
+      return parseRecentVehicleSearches(
+        await ctx.adapter.getItem(STORAGE_KEYS.RECENT_VEHICLE_SEARCHES),
+      );
+    } catch {
+      return [];
+    }
+  }
+  function recordRecentVehicleSearch(values: VehicleSearchValues) {
+    return ctx.enqueue(STORAGE_KEYS.RECENT_VEHICLE_SEARCHES, async () => {
+      const entry = vehicleSearchFromValues(values);
+      const current = await getRecentVehicleSearches();
+      if (!entry) return current;
+      const updated = addRecentVehicleEntry(current, entry);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.RECENT_VEHICLE_SEARCHES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
+  function removeRecentVehicleSearch(id: string) {
+    return ctx.enqueue(STORAGE_KEYS.RECENT_VEHICLE_SEARCHES, async () => {
+      const updated = removeRecentVehicleEntry(
+        await getRecentVehicleSearches(),
+        id,
+      );
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.RECENT_VEHICLE_SEARCHES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
   function recordRecentProduct(id: string) {
     return ctx.enqueue(historyKey, async () => {
       if (!id) return;
@@ -169,6 +211,7 @@ export function createStorage(
         // the next account on the device still saw the previous one's queries.
         RECENT_SEARCHES_KEY,
         SAVED_VEHICLES_KEY,
+        RECENT_VEHICLE_SEARCHES_KEY,
         // Legacy error-boundary breadcrumbs: older builds wrote these (never
         // read) and they embed user data, so keep removing pre-existing copies.
         "last_error",
@@ -312,6 +355,9 @@ export function createStorage(
     getSavedVehicles,
     addSavedVehicle,
     removeSavedVehicle,
+    getRecentVehicleSearches,
+    recordRecentVehicleSearch,
+    removeRecentVehicleSearch,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -391,6 +437,9 @@ export const {
   getSavedVehicles,
   addSavedVehicle,
   removeSavedVehicle,
+  getRecentVehicleSearches,
+  recordRecentVehicleSearch,
+  removeRecentVehicleSearch,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

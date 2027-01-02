@@ -30,6 +30,21 @@ it("expands common vehicle part names while preserving qualifiers and makes", ()
   expect(alternatePartsQueries("2020 Land Rover Defender bonnet")).toContain(
     "2020 Land Rover Defender hood",
   );
+  expect(
+    alternatePartsQueries("2018 Ford Focus front wing"),
+  ).toContain("2018 Ford Focus front fender");
+  expect(alternatePartsQueries("2019 BMW 320i grille")).toContain(
+    "2019 BMW 320i grill",
+  );
+  expect(alternatePartsQueries("2019 BMW 320i drive shaft")).toContain(
+    "2019 BMW 320i driveshaft",
+  );
+  expect(alternatePartsQueries("2019 Ford Fiesta wheel bearing")).toContain(
+    "2019 Ford Fiesta hub bearing",
+  );
+  expect(
+    alternatePartsQueries("2020 Toyota Corolla rear light"),
+  ).toContain("2020 Toyota Corolla taillight");
   expect(alternatePartsQueries("headlight")).toEqual([]);
   expect(alternatePartsQueries("2018 Ford Focus 81150-06B60")).toEqual([]);
 });

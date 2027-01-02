@@ -12,12 +12,17 @@ import { useColors } from "@/hooks/use-colors";
 import { openListingUrl } from "@/lib/listing-utils";
 import {
   addSavedVehicle,
+  getRecentVehicleSearches,
   getSavedVehicles,
+  recordRecentVehicleSearch,
+  removeRecentVehicleSearch,
   removeSavedVehicle,
 } from "@/lib/storage";
 import {
+  recentVehicleSearchLabel,
   savedVehicleLabel,
   vehicleFromValues,
+  type RecentVehicleSearch,
   type SavedVehicle,
 } from "@/lib/saved-vehicles";
 import {
@@ -49,6 +54,9 @@ export function UsedPartsSearch({
   );
   const [submitted, setSubmitted] = useState(!!initial&&!onSubmit);
   const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
+  const [recentVehicles, setRecentVehicles] = useState<RecentVehicleSearch[]>(
+    [],
+  );
   const [vehicleMessage, setVehicleMessage] = useState("");
   useEffect(() => {
     let active = true;
@@ -56,6 +64,12 @@ export function UsedPartsSearch({
       .then(() => getSavedVehicles())
       .then((saved) => {
         if (active && Array.isArray(saved)) setVehicles(saved);
+      })
+      .catch(() => {});
+    void Promise.resolve()
+      .then(() => getRecentVehicleSearches())
+      .then((saved) => {
+        if (active && Array.isArray(saved)) setRecentVehicles(saved);
       })
       .catch(() => {});
     return () => {
@@ -67,6 +81,14 @@ export function UsedPartsSearch({
   const { query, error } = partQuery(mode, values);
   const submit = () => {
     Keyboard.dismiss();
+    if (query && mode === "vehicle") {
+      void Promise.resolve()
+        .then(() => recordRecentVehicleSearch(values))
+        .then((saved) => {
+          if (Array.isArray(saved)) setRecentVehicles(saved);
+        })
+        .catch(() => {});
+    }
     if(query&&onSubmit)return onSubmit(query,{mode,values});
     setSubmitted(true);
   };
@@ -179,6 +201,82 @@ export function UsedPartsSearch({
                               setVehicles(saved);
                               setVehicleMessage(`${label} removed`);
                             });
+                          }}
+                          style={{
+                            minWidth: 44,
+                            minHeight: 44,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Text style={{ color: c.muted, fontSize: 18 }}>×</Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+            {mode === "vehicle" && recentVehicles.length > 0 && (
+              <View style={{ gap: 6 }}>
+                <Text style={{ color: c.foreground }}>
+                  Recent vehicle searches
+                </Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {recentVehicles.map((recent) => {
+                    const label = recentVehicleSearchLabel(recent);
+                    return (
+                      <View
+                        key={recent.id}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          maxWidth: "100%",
+                          borderWidth: 1,
+                          borderColor: c.border,
+                          borderRadius: 12,
+                          backgroundColor: c.surface,
+                        }}
+                      >
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Use recent search ${label}`}
+                          onPress={() => {
+                            setValues({
+                              ...values,
+                              Year: recent.year,
+                              Make: recent.make,
+                              Model: recent.model,
+                              "Part name": recent.partName,
+                            });
+                            setSubmitted(false);
+                            setVehicleMessage(`Using ${label}`);
+                          }}
+                          style={{
+                            minHeight: 44,
+                            justifyContent: "center",
+                            paddingLeft: 12,
+                            paddingRight: 6,
+                            flexShrink: 1,
+                          }}
+                        >
+                          <Text
+                            style={{ color: c.primaryText, fontWeight: "600" }}
+                          >
+                            {label}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove recent search ${label}`}
+                          onPress={() => {
+                            void Promise.resolve()
+                              .then(() => removeRecentVehicleSearch(recent.id))
+                              .then((saved) => {
+                                setRecentVehicles(saved);
+                                setVehicleMessage(`${label} removed`);
+                              })
+                              .catch(() => {});
                           }}
                           style={{
                             minWidth: 44,

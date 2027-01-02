@@ -97,10 +97,10 @@ export default function PrivacyPolicyScreen() {
           photos. When you use used-parts search or open eBay or RRR results,
           your search query, OEM number or vehicle details are sent to eBay or
           RRR to return listings. For eBay shipping estimates, your chosen
-          delivery country is also sent to eBay. Vehicles you save are kept on
-          your device and are only sent when you choose to search with them.
-          Leave contact details and vehicle identification numbers out of
-          search text.
+          delivery country is also sent to eBay. Vehicles you save and recent
+          vehicle searches are kept on your device and are only sent when you
+          choose to search with them. Leave contact details and vehicle
+          identification numbers out of search text.
         </Section>
 
         <Section colors={colors} title="Web discovery">
