@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WebDiscoveryPanel } from './WebDiscovery';
 import type { PartsIntent } from "@shared/shopping-query";
 import { convertPrice, formatPrice } from "@shared/currency";
@@ -28,6 +28,11 @@ import { buildMarketplaceProduct } from "../../../../lib/marketplace";
 import { externalLinkHandler } from "../../lib/open-external";
 import { createTRPCClient } from "../../lib/trpc";
 import { storage } from "../../storage";
+import {
+  savedVehicleLabel,
+  vehicleFromValues,
+  type SavedVehicle,
+} from "../../../../lib/saved-vehicles";
 
 const field = "block w-full min-w-0 border rounded-lg p-2 bg-transparent";
 const button = "border rounded-lg px-3 py-2 font-medium disabled:opacity-50";
@@ -56,7 +61,24 @@ export function UsedParts({
   const [sort, setSort] = useState(false);
   const [lowest, setLowest] = useState(false);
   const [message, setMessage] = useState("");
+  const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
+  const [vehicleMessage, setVehicleMessage] = useState("");
   const { query, error } = partQuery(mode, values);
+  const vehicleDraft = vehicleFromValues(values);
+  const vehicleSaved =
+    !!vehicleDraft && vehicles.some((v) => v.id === vehicleDraft.id);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve()
+      .then(() => storage.getSavedVehicles())
+      .then((saved) => {
+        if (active && Array.isArray(saved)) setVehicles(saved);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const reset = () => {
     setSubmitted(false);
     setResult(undefined);
@@ -173,6 +195,51 @@ export function UsedParts({
               {key === "oem" ? "By part number" : "By vehicle"}
             </button>
           ))}
+          {mode === "vehicle" && vehicles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 basis-full">
+              <span>Saved vehicles</span>
+              {vehicles.map((vehicle) => {
+                const label = savedVehicleLabel(vehicle);
+                return (
+                  <span
+                    key={vehicle.id}
+                    className="inline-flex items-center border rounded-lg"
+                  >
+                    <button
+                      type="button"
+                      className="px-2 py-1 underline"
+                      aria-label={`Use saved vehicle ${label}`}
+                      onClick={() => {
+                        reset();
+                        setValues({
+                          ...values,
+                          Year: vehicle.year,
+                          Make: vehicle.make,
+                          Model: vehicle.model,
+                        });
+                        setVehicleMessage(`Using ${label}`);
+                      }}
+                    >
+                      {label}
+                    </button>
+                    <button
+                      type="button"
+                      className="px-2 py-1"
+                      aria-label={`Remove saved vehicle ${label}`}
+                      onClick={() => {
+                        void storage.removeSavedVehicle(vehicle.id).then((saved) => {
+                          setVehicles(saved);
+                          setVehicleMessage(`${label} removed`);
+                        });
+                      }}
+                    >
+                      ×
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
           {partFields[mode].map((key) => (
             <label key={key} className="flex-1 min-w-32">
               {key}
@@ -187,11 +254,33 @@ export function UsedParts({
               />
             </label>
           ))}
+          {mode === "vehicle" && vehicleDraft && !vehicleSaved && (
+            <button
+              className={button}
+              type="button"
+              aria-label="Save vehicle"
+              onClick={() => {
+                void storage
+                  .addSavedVehicle({
+                    Year: vehicleDraft.year,
+                    Make: vehicleDraft.make,
+                    Model: vehicleDraft.model,
+                  })
+                  .then((saved) => {
+                    setVehicles(saved);
+                    setVehicleMessage("Vehicle saved for quick reuse");
+                  });
+              }}
+            >
+              Save vehicle
+            </button>
+          )}
           <button className={button} type="submit">
             Search used parts
           </button>
         </fieldset>
       </form>
+      {vehicleMessage && <p role="status">{vehicleMessage}</p>}
       <p>
         Fitment unverified. Confirm the OEM number, trim, side and condition
         with the seller. Prices are updated manually.
@@ -244,8 +333,9 @@ export function UsedParts({
       {submitted && query && mode === "vehicle" && (
         <div className="space-y-1">
           <p>
-            RRR live search uses exact OEM part numbers. Open RRR to browse by
-            vehicle.
+            RRR live search accepts exact OEM part numbers. To browse by
+            vehicle, choose the year, make and model on RRR, then confirm
+            fitment with the dismantler.
           </p>
           <a
             className="block underline"

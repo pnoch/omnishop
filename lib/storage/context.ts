@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   BACKGROUND_TASK_INTERVAL: "background_task_interval",
   LAST_BACKGROUND_RUN: "last_background_run",
   LAST_SEEN_AT: "last_seen_at",
+  SAVED_VEHICLES: "saved_vehicles",
 };
 
 export type LocalCollection = Collection | "notifications";

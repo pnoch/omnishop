@@ -85,6 +85,16 @@ export function Tools({ s, edit }: { s: GroupedSearch; edit: () => void }) {
               {q === s.terms ? "Restore original eBay search" : `Try ${q}`}
             </button>
           ))}
+          {s.intent.mode === "vehicle" && (
+            <>
+              <p>
+                RRR live search accepts exact OEM part numbers. To browse by
+                vehicle, choose the year, make and model on RRR, then confirm
+                fitment with the dismantler.
+              </p>
+              <Link url="https://rrr.lt/en">Open RRR by vehicle</Link>
+            </>
+          )}
         </>
       )}
       {s.compare && <p>{s.comparisonMessage}</p>}

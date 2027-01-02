@@ -443,6 +443,10 @@ it("shows which query found a refurbished listing", async () => {
     ),
   ).toBeTruthy();
   expect(screen.getByText(/Seller refurbished/)).toBeTruthy();
+  expect(
+    screen.getByText(/RRR live search accepts exact OEM part numbers/),
+  ).toBeTruthy();
+  expect(screen.getAllByText("Open RRR by vehicle ↗").length).toBeGreaterThan(0);
 });
 it("groups OEM offers, retaining individual review actions and delivery charges", async () => {
   render(

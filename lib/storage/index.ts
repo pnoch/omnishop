@@ -18,6 +18,15 @@ import { clearSecureLlmKey } from "../llm-key-store";
 import { createDigestFxStorage } from "./digest-fx";
 import { createFxHistoryStorage } from "./fx-history";
 import { RECENT_SEARCHES_KEY } from "../recent-searches";
+import {
+  addVehicle,
+  parseSavedVehicles,
+  removeVehicle,
+  SAVED_VEHICLES_KEY,
+  vehicleFromValues,
+  type SavedVehicle,
+  type VehicleValues,
+} from "../saved-vehicles";
 import { createSyncMetaStorage } from "./sync-meta";
 import { createNotificationsStorage } from "./notifications";
 import {
@@ -77,6 +86,38 @@ export function createStorage(
   async function getRecentProductIds() {
     return recentIds((await opts?.recentProfile?.()) ?? "guest");
   }
+  async function getSavedVehicles(): Promise<SavedVehicle[]> {
+    try {
+      return parseSavedVehicles(
+        await ctx.adapter.getItem(STORAGE_KEYS.SAVED_VEHICLES),
+      );
+    } catch {
+      return [];
+    }
+  }
+  function addSavedVehicle(values: VehicleValues) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_VEHICLES, async () => {
+      const vehicle = vehicleFromValues(values);
+      const current = await getSavedVehicles();
+      if (!vehicle) return current;
+      const updated = addVehicle(current, vehicle);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_VEHICLES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
+  function removeSavedVehicle(id: string) {
+    return ctx.enqueue(STORAGE_KEYS.SAVED_VEHICLES, async () => {
+      const updated = removeVehicle(await getSavedVehicles(), id);
+      await ctx.adapter.setItem(
+        STORAGE_KEYS.SAVED_VEHICLES,
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  }
   function recordRecentProduct(id: string) {
     return ctx.enqueue(historyKey, async () => {
       if (!id) return;
@@ -127,6 +168,7 @@ export function createStorage(
         // Search terms are user activity like recently_viewed; leaving them meant
         // the next account on the device still saw the previous one's queries.
         RECENT_SEARCHES_KEY,
+        SAVED_VEHICLES_KEY,
         // Legacy error-boundary breadcrumbs: older builds wrote these (never
         // read) and they embed user data, so keep removing pre-existing copies.
         "last_error",
@@ -267,6 +309,9 @@ export function createStorage(
     ...watchlist,
     getRecentProductIds,
     recordRecentProduct,
+    getSavedVehicles,
+    addSavedVehicle,
+    removeSavedVehicle,
     ...alertsStorage,
     ...remindersStorage,
     ...criterionWatchesStorage,
@@ -343,6 +388,9 @@ export const defaultStorage = createStorage(getDefaultAdapter(), {
 export const {
   getRecentProductIds,
   recordRecentProduct,
+  getSavedVehicles,
+  addSavedVehicle,
+  removeSavedVehicle,
   getWatchlist,
   saveWatchlist,
   updateWatchlist,

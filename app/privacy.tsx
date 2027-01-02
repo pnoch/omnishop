@@ -96,8 +96,9 @@ export default function PrivacyPolicyScreen() {
           product page and variant identity are used to check price, stock and
           photos. When you use used-parts search or open eBay or RRR results,
           your search query, OEM number or vehicle details are sent to eBay or
-          RRR to return listings. Leave contact details and vehicle
-          identification numbers out of search text.
+          RRR to return listings. Vehicles you save are kept on your device
+          and are only sent when you choose to search with them. Leave contact
+          details and vehicle identification numbers out of search text.
         </Section>
 
         <Section colors={colors} title="Web discovery">

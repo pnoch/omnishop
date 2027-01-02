@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PartsIntent } from "@shared/shopping-query";
 import {
   Keyboard,
@@ -10,6 +10,16 @@ import {
 } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { openListingUrl } from "@/lib/listing-utils";
+import {
+  addSavedVehicle,
+  getSavedVehicles,
+  removeSavedVehicle,
+} from "@/lib/storage";
+import {
+  savedVehicleLabel,
+  vehicleFromValues,
+  type SavedVehicle,
+} from "@/lib/saved-vehicles";
 import {
   partFields,
   partQuery,
@@ -38,6 +48,22 @@ export function UsedPartsSearch({
     initial?.values ?? {},
   );
   const [submitted, setSubmitted] = useState(!!initial&&!onSubmit);
+  const [vehicles, setVehicles] = useState<SavedVehicle[]>([]);
+  const [vehicleMessage, setVehicleMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve()
+      .then(() => getSavedVehicles())
+      .then((saved) => {
+        if (active && Array.isArray(saved)) setVehicles(saved);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const vehicleDraft = vehicleFromValues(values);
+  const vehicleSaved = !!vehicleDraft && vehicles.some((v) => v.id === vehicleDraft.id);
   const { query, error } = partQuery(mode, values);
   const submit = () => {
     Keyboard.dismiss();
@@ -101,6 +127,74 @@ export function UsedPartsSearch({
                 );
               })}
             </View>
+            {mode === "vehicle" && vehicles.length > 0 && (
+              <View style={{ gap: 6 }}>
+                <Text style={{ color: c.foreground }}>Saved vehicles</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {vehicles.map((vehicle) => {
+                    const label = savedVehicleLabel(vehicle);
+                    return (
+                      <View
+                        key={vehicle.id}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          maxWidth: "100%",
+                          borderWidth: 1,
+                          borderColor: c.border,
+                          borderRadius: 12,
+                          backgroundColor: c.surface,
+                        }}
+                      >
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Use saved vehicle ${label}`}
+                          onPress={() => {
+                            setValues({
+                              ...values,
+                              Year: vehicle.year,
+                              Make: vehicle.make,
+                              Model: vehicle.model,
+                            });
+                            setSubmitted(false);
+                            setVehicleMessage(`Using ${label}`);
+                          }}
+                          style={{
+                            minHeight: 44,
+                            justifyContent: "center",
+                            paddingLeft: 12,
+                            paddingRight: 6,
+                            flexShrink: 1,
+                          }}
+                        >
+                          <Text style={{ color: c.primaryText, fontWeight: "600" }}>
+                            {label}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove saved vehicle ${label}`}
+                          onPress={() => {
+                            void removeSavedVehicle(vehicle.id).then((saved) => {
+                              setVehicles(saved);
+                              setVehicleMessage(`${label} removed`);
+                            });
+                          }}
+                          style={{
+                            minWidth: 44,
+                            minHeight: 44,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Text style={{ color: c.muted, fontSize: 18 }}>×</Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
             {partFields[mode].map((key) => (
               <View key={key} style={{ gap: 4 }}>
                 <Text style={{ color: c.foreground }}>{key}</Text>
@@ -129,6 +223,42 @@ export function UsedPartsSearch({
             {submitted && error && (
               <Text accessibilityRole="alert" style={{ color: c.error }}>
                 {error}
+              </Text>
+            )}
+            {mode === "vehicle" && vehicleDraft && !vehicleSaved && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save vehicle"
+                onPress={() => {
+                  void addSavedVehicle({
+                    Year: vehicleDraft.year,
+                    Make: vehicleDraft.make,
+                    Model: vehicleDraft.model,
+                  }).then((saved) => {
+                    setVehicles(saved);
+                    setVehicleMessage("Vehicle saved for quick reuse");
+                  });
+                }}
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: c.border,
+                }}
+              >
+                <Text style={{ color: c.primaryText, fontWeight: "600" }}>
+                  Save vehicle
+                </Text>
+              </Pressable>
+            )}
+            {vehicleMessage !== "" && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: c.muted, fontSize: 12 }}
+              >
+                {vehicleMessage}
               </Text>
             )}
             <Pressable
@@ -167,7 +297,9 @@ export function UsedPartsSearch({
       {submitted && query && mode === "vehicle" && (
         <View style={{ marginHorizontal: 16, marginBottom: 16, gap: 4 }}>
           <Text style={{ color: c.muted, fontSize: 12 }}>
-            Choose your vehicle again on RRR, or search by OEM number here.
+            RRR live search accepts exact OEM part numbers. To browse by
+            vehicle, choose the year, make and model on RRR, then confirm
+            fitment with the dismantler.
           </Text>
           <Pressable
             accessibilityRole="link"

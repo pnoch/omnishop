@@ -78,6 +78,20 @@ export function SearchTools({
               onPress={() => s.refine(q === s.terms ? "" : q)}
             />
           ))}
+          {s.intent.mode === "vehicle" && (
+            <>
+              <Text style={{ color: c.muted }}>
+                RRR live search accepts exact OEM part numbers. To browse by
+                vehicle, choose the year, make and model on RRR, then confirm
+                fitment with the dismantler.
+              </Text>
+              <Action
+                label="Open RRR by vehicle"
+                text="Open RRR by vehicle"
+                url="https://rrr.lt/en"
+              />
+            </>
+          )}
         </>
       )}
       {s.compare && (

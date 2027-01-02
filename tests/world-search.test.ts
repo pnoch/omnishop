@@ -13,6 +13,22 @@ it("retains the vehicle in Volvo ERAD refinements and never assumes an OEM fit",
   expect(alternatePartsQueries("36011726")).toEqual([]);
   expect(alternatePartsQueries("2017 Toyota Camry ERAD")).toEqual([]);
 });
+it("expands common vehicle part names while preserving qualifiers and makes", () => {
+  expect(
+    alternatePartsQueries("2018 Ford Focus front left headlight"),
+  ).toContain("2018 Ford Focus front left headlamp");
+  expect(
+    alternatePartsQueries("2018 Ford Focus front left headlight"),
+  ).toContain("2018 Ford Focus front left head light");
+  expect(alternatePartsQueries("2015 Honda Civic windscreen")).toContain(
+    "2015 Honda Civic windshield",
+  );
+  expect(alternatePartsQueries("2020 Land Rover Defender bonnet")).toContain(
+    "2020 Land Rover Defender hood",
+  );
+  expect(alternatePartsQueries("headlight")).toEqual([]);
+  expect(alternatePartsQueries("2018 Ford Focus 81150-06B60")).toEqual([]);
+});
 
 function provider(responses: Record<string, unknown>) {
   const calls: string[] = [];

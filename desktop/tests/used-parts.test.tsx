@@ -1,7 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { UsedParts } from "../src/components/search/UsedParts";
-const { add, query, rrrQuery } = vi.hoisted(() => ({
+const { add, query, rrrQuery, savedVehicles } = vi.hoisted(() => ({
+  savedVehicles: { list: [] as { id: string; year: string; make: string; model: string }[] },
   add: vi.fn(async () => true),
   query: vi.fn(async () => ({
     kind: "results",
@@ -45,7 +46,31 @@ const { add, query, rrrQuery } = vi.hoisted(() => ({
     ],
   })),
 }));
-vi.mock("../src/storage", () => ({ storage: { addToWatchlist: add } }));
+vi.mock("../src/storage", () => ({
+  storage: {
+    addToWatchlist: add,
+    getSavedVehicles: async () => savedVehicles.list,
+    addSavedVehicle: async (values: {
+      Year?: string;
+      Make?: string;
+      Model?: string;
+    }) => {
+      const year = values.Year?.trim() ?? "";
+      const make = values.Make?.trim() ?? "";
+      const model = values.Model?.trim() ?? "";
+      const id = `${year}|${make.toLowerCase()}|${model.toLowerCase()}`;
+      savedVehicles.list = [
+        { id, year, make, model },
+        ...savedVehicles.list.filter((v) => v.id !== id),
+      ];
+      return savedVehicles.list;
+    },
+    removeSavedVehicle: async (id: string) => {
+      savedVehicles.list = savedVehicles.list.filter((v) => v.id !== id);
+      return savedVehicles.list;
+    },
+  },
+}));
 vi.mock("../src/lib/trpc", () => ({
   createTRPCClient: () => ({
     products: { searchEbay: { query }, searchRrr: { query: rrrQuery } },
@@ -73,6 +98,57 @@ it("reviews a used OEM offer before adding the manual listing", async () => {
         }),
       }),
     ),
+  );
+});
+
+it("saves a vehicle, reuses it for another part and removes it", async () => {
+  savedVehicles.list = [];
+  query.mockClear();
+  render(<UsedParts onAdded={() => {}} />);
+  fireEvent.click(screen.getByText("By vehicle"));
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2018" } });
+  fireEvent.change(screen.getByLabelText("Make"), { target: { value: "Ford" } });
+  fireEvent.change(screen.getByLabelText("Model"), {
+    target: { value: "Focus" },
+  });
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "headlight" },
+  });
+  fireEvent.click(screen.getByLabelText("Save vehicle"));
+  expect(
+    await screen.findByLabelText("Use saved vehicle 2018 Ford Focus"),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Part name"), {
+    target: { value: "windscreen" },
+  });
+  fireEvent.change(screen.getByLabelText("Make"), { target: { value: "" } });
+  fireEvent.click(
+    screen.getByLabelText("Use saved vehicle 2018 Ford Focus"),
+  );
+  expect((screen.getByLabelText("Make") as HTMLInputElement).value).toBe("Ford");
+  expect((screen.getByLabelText("Part name") as HTMLInputElement).value).toBe(
+    "windscreen",
+  );
+  fireEvent.click(screen.getByText("Search used parts"));
+  await waitFor(() =>
+    expect(query).toHaveBeenCalledWith({
+      query: "2018 Ford Focus windscreen",
+      usedParts: true,
+    }),
+  );
+  expect(
+    screen.getByText("2018 Ford Focus windshield ↗"),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/RRR live search accepts exact OEM part numbers/),
+  ).toBeTruthy();
+  fireEvent.click(
+    screen.getByLabelText("Remove saved vehicle 2018 Ford Focus"),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByLabelText("Use saved vehicle 2018 Ford Focus"),
+    ).toBeNull(),
   );
 });
 

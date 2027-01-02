@@ -11,21 +11,83 @@ export function describesEradAssembly(title: string) {
     )
   );
 }
+const partAliasGroups = [
+  ["headlight", "headlamp", "head light", "head lamp"],
+  ["taillight", "tail light", "tail lamp", "rear lamp"],
+  ["windscreen", "windshield"],
+  ["wing mirror", "side mirror", "door mirror"],
+  ["bonnet", "hood"],
+  ["boot lid", "trunk lid"],
+  ["turn signal", "indicator", "blinker"],
+  ["number plate", "license plate", "registration plate"],
+  ["tyre", "tire"],
+  ["starter motor", "starter"],
+  ["a/c compressor", "ac compressor", "air conditioning compressor"],
+  ["brake disc", "brake rotor"],
+  ["lambda sensor", "oxygen sensor", "o2 sensor"],
+  ["timing belt", "cam belt"],
+] as const;
+
+function escapePhrase(phrase: string) {
+  return phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function genericPartAliases(query: string) {
+  const prefix = query.match(/^\d{4}\s+\S+\s+\S+/);
+  if (!prefix) return [];
+  const results: string[] = [];
+  const seen = new Set([query.toLowerCase()]);
+  for (const group of partAliasGroups) {
+    const tail = query.slice(prefix[0].length);
+    const names = [...group].sort((a, b) => b.length - a.length);
+    const pattern = new RegExp(
+      `\\b(${names.map(escapePhrase).join("|")})\\b`,
+      "i",
+    );
+    const match = tail.match(pattern);
+    if (!match) continue;
+    for (const term of group) {
+      if (term.toLowerCase() === match[1].toLowerCase()) continue;
+      const start = prefix[0].length + (match.index ?? 0);
+      const candidate = `${query.slice(0, start)}${term}${query.slice(start + match[0].length)}`;
+      if (candidate.length > EBAY_SEARCH_QUERY_MAX) continue;
+      if (seen.has(candidate.toLowerCase())) continue;
+      seen.add(candidate.toLowerCase());
+      results.push(candidate);
+      if (results.length === 3) return results;
+    }
+  }
+  return results;
+}
+
 export function alternatePartsQueries(query: string) {
-  if (!/^\d{4} Volvo \S+ /i.test(query)) return [];
-  const names = [
-    "ERAD",
-    "electric rear axle drive",
-    "rear electric motor",
-    "rear drive unit",
-  ];
-  const alias = new RegExp(`\\s(${names.join("|")})(?=\\s|,|$)`, "i");
-  const match = query.match(alias)?.[1];
-  if (!match) return [];
-  return names
-    .filter((name) => name.toLowerCase() !== match.toLowerCase())
-    .map((term) => query.replace(alias, ` ${term}`))
-    .filter((q) => q.length <= EBAY_SEARCH_QUERY_MAX);
+  const results: string[] = [];
+  if (/^\d{4} Volvo \S+ /i.test(query)) {
+    const names = [
+      "ERAD",
+      "electric rear axle drive",
+      "rear electric motor",
+      "rear drive unit",
+    ];
+    const alias = new RegExp(`\\s(${names.join("|")})(?=\\s|,|$)`, "i");
+    const match = query.match(alias)?.[1];
+    if (match) {
+      for (const term of names) {
+        if (term.toLowerCase() === match.toLowerCase()) continue;
+        const candidate = query.replace(alias, ` ${term}`);
+        if (
+          candidate.length <= EBAY_SEARCH_QUERY_MAX &&
+          !results.includes(candidate)
+        )
+          results.push(candidate);
+      }
+    }
+  }
+  for (const candidate of genericPartAliases(query)) {
+    if (results.length === 3) break;
+    if (!results.includes(candidate)) results.push(candidate);
+  }
+  return results;
 }
 export const regionalMarkets = ["GB", "CA", "AU"] as const;
 export type EbayMarket = "US" | (typeof regionalMarkets)[number];

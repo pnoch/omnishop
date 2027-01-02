@@ -581,6 +581,12 @@ describe("Discover search integration", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText(/Seller refurbished/)).toBeTruthy();
+    expect(
+      screen.getByText(/RRR live search accepts exact OEM part numbers/),
+    ).toBeTruthy();
+    expect(screen.getAllByLabelText("Open RRR by vehicle").length).toBeGreaterThan(
+      0,
+    );
   });
   it("keeps vehicle search editable and offers retry for a blocked code search", async () => {
     render(<DiscoverScreen />);
